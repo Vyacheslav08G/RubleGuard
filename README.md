@@ -8,6 +8,12 @@
 - Командный пакет сохраняет техническую версию 25.0 без изменения кода ядра. Новые документы — план, а не выполненные исследования.
 - `python scripts/seed_backlog.py --repo OWNER/RubleGuard` показывает задачи; добавьте `--apply` для создания Issues через авторизованный GitHub CLI.
 
+## Быстрый запуск: Windows, Linux, macOS
+
+Установите Python 3.12 и Docker с Compose v2 (или задайте `DATABASE_URL` существующей PostgreSQL). В Windows откройте PowerShell и выполните `.\start-windows.cmd`; в Linux/macOS — `sh start-linux.sh`. Скрипт создаёт окружение, устанавливает зависимости, проверяет БД и запускает сайт с двумя worker. Добавьте `--gigachat` для проверки живого API и запроса ключа, `--workers 3` для трёх worker или `--check` для проверки без запуска. Адрес: http://127.0.0.1:8250/.
+
+[Подробная инструкция для всех ОС](docs/START-CROSS-PLATFORM.md). В Windows не требуется активация PowerShell-скриптов. Локальный запуск не открывает сайт в интернете.
+
 ## Запуск на macOS
 
 ```sh

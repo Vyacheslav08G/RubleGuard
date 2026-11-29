@@ -17,6 +17,7 @@ def handle(req):
  else:return {'jsonrpc':'2.0','id':ident,'error':{'code':-32601,'message':'Method not found'}}
  return {'jsonrpc':'2.0','id':ident,'result':r}
 if __name__=='__main__':
+ sys.stdin.reconfigure(encoding='utf-8');sys.stdout.reconfigure(encoding='utf-8')
  for line in sys.stdin:
   try:r=handle(json.loads(line));
   except Exception:r={'jsonrpc':'2.0','id':None,'error':{'code':-32600,'message':'Invalid request'}}

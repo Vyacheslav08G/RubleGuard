@@ -168,7 +168,7 @@ def live(doc, *, limit=None, repeats=1, checkpoint=None, resume=False):
     rows = []
     if resume:
         if not checkpoint or not Path(checkpoint).exists(): raise ValueError('Checkpoint not found')
-        previous = json.loads(Path(checkpoint).read_text())
+        previous = json.loads(Path(checkpoint).read_text(encoding="utf-8"))
         if previous['meta'] != meta: raise ValueError('Checkpoint configuration differs')
         rows = [r for r in previous['rows'] if r['api_complete']]
     done = {(r['id'],r['repeat']) for r in rows}

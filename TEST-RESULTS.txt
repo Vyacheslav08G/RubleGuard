@@ -9,3 +9,10 @@ Parallel smoke: 3 OS workers, 24/24 tasks ready and 24/24 completed, 24 unique t
 Actual supervisor smoke: website and one worker killed, both restarted, second worker unchanged, queued task reached ready (SQLite wrappers).
 Chromium bridge smoke: registration, interview, queue, MCP, proactive monitoring and archive UI passed, 390px mobile no overflow, no page errors (before final recovery counter text addition).
 Python compile and JavaScript syntax checked. Live GigaChat, PostgreSQL, public deployment, microphone, official metrics, sustained 24/7 operation not verified.
+
+Cross-platform update (local Linux, Python 3.13.5):
+- test_launch.py + test_core.py + test_reliability25.py: 143 passed, 7 PostgreSQL variants skipped.
+- sh -n start-linux.sh; sh start-linux.sh --help; compileall of launcher/MCP: passed.
+- competition.py --require-targets: 50/50 synthetic verdicts, 280/280 properties, 5/5 deadlocks rejected.
+- parallel_smoke.py --tasks 6: 3 OS processes, 6/6 completed, 6 unique timeout notices, 17.66 s (temporary SQLite).
+- Windows and macOS matrix configured, not run here. Docker/PostgreSQL and live GigaChat unavailable in local test environment. Full fresh regression not run for this update.

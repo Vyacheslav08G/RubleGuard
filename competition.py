@@ -57,7 +57,7 @@ def live(doc):
 def main():
     p=argparse.ArgumentParser();p.add_argument('--dataset',default='benchmarks/synthetic.json');p.add_argument('--out',default='artifacts/benchmark.json');p.add_argument('--live',action='store_true');p.add_argument('--require-targets',action='store_true');a=p.parse_args();doc=load_cases(a.dataset);r=evaluate(doc);r['dataset_sha256']=hashlib.sha256(Path(a.dataset).read_bytes()).hexdigest()
     if a.live:r['live_ab']=live(doc)
-    out=Path(a.out);out.parent.mkdir(parents=True,exist_ok=True);out.write_text(json.dumps(r,ensure_ascii=False,indent=2));print(json.dumps({k:v for k,v in r.items() if k not in ('rows','live_ab')},ensure_ascii=False,indent=2))
+    out=Path(a.out);out.parent.mkdir(parents=True,exist_ok=True);out.write_text(json.dumps(r,ensure_ascii=False,indent=2),encoding="utf-8");print(json.dumps({k:v for k,v in r.items() if k not in ('rows','live_ab')},ensure_ascii=False,indent=2))
     if a.live and not r['live_ab']['complete']:raise SystemExit(2)
     if a.require_targets and not all(r['targets'].values()):raise SystemExit(1)
 if __name__=='__main__':main()
