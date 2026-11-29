@@ -1,0 +1,313 @@
+"""Durable, bounded agent: one tool decision per checkpoint, no real payments."""
+import json, secrets, time, urllib.error, subprocess, hashlib
+from copy import deepcopy
+import accounts, platform_extra, planner, orchestration, ai
+from engine import valid_terms, verify, simulate, CLASSES
+from modelcheck import explore
+
+MAX_STEPS=12
+MAX_FAILURES=3
+LEASE=300
+HEARTBEAT_TTL=20
+MAX_RECOVERIES=5
+ARCHIVABLE=('completed','failed','cancelled')
+MONITOR_INTERVAL=30
+
+def init():
+    with accounts.connection() as db:
+        if isinstance(db,accounts.Postgres):db.execute("SELECT pg_advisory_xact_lock(820001)")
+        db.executescript('''CREATE TABLE IF NOT EXISTS agent_tasks (
+        id TEXT PRIMARY KEY, user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        status TEXT NOT NULL, payload TEXT NOT NULL, available_at BIGINT NOT NULL,
+        lease_until BIGINT NOT NULL DEFAULT 0, lease_token TEXT NOT NULL DEFAULT '',
+        updated_at BIGINT NOT NULL);
+        CREATE INDEX IF NOT EXISTS agent_tasks_queue ON agent_tasks(status,available_at,lease_until);
+        CREATE INDEX IF NOT EXISTS agent_tasks_owner ON agent_tasks(user_id,updated_at);
+        CREATE TABLE IF NOT EXISTS worker_heartbeat (id TEXT PRIMARY KEY, seen_at BIGINT NOT NULL);
+        CREATE TABLE IF NOT EXISTS agent_turns (task_id TEXT PRIMARY KEY REFERENCES agent_tasks(id) ON DELETE CASCADE, turn BIGINT NOT NULL);
+        CREATE TABLE IF NOT EXISTS agent_leases (task_id TEXT PRIMARY KEY REFERENCES agent_tasks(id) ON DELETE CASCADE, worker_id TEXT NOT NULL, token TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS agent_archive (task_id TEXT PRIMARY KEY REFERENCES agent_tasks(id) ON DELETE CASCADE, archived_at BIGINT NOT NULL);
+        CREATE INDEX IF NOT EXISTS agent_lease_worker ON agent_leases(worker_id);''')
+        import proactive
+        proactive.init(db)
+
+def encode(d): return json.dumps(d,ensure_ascii=False,allow_nan=False)
+def stamp(): return int(time.time())
+def view(row):
+    data=json.loads(row['payload'])
+    if data.get('monitor'):data['monitor'].pop('source_key_hash',None)
+    return dict(id=row['id'],status=row['status'],updated_at=row['updated_at'],**data)
+
+def new_state(terms,mode,trap,draft):
+    return dict(terms=terms,mode=mode,trap=trap or None,candidate=draft,verified=None,critic=None,simulated=False,
+                steps=[],failures=0,monitor=None,error=None,require_llm_review=mode=='gigachat',llm_review=None)
+
+def create(uid,d):
+    terms={k:d.get(k) for k in ('kind','amount','deadline')}
+    mode=d.get('mode','gigachat'); trap=d.get('trap')
+    if not valid_terms(terms) or mode not in ('gigachat','offline') or trap not in (None,'','deadlock','unauthorized','double'):
+        raise accounts.AccountError('Проверьте параметры задачи.')
+    if mode=='gigachat' and not ai.configured(): raise accounts.AccountError('GigaChat не настроен.',503)
+    draft=d.get('draft')
+    if draft is not None:
+        if trap or not same_terms(draft,terms) or type(draft.get('version')) is not int or draft['version']!=1 or draft.get('initial')!='locked':
+            raise accounts.AccountError('Импортированный DSL должен сохранять подтверждённые условия, версию и начальное состояние; ловушки отдельно не добавляются.')
+        try:
+            if len(encode(draft).encode())>24000:raise ValueError('Draft too large')
+        except (ValueError,TypeError):raise accounts.AccountError('Некорректный или слишком большой DSL.')
+    state=new_state(terms,mode,trap,draft)
+    ident=secrets.token_hex(16); now=stamp()
+    with accounts.connection() as db:
+        accounts.lock(db,'agent_tasks')
+        if active_count(db,uid)>=100:
+            raise accounts.AccountError('Лимит 100 задач.',409)
+        db.execute('INSERT INTO agent_tasks(id,user_id,status,payload,available_at,updated_at) VALUES(?,?,?,?,?,?)',(ident,uid,'queued',encode(state),now,now))
+    return dict(id=ident,status='queued',**state)
+
+def active_count(db,uid):
+    return db.execute('SELECT count(*) AS n FROM agent_tasks t WHERE t.user_id=? AND NOT EXISTS (SELECT 1 FROM agent_archive a WHERE a.task_id=t.id)',(uid,)).fetchone()['n']
+
+def listing(uid,archived=False,offset=0):
+    if type(offset) is not int or not 0<=offset<=100000:raise accounts.AccountError('Некорректная страница')
+    condition='EXISTS' if archived else 'NOT EXISTS'
+    with accounts.connection() as db:
+        return [view(r) for r in db.execute(f'SELECT t.* FROM agent_tasks t WHERE user_id=? AND {condition} (SELECT 1 FROM agent_archive a WHERE a.task_id=t.id) ORDER BY updated_at DESC,id DESC LIMIT 100 OFFSET ?',(uid,offset))]
+
+def archive(uid,ident):
+    with accounts.connection() as db:
+        accounts.lock(db,'agent_tasks')
+        row=db.execute('SELECT status,payload FROM agent_tasks WHERE id=? AND user_id=?',(ident,uid)).fetchone()
+        if not row:raise accounts.AccountError('Задача не найдена.',404)
+        state=json.loads(row['payload'])
+        if row['status'] not in ARCHIVABLE or (state.get('monitor') and state['monitor'].get('state')=='locked'):
+            raise accounts.AccountError('Архивировать можно только завершённую задачу без заблокированного резерва.',409)
+        db.execute('INSERT INTO agent_archive VALUES(?,?) ON CONFLICT(task_id) DO NOTHING',(ident,stamp()))
+    return {'ok':True}
+
+def claim(now=None,worker_id=None):
+    now=stamp() if now is None else now
+    with accounts.connection() as db:
+        accounts.lock(db,'agent_tasks')
+        if worker_id is not None:
+            db.execute('INSERT INTO worker_heartbeat VALUES(?,?) ON CONFLICT(id) DO UPDATE SET seen_at=excluded.seen_at',(worker_id,now))
+        row=db.execute("""SELECT t.* FROM agent_tasks t LEFT JOIN agent_turns q ON t.id=q.task_id
+            LEFT JOIN agent_leases l ON l.task_id=t.id AND l.token=t.lease_token
+            LEFT JOIN worker_heartbeat w ON w.id=l.worker_id
+            WHERE (t.status IN ('queued','monitoring') AND t.available_at<=?)
+              OR (t.status='running' AND (t.lease_until<=? OR (l.worker_id IS NOT NULL AND COALESCE(w.seen_at,0)<=?)))
+            ORDER BY CASE WHEN t.status='monitoring' THEN 0 WHEN t.status='running' THEN 1 ELSE 2 END,
+            COALESCE(q.turn,0),t.available_at,t.id LIMIT 1""",(now,now,now-HEARTBEAT_TTL)).fetchone()
+        if not row:return None
+        row=dict(row); token=secrets.token_hex(16)
+        if row['status']=='running':
+            snapshot=json.loads(row['payload'])
+            if snapshot.get('recoveries',0)>=MAX_RECOVERIES:
+                snapshot['error']='Превышен лимит аварийных восстановлений; требуется ручная проверка.'
+                db.execute("UPDATE agent_tasks SET payload=?,status='needs_review',lease_token='',lease_until=0,updated_at=? WHERE id=?",(encode(snapshot),now,row['id']))
+                db.execute('DELETE FROM agent_leases WHERE task_id=?',(row['id'],))
+                db.execute('INSERT INTO activity(user_id,title,created_at) VALUES(?,?,?)',(row['user_id'],snapshot['error'],accounts.now()))
+                return None
+            snapshot['recoveries']=snapshot.get('recoveries',0)+1
+            snapshot['last_recovery_at']=now
+            row['payload']=encode(snapshot)
+        db.execute("UPDATE agent_tasks SET status='running',payload=?,lease_token=?,lease_until=?,updated_at=? WHERE id=?",(row['payload'],token,now+LEASE,now,row['id']))
+        db.execute('DELETE FROM agent_leases WHERE task_id=?',(row['id'],))
+        if worker_id is not None:db.execute('INSERT INTO agent_leases VALUES(?,?,?)',(row['id'],worker_id,token))
+        db.execute('INSERT INTO agent_turns VALUES(?,?) ON CONFLICT(task_id) DO UPDATE SET turn=excluded.turn',(row['id'],time.time_ns()))
+        row['lease_token']=token
+        return row
+
+def save(row,state,status,available=None,notice=None):
+    now=stamp()
+    with accounts.connection() as db:
+        accounts.lock(db,'agent_tasks')
+        # Fencing: a stale worker cannot overwrite a reclaimed task.
+        changed=db.execute("UPDATE agent_tasks SET payload=?,status=?,available_at=?,lease_token='',lease_until=0,updated_at=? WHERE id=? AND status='running' AND lease_token=? AND lease_until>?",(encode(state),status,now if available is None else available,now,row['id'],row['lease_token'],now)).rowcount
+        if changed:db.execute('DELETE FROM agent_leases WHERE task_id=? AND token=?',(row['id'],row['lease_token']))
+        if changed and notice:
+            db.execute('INSERT INTO activity(user_id,title,created_at) VALUES(?,?,?)',(row['user_id'],notice[:200],accounts.now()))
+        return bool(changed)
+
+def same_terms(c,terms): return valid_terms(c) and all(c[k]==terms[k] for k in terms)
+def safe(c,terms): return same_terms(c,terms) and verify(c)['ok'] and not explore(c)['counterexamples']
+
+def fingerprint(c):
+    return hashlib.sha256(json.dumps(c,sort_keys=True,ensure_ascii=False,allow_nan=False).encode()).hexdigest() if c is not None else None
+
+def independent_review(c,terms,findings,interview=None):
+    from experiment import parse
+    r=ai.chat(json.dumps({'agreed':terms,'findings':findings,'interview_history':(interview or {}).get('messages',[])},ensure_ascii=False),c,system='Независимый LLM-критик, не планировщик. Ищи смысловые несоответствия и атаки, особенно неверного получателя и срок. DSL v1: оплата продавцу после подтверждения до срока, возврат покупателю после срока; deposit означает оплату за возврат имущества, не возвратный залог. Не меняй контракт. Верни только JSON с decision (ok или review), notes (массив строк). Если есть существенные сомнения — review. Детерминированная проверка обязательна отдельно.')
+    if r.get('mode')!='gigachat':raise planner.PlanError('LLM critic unavailable')
+    d=parse(r['answer']); notes=d.get('notes')
+    if d.get('decision') not in ('ok','review') or not isinstance(notes,list) or len(notes)>8 or any(not isinstance(x,str) or not 1<=len(x)<=500 for x in notes):raise planner.PlanError('Invalid LLM review')
+    return {'decision':d['decision'],'notes':notes,'sha256':fingerprint(c),'mode':'gigachat'}
+
+def review_ok(s):
+    if not s.get('require_llm_review'):return True
+    r=s.get('llm_review') or {}
+    return r.get('decision')=='ok' and r.get('sha256')==fingerprint(s['candidate'])
+
+def step(s,choose=None,call=None):
+    choose=choose or (planner.choose if s['mode']=='gigachat' else planner.offline)
+    call=call or orchestration.call
+    if len(s['steps'])>=MAX_STEPS:return 'failed'
+    started=time.monotonic();before=fingerprint(s['candidate'])
+    name=choose(deepcopy(s))
+    if name not in planner.TOOLS: raise planner.PlanError('Неизвестный инструмент')
+    c=s['candidate']; terms=s['terms']; observation={}; status='queued'
+    if name=='compose_contract':
+        if c is not None: observation={'error':'Контракт уже существует; используйте repair при необходимости'}
+        else:
+            c=call(name,{**terms,'trap':s['trap']})
+            if not same_terms(c,terms):raise planner.PlanError('Изменены условия')
+            s.update(candidate=c,verified=None,critic=None,simulated=False,llm_review=None); observation={'created':True}
+    elif name=='search_knowledge': observation={'sources':call(name,{'query':'цифровой рубль программируемые платежи'})}
+    elif name=='finish':
+        if s['verified'] is True and s['critic'] is True and s['simulated'] is True and safe(c,terms) and review_ok(s):
+            observation={'admitted':True};status='ready'
+        else: observation={'error':'Нужны успешная проверка, критика и симуляция текущего контракта'}
+    elif c is None: observation={'error':'Сначала создайте контракт'}
+    elif name=='verify_contract':
+        r=call(name,{'contract':c}); s['verified']=r['verdict']['ok'] is True;observation=r['verdict']
+    elif name=='critic':
+        r=call(name,{'contract':c,'ai':False});s['critic']=r['verdict']['ok'] is True and not r['graph']['counterexamples'];observation=r['graph']
+        if s.get('require_llm_review'):
+            deterministic_ok=s['critic'];s['critic']=None
+            s['llm_review']=independent_review(c,terms,r,s.get('interview'))
+            s['critic']=deterministic_ok
+            observation={**observation,'llm_review':s['llm_review']}
+            if deterministic_ok and not review_ok(s):
+                s['error']='Независимый критик запросил ручную проверку'; status='needs_review'
+    elif name=='repair_contract':
+        if s['verified'] is not False and s['critic'] is not False: observation={'error':'Сначала подтвердите ошибку проверкой или критиком'}
+        else:
+            r=call(name,{'contract':c}); fixed=r['contract']
+            if not same_terms(fixed,terms):raise planner.PlanError('Исправление меняет условия')
+            s.update(candidate=fixed,verified=None,critic=None,simulated=False,llm_review=None);observation={'repaired':True,'previous':c,'candidate':fixed}
+    elif name=='simulate_contract':
+        if not safe(c,terms): observation={'error':'Небезопасный контракт не допускается к симуляции'}
+        else:
+            r=call(name,{'contract':c}); s['simulated']=r['verdict']['ok'] is True and [t['final'] for t in r['traces']]==['paid','refunded','refunded','paid','refunded'];observation=r['traces']
+    s['steps'].append({'tool':name,'observation':observation,'at':stamp(),'elapsed_ms':round((time.monotonic()-started)*1000),'before_sha256':before,'after_sha256':fingerprint(s['candidate'])})
+    if status!='needs_review':s['error']=None
+    if status not in ('ready','needs_review') and len(s['steps'])>=MAX_STEPS:s['error']='Лимит шагов';status='failed'
+    return status
+
+def approve(uid,ident,seconds):
+    if type(seconds) is not int or not 5<=seconds<=300:raise accounts.AccountError('Демо-таймер: 5–300 секунд.')
+    with accounts.connection() as db:
+        accounts.lock(db,'agent_tasks')
+        now=stamp()
+        r=db.execute('SELECT * FROM agent_tasks WHERE id=? AND user_id=?',(ident,uid)).fetchone()
+        if not r:raise accounts.AccountError('Задача не найдена.',404)
+        s=json.loads(r['payload'])
+        if r['status']!='ready' or not safe(s['candidate'],s['terms']) or not review_ok(s):raise accounts.AccountError('Нет готового безопасного контракта.',409)
+        s['monitor']={'due':now+seconds,'state':'locked','simulation_only':True,'virtual_deadline_days':s['terms']['deadline']}
+        db.execute("UPDATE agent_tasks SET status='monitoring',payload=?,available_at=?,updated_at=? WHERE id=?",(encode(s),min(now+seconds,now+MONITOR_INTERVAL),now,ident))
+    return {'ok':True,'due':now+seconds}
+
+def confirm_event(uid,ident):
+    """Legacy route uses the same durable queue as the main website."""
+    return enqueue_event(uid,ident,'confirm-'+ident)
+
+def issue_source_key(uid,ident):
+    """Explicit owner opt-in: one scoped sandbox oracle capability, rotatable."""
+    with accounts.connection() as db:
+        accounts.lock(db,'agent_tasks')
+        row=db.execute('SELECT * FROM agent_tasks WHERE id=? AND user_id=?',(ident,uid)).fetchone()
+        if not row:raise accounts.AccountError('Задача не найдена.',404)
+        s=json.loads(row['payload']);m=s.get('monitor') or {}
+        if row['status']!='monitoring' or s['terms']['kind']!='conditional' or m.get('pending_event') or stamp()>=m['due']:
+            raise accounts.AccountError('Ключ доступен только для активного внешнего условия.',409)
+        token=secrets.token_urlsafe(32);m['source_key_hash']=hashlib.sha256(token.encode()).hexdigest()
+        db.execute('UPDATE agent_tasks SET payload=?,updated_at=? WHERE id=?',(encode(s),stamp(),ident))
+    return {'token':token,'simulation_only':True}
+
+def enqueue_event(uid,ident,event_id,source_key=None):
+    """Both owner and scoped sandbox oracle submit to the same durable queue."""
+    import re,hmac
+    if not isinstance(ident,str) or not re.fullmatch(r'[a-f0-9]{32}',ident):raise accounts.AccountError('Некорректный ID задачи')
+    if not isinstance(event_id,str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,80}',event_id):raise accounts.AccountError('Некорректный ID события')
+    with accounts.connection() as db:
+        accounts.lock(db,'agent_tasks')
+        if uid is None:
+            r=db.execute('SELECT * FROM agent_tasks WHERE id=?',(ident,)).fetchone()
+            if not r:raise accounts.AccountError('Недопустимый ключ источника.',403)
+        else:
+            r=db.execute('SELECT * FROM agent_tasks WHERE id=? AND user_id=?',(ident,uid)).fetchone()
+            if not r:raise accounts.AccountError('Задача не найдена.',404)
+        s=json.loads(r['payload']); m=s.get('monitor') or {}; old=m.get('pending_event'); now=stamp()
+        if uid is None:
+            hashed=hashlib.sha256(source_key.encode()).hexdigest() if isinstance(source_key,str) and len(source_key)<=128 else ''
+            if s['terms']['kind']!='conditional' or not hashed or not hmac.compare_digest(hashed,m.get('source_key_hash','')):raise accounts.AccountError('Недопустимый ключ источника.',403)
+        if old and old['id']==event_id:return {'ok':True,'duplicate':True,'state':m['state']}
+        if old or r['status'] not in ('monitoring','running') or m.get('state')!='locked' or now>=m['due'] or not safe(s['candidate'],s['terms']) or not review_ok(s):raise accounts.AccountError('Событие недоступно.',409)
+        event,actor=CLASSES[s['terms']['kind']]
+        m['pending_event']={'id':event_id,'event':event,'actor':actor,'received_at':now,'source':'scoped_sandbox_oracle' if uid is None else 'owner_sandbox'}
+        db.execute("UPDATE agent_tasks SET payload=?,status='monitoring',lease_token='',lease_until=0,available_at=?,updated_at=? WHERE id=?",(encode(s),now,now,ident))
+        db.execute('DELETE FROM agent_leases WHERE task_id=?',(ident,))
+    return {'ok':True,'duplicate':False,'state':'locked'}
+
+def cancel(uid,ident):
+    with accounts.connection() as db:
+        accounts.lock(db,'agent_tasks')
+        row=db.execute("SELECT payload,status FROM agent_tasks WHERE id=? AND user_id=?",(ident,uid)).fetchone()
+        if not row or row['status'] not in ('queued','running','ready','interviewing','needs_review') or json.loads(row['payload'])['monitor'] is not None:raise accounts.AccountError('Задачу нельзя отменить.',409)
+        changed=db.execute("UPDATE agent_tasks SET status='cancelled',lease_token='',lease_until=0,updated_at=? WHERE id=? AND user_id=?",(stamp(),ident,uid)).rowcount
+        if not changed:raise accounts.AccountError('Задачу нельзя отменить.',409)
+        db.execute('DELETE FROM agent_leases WHERE task_id=?',(ident,))
+    return {'ok':True}
+
+def monitor(s):
+    c=s['candidate']
+    if not safe(c,s['terms']) or not review_ok(s):raise planner.PlanError('Контракт не допущен')
+    m=s['monitor'];event=m.get('pending_event')
+    if event:
+        expected_event,expected_actor=CLASSES[c['kind']]
+        if event['received_at']>=m['due'] or (event['event'],event['actor'])!=(expected_event,expected_actor):raise planner.PlanError('Недопустимое событие')
+        result=simulate(c,[{'event':expected_event,'actor':expected_actor,'day':0}]);expected='paid'
+    else:
+        if stamp()<m['due']:
+            m['last_audit_at']=stamp();m['audit_count']=m.get('audit_count',0)+1
+            return 'monitoring'
+        result=simulate(c,[{'event':'timeout','actor':'clock','day':c['deadline']}]);expected='refunded'
+    if result['state']!=expected:raise planner.PlanError('Неверный результат исполнения')
+    s['monitor'].update(result);s['monitor']['processed_at']=stamp()
+    return 'completed'
+
+def run_once(choose=None,call=None,worker_id=None):
+    row=claim(worker_id=worker_id) if worker_id is not None else claim()
+    if not row:return False
+    s=json.loads(row['payload']); original=deepcopy(s); notice=None;available=None
+    try:
+        if s['monitor'] and (not safe(s['candidate'],s['terms']) or not review_ok(s)):
+            s['error']='Фоновый аудит: контракт больше не проходит проверку. Исполнение заблокировано.'
+            status='needs_review';notice=s['error']
+        else:
+            status=monitor(s) if s['monitor'] else step(s,choose,call)
+        if status=='monitoring':available=min(s['monitor']['due'],stamp()+MONITOR_INTERVAL)
+        if status=='ready':notice='Агент: контракт готов к подтверждению.'
+        elif status=='completed':notice=('Песочница: условие подтверждено, виртуальная выплата выполнена.' if s['monitor']['state']=='paid' else 'Песочница: срок истёк, виртуальные средства возвращены.')
+        elif status=='needs_review':notice=notice or 'Независимый критик запросил ручную проверку.'
+        elif status=='failed':notice='Агент остановлен: лимит шагов.'
+    except (ValueError, KeyError, TypeError, AttributeError, IndexError, OSError, RuntimeError, StopIteration, subprocess.SubprocessError) as exc:
+        s=original  # Failed tool calls must not persist partial state.
+        s['failures']+=1;s['error']='Инструмент или модель недоступны/отклонили запрос: '+type(exc).__name__
+        status='failed' if s['failures']>=MAX_FAILURES else ('monitoring' if s['monitor'] else 'queued');available=stamp()+min(60,5*2**s['failures'])
+        if status=='failed':notice='Агент остановлен после ошибок. Проверьте конфигурацию.'
+    save(row,s,status,available,notice)
+    return True
+
+
+def heartbeat(worker_id):
+    now=stamp()
+    with accounts.connection() as db:
+        db.execute('DELETE FROM worker_heartbeat WHERE seen_at<?',(now-86400,))
+        db.execute('INSERT INTO worker_heartbeat VALUES(?,?) ON CONFLICT(id) DO UPDATE SET seen_at=excluded.seen_at',(worker_id,now))
+
+def health():
+    with accounts.connection() as db:
+        r=db.execute('SELECT max(seen_at) AS latest, count(CASE WHEN seen_at>? THEN 1 END) AS active FROM worker_heartbeat',(stamp()-HEARTBEAT_TTL,)).fetchone()
+        last=r['latest']
+    age=max(0,stamp()-last) if last is not None else None
+    return {'database':'ok','worker':'active' if age is not None and age<HEARTBEAT_TTL else 'unavailable','heartbeat_age_seconds':age,'active_workers':r['active']}

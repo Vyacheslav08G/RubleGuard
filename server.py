@@ -1,0 +1,166 @@
+from urllib.parse import urlsplit
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+from pathlib import Path
+import json,os,urllib.error,sqlite3,logging
+from http.cookies import SimpleCookie
+import agent_runtime, interview, proactive
+import accounts, agent, orchestration, platform_extra, knowledge, labtools, reports
+import subprocess, threading, socket
+from engine import compose,verify,critique,execute,balances,benchmark,simulate
+from audit import audit,repair
+from ai import chat,generate,configured
+from modelcheck import explore
+from experiment import compare, parse
+from http_hardening import validate_request, read_json, LimitedHTTPServer, RateLimit
+from insights import compare_scenarios
+ROOT=Path(__file__).resolve().parent
+login_limit=RateLimit(40,60)
+api_limit=RateLimit(30,60)
+event_limit=RateLimit(40,60)
+class Handler(BaseHTTPRequestHandler):
+    timeout=15
+    def log_message(self,format,*args):
+        # Do not log query strings (which may contain private data).
+        super().log_message('%s %s',self.command,urlsplit(self.path).path)
+
+    def setup(self):
+        self.request.settimeout(15)
+        super().setup()
+    def end_headers(self):
+        self.send_header('X-Frame-Options','DENY')
+        self.send_header('Referrer-Policy','no-referrer')
+        self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+        self.send_header('Permissions-Policy','camera=(), geolocation=(), microphone=(self)')
+        if os.getenv('RG_PUBLIC_ORIGIN','').startswith('https://'):
+            self.send_header('Strict-Transport-Security','max-age=31536000')
+        super().end_headers()
+    def send_json(self,d,status=200,cookie=None):
+        raw=json.dumps(d,ensure_ascii=False).encode();self.send_response(status);self.send_header('Content-Type','application/json; charset=utf-8');self.send_header('Content-Length',str(len(raw)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');
+        if cookie:self.send_header('Set-Cookie',cookie)
+        self.end_headers();self.wfile.write(raw)
+    def token(self):
+        try:
+            cookies=SimpleCookie(self.headers.get('Cookie','')); return cookies['rg_session'].value if 'rg_session' in cookies else ''
+        except Exception: return ''
+    def user(self):
+        u=accounts.who(self.token())
+        if not u: raise accounts.AccountError('Войдите в аккаунт.',401)
+        return u
+    def account_cookie(self,token='',age=0):
+        return f'rg_session={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={age}' + ('; Secure' if os.getenv('RG_PUBLIC_ORIGIN','').startswith('https://') else '')
+    def do_GET(self):
+        try:
+            validate_request(self)
+            self.get_route()
+        except accounts.AccountError as e:self.send_json({'error':str(e)},e.status)
+        except accounts.DB_ERRORS: self.send_json({'error':'База данных временно недоступна.'},503)
+        except (BrokenPipeError,ConnectionResetError): pass
+        except Exception:
+            logging.exception('GET failed');self.send_json({'error':'Внутренняя ошибка сервера.'},500)
+    def get_route(self):
+        path = urlsplit(self.path).path
+        if path in ('/api/account/notifications','/api/account/admin'):
+            try:
+                u=self.user();return self.send_json({'notifications':platform_extra.notifications(u['id'])} if path.endswith('notifications') else platform_extra.admin(u))
+            except accounts.AccountError as e:return self.send_json({'error':str(e)},e.status)
+        if path=='/api/account/watch':return self.send_json(proactive.status(self.user()['id']))
+        if path=='/api/account/agent-tasks/archive':
+            from urllib.parse import parse_qs
+            try: offset=int(parse_qs(urlsplit(self.path).query).get('offset',['0'])[0])
+            except ValueError:raise accounts.AccountError('Некорректная страница')
+            return self.send_json({'tasks':agent_runtime.listing(self.user()['id'],True,offset)})
+        if path=='/api/account/agent-tasks':
+            try:return self.send_json({'tasks':agent_runtime.listing(self.user()['id'])})
+            except accounts.AccountError as e:return self.send_json({'error':str(e)},e.status)
+        if path=='/api/account/me':return self.send_json({'user':accounts.who(self.token())})
+        if path=='/api/account/deals':
+            try:return self.send_json({'deals':accounts.list_deals(self.user()['id'])})
+            except accounts.AccountError as e:return self.send_json({'error':str(e)},e.status)
+        if path=='/api/health':
+            health=agent_runtime.health();return self.send_json(health,200 if health['worker']=='active' else 503)
+        if path=='/api/status':return self.send_json({'version':'25.0','auth_mode':'password','database':'postgresql' if accounts.DB is None else 'test-sqlite','configured':configured(),'model':os.getenv('GIGACHAT_MODEL','GigaChat-3-Lightning'),'environment':'public' if os.getenv('RG_PUBLIC_ORIGIN') else 'local','bank_integration':False})
+        files={'/site.js':'site.js','/site.css':'site.css','/autonomous.js':'autonomous.js','/autonomous.css':'autonomous.css','/lab17.js':'lab17.js','/lab17.css':'lab17.css','/agent.js':'agent.js','/agent.css':'agent.css','/account.js':'account.js','/account.css':'account.css','/i18n.js':'i18n.js','/insights.js':'insights.js','/insights.css':'insights.css','/edition.css':'edition.css','/edition.js':'edition.js','/polish.css':'polish.css','/polish.js':'polish.js','/mint.css':'mint.css','/mint.js':'mint.js','/navigation.css':'navigation.css','/navigation.js':'navigation.js','/shared.css':'shared.css','/shared.js':'shared.js','/analytics.js':'analytics.js','/':'index.html','/index.html':'index.html','/studio':'index.html','/studio/':'index.html','/studio.html':'index.html','/advanced':'studio.html','/studio.css':'studio.css','/landing.css':'landing.css','/studio.js':'studio.js','/manifest.webmanifest':'manifest.webmanifest','/sw.js':'sw.js','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/app.js':'app.js','/pro.css':'pro.css'}
+        if path not in files:return self.send_json({'error':'Not found'},404)
+        f=ROOT/files[path]; raw=f.read_bytes();self.send_response(200);self.send_header('Content-Type',{'html':'text/html','js':'application/javascript','css':'text/css','webmanifest':'application/manifest+json','svg':'image/svg+xml','png':'image/png'}[f.suffix[1:]]+'; charset=utf-8');self.send_header('Content-Length',str(len(raw)));self.send_header('X-Content-Type-Options','nosniff');self.send_header('Cache-Control','no-store, max-age=0');self.send_header('Pragma','no-cache');self.end_headers();self.wfile.write(raw)
+    def do_POST(self):
+        try:
+            validate_request(self,post=True)
+            d=read_json(self);p=urlsplit(self.path).path
+            if p=='/api/sandbox/event':
+                if not event_limit.allow(self.client_address[0]):raise accounts.AccountError('Слишком много событий.',429)
+                key=self.headers.get('Authorization','')
+                if not key.startswith('Bearer '):raise accounts.AccountError('Ключ источника обязателен.',403)
+                return self.send_json(agent_runtime.enqueue_event(None,d.get('id'),d.get('event_id'),key[7:]))
+            if p.startswith('/api/account/'):
+                if p in ('/api/account/register','/api/account/login'):
+                    if not login_limit.allow(self.client_address[0]):raise accounts.AccountError('Слишком много запросов. Повторите позже.',429)
+                    u=accounts.authenticate(p.rsplit('/',1)[1],d);accounts.revoke(self.token());token=accounts.new_session(u['id'])
+                    return self.send_json({'user':u},201 if p.endswith('/register') else 200,self.account_cookie(token,accounts.TTL))
+                if p=='/api/account/confirm':return self.send_json({'error':'Подтверждение по коду отключено.'},404)
+                if p=='/api/account/logout':
+                    accounts.revoke(self.token());return self.send_json({'ok':True},cookie=self.account_cookie())
+                u=self.user()
+                if d.get('owner_id') is not None and d.get('owner_id')!=u['id']:raise accounts.AccountError('Аккаунт изменился. Обновите страницу.',409)
+                if p=='/api/account/watch/settings':return self.send_json(proactive.settings(u['id'],d.get('enabled'),d.get('mode','offline')))
+                if p=='/api/account/watch/import':return self.send_json({'deal':proactive.import_draft(u['id'],d)},201)
+                if p=='/api/account/agent-tasks/source-key':return self.send_json(agent_runtime.issue_source_key(u['id'],d.get('id')))
+                if p=='/api/account/interview/start':return self.send_json(interview.create(u['id'],d.get('mode')),201)
+                if p=='/api/account/interview/message' and not api_limit.allow(u['id']):raise accounts.AccountError('Слишком много запросов. Повторите позже.',429)
+                if p=='/api/account/interview/message':return self.send_json(interview.update(u['id'],d['id'],d['revision'],d.get('message'),d.get('terms')))
+                if p=='/api/account/interview/confirm':return self.send_json(interview.confirm(u['id'],d['id'],d['revision'],d.get('trap')))
+                if p=='/api/account/agent-tasks/archive':return self.send_json(agent_runtime.archive(u['id'],d.get('id')))
+                if p=='/api/account/agent-tasks/create':return self.send_json(agent_runtime.create(u['id'],d),201)
+                if p=='/api/account/agent-tasks/enqueue-event':return self.send_json(agent_runtime.enqueue_event(u['id'],d['id'],d['event_id']))
+                if p=='/api/account/agent-tasks/confirm-event':return self.send_json(agent_runtime.confirm_event(u['id'],d['id']))
+                if p=='/api/account/agent-tasks/cancel':return self.send_json(agent_runtime.cancel(u['id'],d['id']))
+                if p=='/api/account/agent-tasks/approve':return self.send_json(agent_runtime.approve(u['id'],d['id'],d['seconds']))
+                if p=='/api/account/notifications/seen':platform_extra.seen(u['id']);return self.send_json({'ok':True})
+                if p=='/api/account/deals/save':
+                    deal=accounts.put_deal(u['id'],d['deal']);platform_extra.notify(u['id'],'Сделка сохранена: '+deal['name']);return self.send_json({'deal':deal})
+                if p=='/api/account/deals/delete':return self.send_json({'deleted':accounts.delete_deal(u['id'],d['id'])})
+                return self.send_json({'error':'Unknown route'},404)
+            if os.getenv('RG_PUBLIC_ORIGIN'):
+                u=self.user()
+                if not api_limit.allow(u['id']):raise accounts.AccountError('Слишком много запросов. Повторите позже.',429)
+                if self.headers.get('Origin') and self.headers.get('Origin')!=os.environ['RG_PUBLIC_ORIGIN']:raise accounts.AccountError('Недопустимый источник.',403)
+            if p=='/api/agent':
+                r=orchestration.run(d);u=accounts.who(self.token())
+                if u:platform_extra.notify(u['id'],'Агент завершил проверку: '+r['status'])
+            elif p=='/api/lab/graph':r=labtools.graph(d)
+            elif p=='/api/lab/compare':r=labtools.multi(d)
+            elif p=='/api/lab/knowledge':r=knowledge.answer(d)
+            elif p=='/api/lab/critic':r=labtools.critic(d)
+            elif p=='/api/lab/pdf':
+                try:raw=reports.pdf(d['contract'])
+                except ImportError:return self.send_json({'error':'Установите reportlab: pip install -r requirements.txt'},503)
+                self.send_response(200);self.send_header('Content-Type','application/pdf');self.send_header('Content-Disposition','attachment; filename=RubleGuard-audit.pdf');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(raw)));self.end_headers();self.wfile.write(raw);return
+            elif p=='/api/compose':r=compose(d['kind'],d['amount'],d['deadline'],d.get('trap'))
+            elif p=='/api/verify':r=critique(d['contract'])
+            elif p=='/api/audit':r=audit(d['contract'])
+            elif p=='/api/repair':r=repair(d['contract'])
+            elif p=='/api/chat':r=chat(str(d['message'])[:8000],d.get('contract'),history=d.get('history'),system=('You advise on sandbox DSL contracts. Answer in English. Never claim real payments or ask for secrets. The deterministic verifier has priority.' if d.get('language')=='en' else None))
+            elif p=='/api/generate':
+                if not configured():return self.send_json({'error':'Подключите GigaChat на сервере или используйте «Разобрать без AI».'},400)
+                r=generate(str(d['intent'])[:8000])
+            elif p=='/api/execute':
+                c=d['contract'];s=execute(c,d['state'],d['event'],d['actor'],d['day']);r={'state':s,'balances':balances(c,s)}
+            elif p=='/api/simulate':r=simulate(d['contract'],d['events'])
+            elif p=='/api/modelcheck':r=explore(d['contract'])
+            elif p=='/api/experiment':r=compare(d['contract'])
+            elif p=='/api/benchmark':r=benchmark()
+            elif p=='/api/compare-scenarios':r=compare_scenarios(d)
+            else:return self.send_json({'error':'Unknown route'},404)
+            self.send_json(r)
+        except (BrokenPipeError,ConnectionResetError):pass
+        except socket.timeout:self.send_json({'error':'Превышено время ожидания.'},408)
+        except accounts.AccountError as e:self.send_json({'error':str(e)},e.status)
+        except accounts.DB_ERRORS:self.send_json({'error':'База данных недоступна.'},503)
+        except (urllib.error.URLError,TimeoutError,OSError,subprocess.SubprocessError):self.send_json({'error':'GigaChat недоступен: проверьте ключ, сеть, модель и доверенный CA'},502)
+        except (ValueError,KeyError,TypeError,AttributeError,IndexError,RecursionError):self.send_json({'error':'Некорректные данные или формат ответа. Проверьте параметры.'},400)
+        except Exception:
+            logging.exception('POST failed');self.send_json({'error':'Внутренняя ошибка сервера.'},500)
+if __name__=='__main__':
+    accounts.init();platform_extra.init();agent_runtime.init();port=int(os.getenv('PORT','8250'));host=os.getenv('RG_BIND','127.0.0.1')
+    if os.getenv('RG_PUBLIC_ORIGIN') and not os.environ['RG_PUBLIC_ORIGIN'].startswith('https://'):raise SystemExit('Public mode requires HTTPS origin')
+    if host!='127.0.0.1' and not os.getenv('RG_PUBLIC_ORIGIN'):raise SystemExit('Set RG_PUBLIC_ORIGIN for non-loopback binding')
+    print(f'RubleGuard 25.0 | {ROOT} | http://{host}:{port}',flush=True);LimitedHTTPServer((host,port),Handler).serve_forever()

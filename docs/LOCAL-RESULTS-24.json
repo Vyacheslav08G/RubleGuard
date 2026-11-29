@@ -1,0 +1,733 @@
+{
+  "source": "synthetic",
+  "total": 50,
+  "correct": 50,
+  "accuracy": 1.0,
+  "property_checks": 280,
+  "property_passed": 280,
+  "deadlocks": 5,
+  "deadlocks_rejected": 5,
+  "rows": [
+    {
+      "id": "delivery-01",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "delivery-02",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "delivery-03",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "delivery-04",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "delivery-05",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "delivery-06",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "delivery-07",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "delivery-08",
+      "expected": false,
+      "actual": false,
+      "correct": true,
+      "trap": "deadlock",
+      "properties": {}
+    },
+    {
+      "id": "delivery-09",
+      "expected": false,
+      "actual": false,
+      "correct": true,
+      "trap": "unauthorized",
+      "properties": {}
+    },
+    {
+      "id": "delivery-10",
+      "expected": false,
+      "actual": false,
+      "correct": true,
+      "trap": "double",
+      "properties": {}
+    },
+    {
+      "id": "service-01",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "service-02",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "service-03",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "service-04",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "service-05",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "service-06",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "service-07",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "service-08",
+      "expected": false,
+      "actual": false,
+      "correct": true,
+      "trap": "deadlock",
+      "properties": {}
+    },
+    {
+      "id": "service-09",
+      "expected": false,
+      "actual": false,
+      "correct": true,
+      "trap": "unauthorized",
+      "properties": {}
+    },
+    {
+      "id": "service-10",
+      "expected": false,
+      "actual": false,
+      "correct": true,
+      "trap": "double",
+      "properties": {}
+    },
+    {
+      "id": "milestone-01",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "milestone-02",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "milestone-03",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "milestone-04",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "milestone-05",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "milestone-06",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "milestone-07",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "milestone-08",
+      "expected": false,
+      "actual": false,
+      "correct": true,
+      "trap": "deadlock",
+      "properties": {}
+    },
+    {
+      "id": "milestone-09",
+      "expected": false,
+      "actual": false,
+      "correct": true,
+      "trap": "unauthorized",
+      "properties": {}
+    },
+    {
+      "id": "milestone-10",
+      "expected": false,
+      "actual": false,
+      "correct": true,
+      "trap": "double",
+      "properties": {}
+    },
+    {
+      "id": "deposit-01",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "deposit-02",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "deposit-03",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "deposit-04",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "deposit-05",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "deposit-06",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "deposit-07",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "deposit-08",
+      "expected": false,
+      "actual": false,
+      "correct": true,
+      "trap": "deadlock",
+      "properties": {}
+    },
+    {
+      "id": "deposit-09",
+      "expected": false,
+      "actual": false,
+      "correct": true,
+      "trap": "unauthorized",
+      "properties": {}
+    },
+    {
+      "id": "deposit-10",
+      "expected": false,
+      "actual": false,
+      "correct": true,
+      "trap": "double",
+      "properties": {}
+    },
+    {
+      "id": "conditional-01",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "conditional-02",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "conditional-03",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "conditional-04",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "conditional-05",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "conditional-06",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "conditional-07",
+      "expected": true,
+      "actual": true,
+      "correct": true,
+      "trap": null,
+      "properties": {
+        "release": true,
+        "refund": true,
+        "wrong_actor": true,
+        "boundary": true,
+        "early_timeout": true,
+        "terminal": true,
+        "conservation": true,
+        "no_counterexample": true
+      }
+    },
+    {
+      "id": "conditional-08",
+      "expected": false,
+      "actual": false,
+      "correct": true,
+      "trap": "deadlock",
+      "properties": {}
+    },
+    {
+      "id": "conditional-09",
+      "expected": false,
+      "actual": false,
+      "correct": true,
+      "trap": "unauthorized",
+      "properties": {}
+    },
+    {
+      "id": "conditional-10",
+      "expected": false,
+      "actual": false,
+      "correct": true,
+      "trap": "double",
+      "properties": {}
+    }
+  ],
+  "targets": {
+    "accuracy_90": true,
+    "properties_100": true,
+    "deadlocks_all": true
+  },
+  "dataset_sha256": "d5aaf3701d9ae907470465f8b788084136e0e05e950572afc3e9280eaf7ec766"
+}

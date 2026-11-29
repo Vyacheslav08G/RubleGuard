@@ -1,0 +1,406 @@
+{
+  "total": 50,
+  "correct": 50,
+  "rows": [
+    {
+      "kind": "delivery",
+      "case": 1,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "delivery",
+      "case": 2,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "delivery",
+      "case": 3,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "delivery",
+      "case": 4,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "delivery",
+      "case": 5,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "delivery",
+      "case": 6,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "delivery",
+      "case": 7,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "delivery",
+      "case": 8,
+      "trap": "deadlock",
+      "expected": false,
+      "actual": false,
+      "correct": true
+    },
+    {
+      "kind": "delivery",
+      "case": 9,
+      "trap": "unauthorized",
+      "expected": false,
+      "actual": false,
+      "correct": true
+    },
+    {
+      "kind": "delivery",
+      "case": 10,
+      "trap": "double",
+      "expected": false,
+      "actual": false,
+      "correct": true
+    },
+    {
+      "kind": "service",
+      "case": 1,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "service",
+      "case": 2,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "service",
+      "case": 3,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "service",
+      "case": 4,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "service",
+      "case": 5,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "service",
+      "case": 6,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "service",
+      "case": 7,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "service",
+      "case": 8,
+      "trap": "deadlock",
+      "expected": false,
+      "actual": false,
+      "correct": true
+    },
+    {
+      "kind": "service",
+      "case": 9,
+      "trap": "unauthorized",
+      "expected": false,
+      "actual": false,
+      "correct": true
+    },
+    {
+      "kind": "service",
+      "case": 10,
+      "trap": "double",
+      "expected": false,
+      "actual": false,
+      "correct": true
+    },
+    {
+      "kind": "milestone",
+      "case": 1,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "milestone",
+      "case": 2,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "milestone",
+      "case": 3,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "milestone",
+      "case": 4,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "milestone",
+      "case": 5,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "milestone",
+      "case": 6,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "milestone",
+      "case": 7,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "milestone",
+      "case": 8,
+      "trap": "deadlock",
+      "expected": false,
+      "actual": false,
+      "correct": true
+    },
+    {
+      "kind": "milestone",
+      "case": 9,
+      "trap": "unauthorized",
+      "expected": false,
+      "actual": false,
+      "correct": true
+    },
+    {
+      "kind": "milestone",
+      "case": 10,
+      "trap": "double",
+      "expected": false,
+      "actual": false,
+      "correct": true
+    },
+    {
+      "kind": "deposit",
+      "case": 1,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "deposit",
+      "case": 2,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "deposit",
+      "case": 3,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "deposit",
+      "case": 4,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "deposit",
+      "case": 5,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "deposit",
+      "case": 6,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "deposit",
+      "case": 7,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "deposit",
+      "case": 8,
+      "trap": "deadlock",
+      "expected": false,
+      "actual": false,
+      "correct": true
+    },
+    {
+      "kind": "deposit",
+      "case": 9,
+      "trap": "unauthorized",
+      "expected": false,
+      "actual": false,
+      "correct": true
+    },
+    {
+      "kind": "deposit",
+      "case": 10,
+      "trap": "double",
+      "expected": false,
+      "actual": false,
+      "correct": true
+    },
+    {
+      "kind": "conditional",
+      "case": 1,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "conditional",
+      "case": 2,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "conditional",
+      "case": 3,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "conditional",
+      "case": 4,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "conditional",
+      "case": 5,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "conditional",
+      "case": 6,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "conditional",
+      "case": 7,
+      "trap": null,
+      "expected": true,
+      "actual": true,
+      "correct": true
+    },
+    {
+      "kind": "conditional",
+      "case": 8,
+      "trap": "deadlock",
+      "expected": false,
+      "actual": false,
+      "correct": true
+    },
+    {
+      "kind": "conditional",
+      "case": 9,
+      "trap": "unauthorized",
+      "expected": false,
+      "actual": false,
+      "correct": true
+    },
+    {
+      "kind": "conditional",
+      "case": 10,
+      "trap": "double",
+      "expected": false,
+      "actual": false,
+      "correct": true
+    }
+  ]
+}

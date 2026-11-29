@@ -1,0 +1,1555 @@
+{
+  "source": "synthetic",
+  "cases": [
+    {
+      "id": "delivery-01",
+      "contract": {
+        "version": 1,
+        "kind": "delivery",
+        "amount": 10000,
+        "deadline": 2,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "delivery_confirmed",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 100 рублей после получения товара, возврат через 2 дней."
+    },
+    {
+      "id": "delivery-02",
+      "contract": {
+        "version": 1,
+        "kind": "delivery",
+        "amount": 20000,
+        "deadline": 3,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "delivery_confirmed",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 200 рублей после получения товара, возврат через 3 дней."
+    },
+    {
+      "id": "delivery-03",
+      "contract": {
+        "version": 1,
+        "kind": "delivery",
+        "amount": 30000,
+        "deadline": 4,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "delivery_confirmed",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 300 рублей после получения товара, возврат через 4 дней."
+    },
+    {
+      "id": "delivery-04",
+      "contract": {
+        "version": 1,
+        "kind": "delivery",
+        "amount": 40000,
+        "deadline": 5,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "delivery_confirmed",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 400 рублей после получения товара, возврат через 5 дней."
+    },
+    {
+      "id": "delivery-05",
+      "contract": {
+        "version": 1,
+        "kind": "delivery",
+        "amount": 50000,
+        "deadline": 6,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "delivery_confirmed",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 500 рублей после получения товара, возврат через 6 дней."
+    },
+    {
+      "id": "delivery-06",
+      "contract": {
+        "version": 1,
+        "kind": "delivery",
+        "amount": 60000,
+        "deadline": 7,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "delivery_confirmed",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 600 рублей после получения товара, возврат через 7 дней."
+    },
+    {
+      "id": "delivery-07",
+      "contract": {
+        "version": 1,
+        "kind": "delivery",
+        "amount": 70000,
+        "deadline": 8,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "delivery_confirmed",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 700 рублей после получения товара, возврат через 8 дней."
+    },
+    {
+      "id": "delivery-08",
+      "contract": {
+        "version": 1,
+        "kind": "delivery",
+        "amount": 80000,
+        "deadline": 9,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "delivery_confirmed",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          }
+        ]
+      },
+      "expected": false,
+      "trap": "deadlock",
+      "intent": "Перечислить 800 рублей после получения товара, возврат через 9 дней."
+    },
+    {
+      "id": "delivery-09",
+      "contract": {
+        "version": 1,
+        "kind": "delivery",
+        "amount": 90000,
+        "deadline": 10,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "delivery_confirmed",
+            "actor": "seller",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": false,
+      "trap": "unauthorized",
+      "intent": "Перечислить 900 рублей после получения товара, возврат через 10 дней."
+    },
+    {
+      "id": "delivery-10",
+      "contract": {
+        "version": 1,
+        "kind": "delivery",
+        "amount": 100000,
+        "deadline": 11,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "delivery_confirmed",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          },
+          {
+            "source": "paid",
+            "event": "delivery_confirmed",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          }
+        ]
+      },
+      "expected": false,
+      "trap": "double",
+      "intent": "Перечислить 1000 рублей после получения товара, возврат через 11 дней."
+    },
+    {
+      "id": "service-01",
+      "contract": {
+        "version": 1,
+        "kind": "service",
+        "amount": 20000,
+        "deadline": 2,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "service_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 200 рублей после приёмки услуги, возврат через 2 дней."
+    },
+    {
+      "id": "service-02",
+      "contract": {
+        "version": 1,
+        "kind": "service",
+        "amount": 40000,
+        "deadline": 3,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "service_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 400 рублей после приёмки услуги, возврат через 3 дней."
+    },
+    {
+      "id": "service-03",
+      "contract": {
+        "version": 1,
+        "kind": "service",
+        "amount": 60000,
+        "deadline": 4,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "service_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 600 рублей после приёмки услуги, возврат через 4 дней."
+    },
+    {
+      "id": "service-04",
+      "contract": {
+        "version": 1,
+        "kind": "service",
+        "amount": 80000,
+        "deadline": 5,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "service_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 800 рублей после приёмки услуги, возврат через 5 дней."
+    },
+    {
+      "id": "service-05",
+      "contract": {
+        "version": 1,
+        "kind": "service",
+        "amount": 100000,
+        "deadline": 6,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "service_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 1000 рублей после приёмки услуги, возврат через 6 дней."
+    },
+    {
+      "id": "service-06",
+      "contract": {
+        "version": 1,
+        "kind": "service",
+        "amount": 120000,
+        "deadline": 7,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "service_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 1200 рублей после приёмки услуги, возврат через 7 дней."
+    },
+    {
+      "id": "service-07",
+      "contract": {
+        "version": 1,
+        "kind": "service",
+        "amount": 140000,
+        "deadline": 8,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "service_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 1400 рублей после приёмки услуги, возврат через 8 дней."
+    },
+    {
+      "id": "service-08",
+      "contract": {
+        "version": 1,
+        "kind": "service",
+        "amount": 160000,
+        "deadline": 9,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "service_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          }
+        ]
+      },
+      "expected": false,
+      "trap": "deadlock",
+      "intent": "Перечислить 1600 рублей после приёмки услуги, возврат через 9 дней."
+    },
+    {
+      "id": "service-09",
+      "contract": {
+        "version": 1,
+        "kind": "service",
+        "amount": 180000,
+        "deadline": 10,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "service_accepted",
+            "actor": "seller",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": false,
+      "trap": "unauthorized",
+      "intent": "Перечислить 1800 рублей после приёмки услуги, возврат через 10 дней."
+    },
+    {
+      "id": "service-10",
+      "contract": {
+        "version": 1,
+        "kind": "service",
+        "amount": 200000,
+        "deadline": 11,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "service_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          },
+          {
+            "source": "paid",
+            "event": "service_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          }
+        ]
+      },
+      "expected": false,
+      "trap": "double",
+      "intent": "Перечислить 2000 рублей после приёмки услуги, возврат через 11 дней."
+    },
+    {
+      "id": "milestone-01",
+      "contract": {
+        "version": 1,
+        "kind": "milestone",
+        "amount": 30000,
+        "deadline": 2,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "milestone_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 300 рублей после приёмки этапа работ, возврат через 2 дней."
+    },
+    {
+      "id": "milestone-02",
+      "contract": {
+        "version": 1,
+        "kind": "milestone",
+        "amount": 60000,
+        "deadline": 3,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "milestone_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 600 рублей после приёмки этапа работ, возврат через 3 дней."
+    },
+    {
+      "id": "milestone-03",
+      "contract": {
+        "version": 1,
+        "kind": "milestone",
+        "amount": 90000,
+        "deadline": 4,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "milestone_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 900 рублей после приёмки этапа работ, возврат через 4 дней."
+    },
+    {
+      "id": "milestone-04",
+      "contract": {
+        "version": 1,
+        "kind": "milestone",
+        "amount": 120000,
+        "deadline": 5,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "milestone_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 1200 рублей после приёмки этапа работ, возврат через 5 дней."
+    },
+    {
+      "id": "milestone-05",
+      "contract": {
+        "version": 1,
+        "kind": "milestone",
+        "amount": 150000,
+        "deadline": 6,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "milestone_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 1500 рублей после приёмки этапа работ, возврат через 6 дней."
+    },
+    {
+      "id": "milestone-06",
+      "contract": {
+        "version": 1,
+        "kind": "milestone",
+        "amount": 180000,
+        "deadline": 7,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "milestone_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 1800 рублей после приёмки этапа работ, возврат через 7 дней."
+    },
+    {
+      "id": "milestone-07",
+      "contract": {
+        "version": 1,
+        "kind": "milestone",
+        "amount": 210000,
+        "deadline": 8,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "milestone_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 2100 рублей после приёмки этапа работ, возврат через 8 дней."
+    },
+    {
+      "id": "milestone-08",
+      "contract": {
+        "version": 1,
+        "kind": "milestone",
+        "amount": 240000,
+        "deadline": 9,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "milestone_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          }
+        ]
+      },
+      "expected": false,
+      "trap": "deadlock",
+      "intent": "Перечислить 2400 рублей после приёмки этапа работ, возврат через 9 дней."
+    },
+    {
+      "id": "milestone-09",
+      "contract": {
+        "version": 1,
+        "kind": "milestone",
+        "amount": 270000,
+        "deadline": 10,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "milestone_accepted",
+            "actor": "seller",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": false,
+      "trap": "unauthorized",
+      "intent": "Перечислить 2700 рублей после приёмки этапа работ, возврат через 10 дней."
+    },
+    {
+      "id": "milestone-10",
+      "contract": {
+        "version": 1,
+        "kind": "milestone",
+        "amount": 300000,
+        "deadline": 11,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "milestone_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          },
+          {
+            "source": "paid",
+            "event": "milestone_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          }
+        ]
+      },
+      "expected": false,
+      "trap": "double",
+      "intent": "Перечислить 3000 рублей после приёмки этапа работ, возврат через 11 дней."
+    },
+    {
+      "id": "deposit-01",
+      "contract": {
+        "version": 1,
+        "kind": "deposit",
+        "amount": 40000,
+        "deadline": 2,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "asset_returned",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 400 рублей после возврата имущества, возврат через 2 дней."
+    },
+    {
+      "id": "deposit-02",
+      "contract": {
+        "version": 1,
+        "kind": "deposit",
+        "amount": 80000,
+        "deadline": 3,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "asset_returned",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 800 рублей после возврата имущества, возврат через 3 дней."
+    },
+    {
+      "id": "deposit-03",
+      "contract": {
+        "version": 1,
+        "kind": "deposit",
+        "amount": 120000,
+        "deadline": 4,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "asset_returned",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 1200 рублей после возврата имущества, возврат через 4 дней."
+    },
+    {
+      "id": "deposit-04",
+      "contract": {
+        "version": 1,
+        "kind": "deposit",
+        "amount": 160000,
+        "deadline": 5,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "asset_returned",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 1600 рублей после возврата имущества, возврат через 5 дней."
+    },
+    {
+      "id": "deposit-05",
+      "contract": {
+        "version": 1,
+        "kind": "deposit",
+        "amount": 200000,
+        "deadline": 6,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "asset_returned",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 2000 рублей после возврата имущества, возврат через 6 дней."
+    },
+    {
+      "id": "deposit-06",
+      "contract": {
+        "version": 1,
+        "kind": "deposit",
+        "amount": 240000,
+        "deadline": 7,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "asset_returned",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 2400 рублей после возврата имущества, возврат через 7 дней."
+    },
+    {
+      "id": "deposit-07",
+      "contract": {
+        "version": 1,
+        "kind": "deposit",
+        "amount": 280000,
+        "deadline": 8,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "asset_returned",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 2800 рублей после возврата имущества, возврат через 8 дней."
+    },
+    {
+      "id": "deposit-08",
+      "contract": {
+        "version": 1,
+        "kind": "deposit",
+        "amount": 320000,
+        "deadline": 9,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "asset_returned",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          }
+        ]
+      },
+      "expected": false,
+      "trap": "deadlock",
+      "intent": "Перечислить 3200 рублей после возврата имущества, возврат через 9 дней."
+    },
+    {
+      "id": "deposit-09",
+      "contract": {
+        "version": 1,
+        "kind": "deposit",
+        "amount": 360000,
+        "deadline": 10,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "asset_returned",
+            "actor": "seller",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": false,
+      "trap": "unauthorized",
+      "intent": "Перечислить 3600 рублей после возврата имущества, возврат через 10 дней."
+    },
+    {
+      "id": "deposit-10",
+      "contract": {
+        "version": 1,
+        "kind": "deposit",
+        "amount": 400000,
+        "deadline": 11,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "asset_returned",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          },
+          {
+            "source": "paid",
+            "event": "asset_returned",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          }
+        ]
+      },
+      "expected": false,
+      "trap": "double",
+      "intent": "Перечислить 4000 рублей после возврата имущества, возврат через 11 дней."
+    },
+    {
+      "id": "conditional-01",
+      "contract": {
+        "version": 1,
+        "kind": "conditional",
+        "amount": 50000,
+        "deadline": 2,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "condition_confirmed",
+            "actor": "oracle",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 500 рублей после подтверждения внешнего условия доверенным источником, возврат через 2 дней."
+    },
+    {
+      "id": "conditional-02",
+      "contract": {
+        "version": 1,
+        "kind": "conditional",
+        "amount": 100000,
+        "deadline": 3,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "condition_confirmed",
+            "actor": "oracle",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 1000 рублей после подтверждения внешнего условия доверенным источником, возврат через 3 дней."
+    },
+    {
+      "id": "conditional-03",
+      "contract": {
+        "version": 1,
+        "kind": "conditional",
+        "amount": 150000,
+        "deadline": 4,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "condition_confirmed",
+            "actor": "oracle",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 1500 рублей после подтверждения внешнего условия доверенным источником, возврат через 4 дней."
+    },
+    {
+      "id": "conditional-04",
+      "contract": {
+        "version": 1,
+        "kind": "conditional",
+        "amount": 200000,
+        "deadline": 5,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "condition_confirmed",
+            "actor": "oracle",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 2000 рублей после подтверждения внешнего условия доверенным источником, возврат через 5 дней."
+    },
+    {
+      "id": "conditional-05",
+      "contract": {
+        "version": 1,
+        "kind": "conditional",
+        "amount": 250000,
+        "deadline": 6,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "condition_confirmed",
+            "actor": "oracle",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 2500 рублей после подтверждения внешнего условия доверенным источником, возврат через 6 дней."
+    },
+    {
+      "id": "conditional-06",
+      "contract": {
+        "version": 1,
+        "kind": "conditional",
+        "amount": 300000,
+        "deadline": 7,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "condition_confirmed",
+            "actor": "oracle",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 3000 рублей после подтверждения внешнего условия доверенным источником, возврат через 7 дней."
+    },
+    {
+      "id": "conditional-07",
+      "contract": {
+        "version": 1,
+        "kind": "conditional",
+        "amount": 350000,
+        "deadline": 8,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "condition_confirmed",
+            "actor": "oracle",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": true,
+      "trap": null,
+      "intent": "Перечислить 3500 рублей после подтверждения внешнего условия доверенным источником, возврат через 8 дней."
+    },
+    {
+      "id": "conditional-08",
+      "contract": {
+        "version": 1,
+        "kind": "conditional",
+        "amount": 400000,
+        "deadline": 9,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "condition_confirmed",
+            "actor": "oracle",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          }
+        ]
+      },
+      "expected": false,
+      "trap": "deadlock",
+      "intent": "Перечислить 4000 рублей после подтверждения внешнего условия доверенным источником, возврат через 9 дней."
+    },
+    {
+      "id": "conditional-09",
+      "contract": {
+        "version": 1,
+        "kind": "conditional",
+        "amount": 450000,
+        "deadline": 10,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "condition_confirmed",
+            "actor": "seller",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": false,
+      "trap": "unauthorized",
+      "intent": "Перечислить 4500 рублей после подтверждения внешнего условия доверенным источником, возврат через 10 дней."
+    },
+    {
+      "id": "conditional-10",
+      "contract": {
+        "version": 1,
+        "kind": "conditional",
+        "amount": 500000,
+        "deadline": 11,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "condition_confirmed",
+            "actor": "oracle",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          },
+          {
+            "source": "paid",
+            "event": "condition_confirmed",
+            "actor": "oracle",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          }
+        ]
+      },
+      "expected": false,
+      "trap": "double",
+      "intent": "Перечислить 5000 рублей после подтверждения внешнего условия доверенным источником, возврат через 11 дней."
+    }
+  ]
+}

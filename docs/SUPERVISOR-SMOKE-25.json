@@ -1,0 +1,8 @@
+{
+  "database": "test-sqlite",
+  "website_restarted": true,
+  "worker_restarted": true,
+  "other_worker_unchanged": true,
+  "task_ready": true,
+  "actual_os_processes": true
+}

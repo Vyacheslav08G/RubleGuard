@@ -1,0 +1,11 @@
+RubleGuard 25 — Resilient Web Agent
+Intermediate full regression: 260 passed, 38 skipped, 0 failed (154.99 s).
+After lease-expiration and recovery-limit updates: targeted regression 40 passed, 27 skipped (93.61 s; overlaps full run). Latest reliability suite including replay before commit: 7 passed, 7 PostgreSQL variants skipped (12.66 s). Do not sum overlapping runs. Final full suite after last changes not rerun.
+PostgreSQL variants skipped because no database/psycopg available. New PostgreSQL variants are present in Quality CI, not verified here.
+Synthetic benchmark re-run: 50/50 verdicts, 280/280 property checks, 5/5 deadlock traps rejected. No official dataset.
+Local fixed-draft recovery: 35/50 -> 50/50, +42.86% relative (+30 percentage points), 15 gains, 0 regressions, 0 LLM calls. Not official uplift metric. See docs/CRITIC-RECOVERY-25.json.
+Actual SQLite process crash smoke (final lease changes): SIGKILL during tool, checkpoint preserved, ready after 24.21s, compose executed once in committed trace, final virtual refund, one timeout notification.
+Parallel smoke: 3 OS workers, 24/24 tasks ready and 24/24 completed, 24 unique timeout notices, 75.78s (intermediate v25 build), temporary SQLite. Not industrial load test.
+Actual supervisor smoke: website and one worker killed, both restarted, second worker unchanged, queued task reached ready (SQLite wrappers).
+Chromium bridge smoke: registration, interview, queue, MCP, proactive monitoring and archive UI passed, 390px mobile no overflow, no page errors (before final recovery counter text addition).
+Python compile and JavaScript syntax checked. Live GigaChat, PostgreSQL, public deployment, microphone, official metrics, sustained 24/7 operation not verified.

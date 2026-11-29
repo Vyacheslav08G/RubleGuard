@@ -1,0 +1,110 @@
+[
+  {
+    "id": "RG-01",
+    "priority": "P0",
+    "role": "Team Lead",
+    "title": "Настроить командный GitHub и правила работы",
+    "criteria": "7, 6",
+    "acceptance": "Приглашения приняты; роли согласованы; доска Backlog / Ready / In progress / Review / Done; у каждой задачи есть владелец, критерии и ссылка на PR.",
+    "files": "management/TEAM.md"
+  },
+  {
+    "id": "RG-02",
+    "priority": "P0",
+    "role": "QA + Team Lead",
+    "title": "Получить кейс-пак и зафиксировать протокол эксперимента",
+    "criteria": "5, 3",
+    "acceptance": "Получены или согласованы 50 сделок, эталоны, свойства и ловушки; набор и методика зафиксированы до эксперимента, источник отмечен.",
+    "files": "docs/CRITIC-EVALUATION.md; specs/ACCEPTANCE.md"
+  },
+  {
+    "id": "RG-03",
+    "priority": "P0",
+    "role": "AI Engineer",
+    "title": "Проверить живой GigaChat и выбор инструментов",
+    "criteria": "3, 5",
+    "acceptance": "check_integrations --gigachat и --agent успешны; журнал настоящего сценария интервью → MCP → критик; модель не изменяет согласованные параметры.",
+    "files": "ai.py; planner.py; interview.py; agent_runtime.py"
+  },
+  {
+    "id": "RG-04",
+    "priority": "P0",
+    "role": "Backend Engineer",
+    "title": "Подтвердить PostgreSQL и устойчивость worker",
+    "criteria": "3, 5",
+    "acceptance": "Quality CI зелёный, тесты PostgreSQL не пропущены; отчёты crash/supervisor/parallel сохранены; без повторного виртуального платежа.",
+    "files": "accounts.py; agent_runtime.py; scripts/; .github/workflows/quality.yml"
+  },
+  {
+    "id": "RG-05",
+    "priority": "P0",
+    "role": "QA Engineer",
+    "title": "Проверить пять конкурсных критериев",
+    "criteria": "5, 3",
+    "acceptance": "Не менее 45/50 вердиктов, все обязательные свойства и ловушки, повторяемые операции, парный live A/B с относительным приростом; результат сообщается как есть.",
+    "files": "competition.py; critic_benchmark.py; benchmarks/"
+  },
+  {
+    "id": "RG-06",
+    "priority": "P0",
+    "role": "Product Analyst",
+    "title": "Исследовать аудиторию и гипотезы",
+    "criteria": "1",
+    "acceptance": "Проведены реальные интервью (целевой ориентир 10–15); обезличенные записи, сегменты, JTBD, проблемы и выводы со ссылками на данные.",
+    "files": "research/PROTOCOL.md"
+  },
+  {
+    "id": "RG-07",
+    "priority": "P1",
+    "role": "Product Analyst",
+    "title": "Сравнить аналоги и проверить УТП",
+    "criteria": "2",
+    "acceptance": "5–8 аналогов или альтернатив; ссылки, дата проверки, сравнительная таблица; преимущества подтверждены работающим MVP и обратной связью.",
+    "files": "research/PROTOCOL.md"
+  },
+  {
+    "id": "RG-08",
+    "priority": "P0",
+    "role": "QA + Product",
+    "title": "Провести пользовательское тестирование",
+    "criteria": "4, 5",
+    "acceptance": "Реальные участники целевой аудитории; сценарии, время, успех без подсказок, замечания, удовлетворённость; исходные обезличенные данные.",
+    "files": "research/PROTOCOL.md; research/usability.csv"
+  },
+  {
+    "id": "RG-09",
+    "priority": "P0",
+    "role": "Frontend Engineer",
+    "title": "Исправить UX по обратной связи",
+    "criteria": "4, 5",
+    "acceptance": "Критические проблемы закрыты с тестами; повторный пользовательский прогон; Safari/Chrome; экран не требует установки приложения.",
+    "files": "index.html; site.js; site.css"
+  },
+  {
+    "id": "RG-10",
+    "priority": "P1",
+    "role": "Backend + AI",
+    "title": "Уточнить спецификацию DSL и агентные роли",
+    "criteria": "3, 5, 7",
+    "acceptance": "Сверены классы и отмена; отдельные роли интервьюера, композера и критика документированы по фактическому коду; трассировка требований → тесты.",
+    "files": "specs/ACCEPTANCE.md; engine.py; modelcheck.py"
+  },
+  {
+    "id": "RG-11",
+    "priority": "P1",
+    "role": "Team Lead",
+    "title": "Развернуть сайт для демонстрации",
+    "criteria": "5",
+    "acceptance": "HTTPS, отдельная тестовая БД, секреты на сервере, проверка доступности worker, резервный локальный режим; доступ только для согласованных пользователей.",
+    "files": "compose.yaml; Caddyfile; README.md"
+  },
+  {
+    "id": "RG-12",
+    "priority": "P1",
+    "role": "Вся команда",
+    "title": "Подготовить защиту и доказательства",
+    "criteria": "8, 6, 7",
+    "acceptance": "11 тем организаторов, реальные результаты исследований и тестов, ссылки на Issues/PR/CI, вклад каждого, живой сценарий и резервное видео, репетиция.",
+    "files": "management/DEFENSE.md"
+  }
+]
