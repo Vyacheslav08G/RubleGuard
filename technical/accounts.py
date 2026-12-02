@@ -1,4 +1,4 @@
-"""PostgreSQL accounts; SQLite adapter only for explicitly selected test databases."""
+"""PostgreSQL accounts; SQLite adapter for explicit local demos and tests."""
 import hashlib
 import hmac
 import json
@@ -13,7 +13,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from technical import db_pool, db_schema
 
-DB = None  # Test fixtures may explicitly set a temporary SQLite path.
+DB = None
+if os.getenv('RG_DEMO_DB') and not os.getenv('DATABASE_URL'):
+    if os.getenv('RG_PUBLIC_ORIGIN') or os.getenv('RG_BIND', '127.0.0.1') != '127.0.0.1':
+        raise RuntimeError('Temporary demos require a loopback address.')
+    DB = Path(os.environ['RG_DEMO_DB'])
 try:
     import psycopg
     from psycopg.rows import dict_row

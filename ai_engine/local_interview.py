@@ -1,0 +1,34 @@
+"""Parse a small, explicit grammar for the offline interview. No inferred defaults."""
+import re
+from decimal import Decimal
+
+from technical.engine import valid_terms
+
+KINDS = {'поставка': 'delivery', 'услуга': 'service', 'этап работ': 'milestone',
+         'оплата за возврат имущества': 'deposit', 'внешнее условие': 'conditional'}
+DAYS = r'(?:возврат через )?(?P<days>[0-9]{1,3}) (?:день|дня|дней)'
+AMOUNT = r'(?P<amount>(?:[0-9]{1,3}(?: [0-9]{3})+|[0-9]+)(?:[.,][0-9]{1,2})?)'
+DEAL = re.compile(r'(?P<kind>' + '|'.join(KINDS) + r') на ' + AMOUNT
+                  + r' *(?:рублей|рубля|рубль|руб\.?|₽)(?:[,.;]? ' + DAYS + r')?')
+EXAMPLE = 'Напишите, например, «Поставка на 150 000 рублей» или укажите условия в форме ниже.'
+
+
+def interpret(message, previous):
+    text = ' '.join(message.casefold().split()).rstrip('.')
+    match = DEAL.fullmatch(text)
+    if match:
+        amount = Decimal(match['amount'].replace(' ', '').replace(',', '.'))
+        fields = {'kind': KINDS[match['kind']], 'amount': int(amount * 100)}
+    else:
+        match = re.fullmatch(DAYS, text)
+        if not match or not previous:
+            return {}, None, [EXAMPLE]
+        fields = dict(previous)
+    if not 1 <= fields['amount'] <= 100_000_000_000_000:
+        return {}, None, ['Укажите положительную сумму до 1 трлн рублей с точностью до копейки.']
+    if not match['days']:
+        return fields, None, ['Через сколько дней вернуть деньги покупателю? Например, «7 дней».']
+    terms = {**fields, 'deadline': int(match['days'])}
+    if not valid_terms(terms):
+        return fields, None, ['Укажите срок возврата от 1 до 365 дней.']
+    return fields, terms, []
