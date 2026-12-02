@@ -48,7 +48,22 @@ function render(t){$('empty').hidden=!!t;$('detail').hidden=!t;if(!t)return;let 
  if(!t.monitor&&['interviewing','queued','running','ready','needs_review'].includes(t.status)){let actions=E('div',undefined,'actions');actions.append(button('Отменить задачу',()=>send('agent-tasks/cancel',{})));host.append(actions)}
 }
 $('start').onclick=()=>action(async()=>{let t=await api('/api/account/interview/start',{mode:$('mode').value});$('taskView').value='active';archiveOffset=0;selected=t.id;await refresh(true)});$('reload').onclick=()=>action(()=>refresh(true));$('bench').onclick=()=>action(async()=>{const r=await api('/api/benchmark',{});let h=$('benchResult');h.replaceChildren(E('h3',r.correct+' / '+r.total+' верных вердиктов'),E('p',r.property_passed+' / '+r.property_checks+' проверок свойств прошли. Контракты без выхода отклонены: '+r.deadlocks_rejected+' / '+r.deadlocks+'.'),E('p','Синтетический набор. Результат работы верификатора.','muted'));jsonBox(h,'Результаты по сделкам',r.rows)});
-$('theme').onclick=()=>{document.body.classList.toggle('dark');localStorage.setItem('rg-site24-theme',document.body.classList.contains('dark')?'dark':'light')};if(localStorage.getItem('rg-site24-theme')==='dark')document.body.classList.add('dark');
+function applyHomeTheme(dark) {
+ document.body.classList.toggle('dark',dark);
+ $('theme').setAttribute('aria-pressed',String(dark));
+}
+try {
+ const saved=localStorage.getItem('rg-theme-v10') || localStorage.getItem('rg-site24-theme');
+ applyHomeTheme(saved==='dark');
+ if(saved && !localStorage.getItem('rg-theme-v10')) localStorage.setItem('rg-theme-v10',saved);
+} catch { applyHomeTheme(false); }
+$('theme').onclick=()=>{
+ const dark=!document.body.classList.contains('dark');
+ applyHomeTheme(dark);
+ try {localStorage.setItem('rg-theme-v10',dark?'dark':'light')} catch {}
+};
+window.addEventListener('storage',e=>{if(e.key==='rg-theme-v10')applyHomeTheme(e.newValue==='dark')});
+
 (async()=>{try{let status=await api('/api/status');configured=status.configured;
  if(status.database==='demo-sqlite')$('demoNotice').hidden=false;
  for(const select of [$('mode'),$('watchMode')])select.querySelector('[value="gigachat"]').disabled=!configured;
