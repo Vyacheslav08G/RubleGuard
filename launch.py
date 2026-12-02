@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 import venv
 from urllib.parse import quote
 
@@ -58,12 +59,39 @@ def prepare_database(env):
     run([docker, 'compose', '-f', 'compose.local.yaml', 'up', '-d', '--wait'], env)
 
 
+def run_demo(env, workers, check):
+    from technical import accounts, platform_extra
+    from ai_engine import agent_runtime
+
+    for name in ('DATABASE_URL', 'GIGACHAT_CREDENTIALS', 'GIGACHAT_ACCESS_TOKEN'):
+        env.pop(name, None)
+    with tempfile.TemporaryDirectory(prefix='rubleguard-demo-') as directory:
+        env['RG_DEMO_DB'] = str(Path(directory) / 'demo.sqlite3')
+        # Initialize the same database the server and workers will open.
+        previous = accounts.DB
+        try:
+            accounts.DB = Path(env['RG_DEMO_DB'])
+            accounts.init()
+            platform_extra.init()
+            agent_runtime.init()
+        finally:
+            accounts.DB = previous
+        print('SQLite demo ready. Temporary accounts and deals last until you stop the demo.', flush=True)
+        if not check:
+            print(f"Open http://127.0.0.1:{env['PORT']}/ to start.", flush=True)
+            run([sys.executable, 'run_local.py', '--workers', workers], env)
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--workers', type=int, choices=range(1, 5), default=2)
     parser.add_argument('--gigachat', action='store_true', help='Prompt for GigaChat Authorization Key if not already set.')
     parser.add_argument('--check', action='store_true', help='Prepare and verify integrations without starting the website.')
+    parser.add_argument('--demo', action='store_true', help='Temporary local SQLite demo, no Docker or GigaChat key.')
     args = parser.parse_args(argv)
+    if args.demo and args.gigachat:
+        parser.error('--demo uses the offline planner. Use --gigachat for the PostgreSQL launch.')
     if sys.version_info < (3, 11):
         parser.error('Python 3.11+ required; Python 3.12 recommended.')
     env = dict(os.environ, PYTHONUTF8='1', PYTHONIOENCODING='utf-8')
@@ -78,6 +106,9 @@ def main(argv=None):
         parser.error('PORT must be an integer from 1 to 65535.')
     env['PORT'] = str(port)
     try:
+        if args.demo:
+            return run_demo(env, args.workers, args.check)
+        env.pop('RG_DEMO_DB', None)
         python = prepare_python(env)
         prepare_database(env)
         run([python, 'check_integrations.py', '--database'], env)
@@ -95,7 +126,7 @@ def main(argv=None):
         print(f'Open http://127.0.0.1:{port}/ after the server starts. Stop with Ctrl+C.', flush=True)
         run([python, 'run_local.py', '--workers', args.workers], env)
     except KeyboardInterrupt:
-        print('\nStopped. PostgreSQL data is preserved.')
+        print('\nStopped.' if args.demo else '\nStopped. PostgreSQL data is preserved.')
         return 0
     except subprocess.CalledProcessError as exc:
         print(f'Launch step failed (exit {exc.returncode}). Check the preceding output; existing databases keep their original password. Do not delete database volumes.', file=sys.stderr)

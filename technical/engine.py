@@ -80,10 +80,9 @@ def simulate(c,events):
 
 
 def benchmark():
-    rows=[]
-    for kind in CLASSES:
-        for i in range(10):
-            trap=[None]*7+['deadlock','unauthorized','double']
-            c=compose(kind,10000+i*100,3+i,trap[i]); expected=trap[i] is None
-            actual=verify(c)['ok']; rows.append(dict(kind=kind,case=i+1,trap=trap[i],expected=expected,actual=actual,correct=actual==expected))
-    return {'total':len(rows),'correct':sum(r['correct'] for r in rows),'rows':rows}
+    from pathlib import Path
+    from competition import evaluate_file
+
+    dataset = Path(__file__).resolve().parents[1] / 'benchmarks' / 'synthetic.json'
+    _, result = evaluate_file(dataset)
+    return result

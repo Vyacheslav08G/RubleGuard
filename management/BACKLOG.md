@@ -76,3 +76,15 @@
 **Приёмка:** 11 тем организаторов, реальные результаты исследований и тестов, ссылки на Issues/PR/CI, вклад каждого, живой сценарий и резервное видео, репетиция.
 
 **Файлы:** management/DEFENSE.md
+
+## Состояние на проверке 2 декабря 2026 года
+
+До изменений в репозитории семь коммитов в основной ветке, 12 GitHub Issues, из них организационная #1 закрыта. История основной ветки подтверждает интеграцию команды; атрибуция отдельных PR по четырём ролям пока отсутствует.
+
+| Задачи и ответственные | Проверено | Оставшийся критерий приёмки |
+|---|---|---|
+| [#4](https://github.com/Vyacheslav08G/RubleGuard/issues/4), Backend | Quality CI исходной версии включает PostgreSQL 16, пул и проверку восстановления. | Привязать прогон текущего релиза к принятой задаче. |
+| [#2](https://github.com/Vyacheslav08G/RubleGuard/issues/2), [#3](https://github.com/Vyacheslav08G/RubleGuard/issues/3), [#5](https://github.com/Vyacheslav08G/RubleGuard/issues/5), AI и QA | Синтетический набор и зафиксированная методика A/B. | Официальный набор и парный прогон с живой моделью. |
+| [#6](https://github.com/Vyacheslav08G/RubleGuard/issues/6), [#8](https://github.com/Vyacheslav08G/RubleGuard/issues/8), [#9](https://github.com/Vyacheslav08G/RubleGuard/issues/9), дизайн и QA | Сценарии U1–U4 и подсчёт по раунду, сегменту и версии. | Первое наблюдение, изменение с автором и повторный тест. |
+| [#7](https://github.com/Vyacheslav08G/RubleGuard/issues/7), тимлид и дизайн | Пять альтернатив с первичными источниками в research/competitors.csv. | Проверить ценность отличия в интервью. |
+| [#10](https://github.com/Vyacheslav08G/RubleGuard/issues/10), [#11](https://github.com/Vyacheslav08G/RubleGuard/issues/11), [#12](https://github.com/Vyacheslav08G/RubleGuard/issues/12), команда | Локальный демозапуск, сценарий выплаты и возврата, технический протокол. | Публичный стенд или доступ жюри, репетиция с пятью участниками. |

@@ -2,6 +2,7 @@
 No live metrics are produced unless --live is explicitly selected with credentials.
 """
 import argparse, hashlib, json, time
+from collections import Counter
 from pathlib import Path
 from ai_engine import ai
 from technical.engine import CLASSES, compose, verify, execute, balances
@@ -35,14 +36,26 @@ def load_cases(path):
 
 def evaluate(doc):
     results=[]
+    case_counts = Counter()
     for r in doc['cases']:
         c=r['contract']; actual=verify(c)['ok']; checks={}
         if r['expected']:
             checks=properties(c) if actual else {'admission':False}
-        results.append({'id':r['id'],'expected':r['expected'],'actual':actual,'correct':actual==r['expected'],'trap':r.get('trap'),'properties':checks})
+        kind = c.get('kind')
+        kind = kind if isinstance(kind, str) else 'unknown'
+        case_counts[kind] += 1
+        results.append({'kind':kind,'case':case_counts[kind],'id':r['id'],'expected':r['expected'],'actual':actual,'correct':actual==r['expected'],'trap':r.get('trap'),'properties':checks})
     total=len(results); correct=sum(r['correct'] for r in results); checks=[v for r in results for v in r['properties'].values()]; traps=[r for r in results if r['trap']=='deadlock']
     return {'source':doc['source'],'total':total,'correct':correct,'accuracy':correct/total,'property_checks':len(checks),'property_passed':sum(checks),'deadlocks':len(traps),'deadlocks_rejected':sum(not r['actual'] for r in traps),'rows':results,
             'targets':{'accuracy_90':correct/total>=.9,'properties_100':bool(checks) and all(checks),'deadlocks_all':bool(traps) and all(not r['actual'] for r in traps)}}
+
+
+def evaluate_file(path):
+    path = Path(path)
+    doc = load_cases(path)
+    result = evaluate(doc)
+    result['dataset_sha256'] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return doc, result
 
 
 def safe_and_matches(candidate, expected):
@@ -55,7 +68,7 @@ def live(doc):
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--dataset',default='benchmarks/synthetic.json');p.add_argument('--out',default='artifacts/benchmark.json');p.add_argument('--live',action='store_true');p.add_argument('--require-targets',action='store_true');a=p.parse_args();doc=load_cases(a.dataset);r=evaluate(doc);r['dataset_sha256']=hashlib.sha256(Path(a.dataset).read_bytes()).hexdigest()
+    p=argparse.ArgumentParser();p.add_argument('--dataset',default='benchmarks/synthetic.json');p.add_argument('--out',default='artifacts/benchmark.json');p.add_argument('--live',action='store_true');p.add_argument('--require-targets',action='store_true');a=p.parse_args();doc,r=evaluate_file(a.dataset)
     if a.live:r['live_ab']=live(doc)
     out=Path(a.out);out.parent.mkdir(parents=True,exist_ok=True);out.write_text(json.dumps(r,ensure_ascii=False,indent=2),encoding="utf-8");print(json.dumps({k:v for k,v in r.items() if k not in ('rows','live_ab')},ensure_ascii=False,indent=2))
     if a.live and not r['live_ab']['complete']:raise SystemExit(2)

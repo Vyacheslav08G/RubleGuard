@@ -25,3 +25,12 @@
 
 ## Definition of Done
 Issue → согласованная спецификация → тест → изменение → PR → ревью → зелёный CI → доказательство приёмки. Не считать реконструированную спецификацию доказательством исторического SDD/TDD.
+
+## Проверяемая трассировка для защиты
+
+| История | Код | Исполняемая проверка |
+|---|---|---|
+| Заказчик вводит сумму и отвечает на вопрос о сроке. Неизвестная фраза требует уточнения. | `ai_engine/interview.py`, `ai_engine/local_interview.py` | `tests/test_defense_demo.py::test_local_text_clarification_and_rejected_conditions` |
+| После последнего текстового хода заказчик может закончить сделку ручным вводом. | `ai_engine/interview.py` | `tests/test_defense_demo.py::test_manual_finish_after_interview_budget` |
+| Жюри проходит вход, отклонение исходника, повторный допуск, выплату и возврат, обновляет страницу и проверяет получателя. | `frontend/site.js`, `server.py`, `ai_engine/agent_runtime.py` | `scripts/browser_demo.py`, прямой HTTP, Chromium и отдельный worker |
+| Жюри получает на сайте и в CLI одинаковый набор с идентификаторами случаев и свойствами. | `competition.py`, `technical/engine.py` | `tests/test_defense_demo.py::test_web_benchmark_matches_jury_dataset` |
