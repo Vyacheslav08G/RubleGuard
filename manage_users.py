@@ -1,6 +1,6 @@
 """Local operator only. Assign or revoke the admin role for an existing username."""
 import argparse
-import accounts
+from technical import accounts
 p=argparse.ArgumentParser();p.add_argument('action',choices=['list','grant-admin','revoke-admin']);p.add_argument('login',nargs='?');a=p.parse_args()
 accounts.init()
 with accounts.connection() as db:

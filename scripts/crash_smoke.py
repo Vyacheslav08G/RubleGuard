@@ -4,7 +4,7 @@ Temporary SQLite by default; no GigaChat required. No fabricated time.
 import json,sys,tempfile,time,subprocess
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
-import accounts,platform_extra,agent_runtime as rt
+from technical import accounts; from technical import platform_extra; from ai_engine import agent_runtime as rt
 
 
 def main():
@@ -15,7 +15,7 @@ def main():
         ident=rt.create(uid,dict(kind='delivery',amount=150000,deadline=7,mode='offline',trap='deadlock'))['id']
         # Save a real completed tool step, then crash mid-next step.
         assert rt.run_once();assert len(rt.listing(uid)[0]['steps'])==1
-        boot=f'import accounts; from pathlib import Path; accounts.DB=Path({str(db)!r}); import worker,agent_runtime as rt; '
+        boot=f'from technical import accounts; from pathlib import Path; accounts.DB=Path({str(db)!r}); import worker; from ai_engine import agent_runtime as rt; '
         stalled=boot+f'\nimport time\ndef stall(*args):\n Path({str(marker)!r}).write_text("claimed")\n time.sleep(120)\n raise RuntimeError("never")\nrt.step=stall\nworker.main()'
         procs=[]
         try:

@@ -5,7 +5,7 @@ import json,os,signal,socket,subprocess,sys,tempfile,time,shutil,re
 from pathlib import Path
 from urllib.request import urlopen
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
-import accounts,platform_extra,agent_runtime as rt
+from technical import accounts; from technical import platform_extra; from ai_engine import agent_runtime as rt
 
 
 def main():
@@ -14,7 +14,7 @@ def main():
         uid=accounts.register(dict(login='supervisortest',password='test-password-only'))['id']
         shutil.copyfile(ROOT/'run_local.py',temp/'run_local.py')
         for name in ('server','worker'):
-            (temp/(name+'.py')).write_text(f'import sys,runpy; from pathlib import Path; sys.path.insert(0,{str(ROOT)!r}); import accounts; accounts.DB=Path({str(db)!r}); runpy.run_path({str(ROOT/(name+".py"))!r},run_name="__main__")')
+            (temp/(name+'.py')).write_text(f'import sys,runpy; from pathlib import Path; sys.path.insert(0,{str(ROOT)!r}); from technical import accounts; accounts.DB=Path({str(db)!r}); runpy.run_path({str(ROOT/(name+".py"))!r},run_name="__main__")')
         with socket.socket() as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
         env=dict(os.environ,PORT=str(port),RG_BIND='127.0.0.1');env.pop('RG_PUBLIC_ORIGIN',None)
         log=temp/'supervisor.log'

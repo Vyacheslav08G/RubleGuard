@@ -32,7 +32,7 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m compileall -q .
       - run: python -m pytest -q
-      - run: for f in *.js; do node --check "$f" || exit 1; done
+      - run: for f in frontend/*.js; do node --check "$f" || exit 1; done
       - run: python scripts/supervisor_smoke.py
       - run: python scripts/crash_smoke.py
       - run: python scripts/parallel_smoke.py --tasks 24

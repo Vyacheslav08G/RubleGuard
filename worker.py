@@ -1,6 +1,6 @@
 """Independent heartbeat + fenced durable task processing, no browser needed."""
 import argparse,time,logging,secrets,threading
-import accounts,platform_extra,agent_runtime,proactive
+from technical import accounts; from technical import platform_extra; from ai_engine import agent_runtime; from ai_engine import proactive
 
 
 def main():

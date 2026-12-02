@@ -1,6 +1,6 @@
 """Explicit smoke tests. Never print keys, passwords or tokens."""
 import argparse,sys,urllib.error
-import ai,accounts
+from ai_engine import ai; from technical import accounts
 p=argparse.ArgumentParser();p.add_argument('--gigachat',action='store_true');p.add_argument('--database',action='store_true');p.add_argument('--agent',action='store_true');a=p.parse_args()
 if not (a.gigachat or a.database or a.agent):p.error('choose --gigachat, --database or --agent')
 try:
@@ -12,7 +12,7 @@ try:
   if not ai.configured():raise RuntimeError('GigaChat credentials not configured')
   r=ai.chat('Ответь коротко: RubleGuard API готов.');assert r['mode']=='gigachat' and r['answer'];print('GigaChat API: OK /',r['model'])
  if a.agent:
-  import planner
+  from ai_engine import planner
   state=dict(terms=dict(kind='delivery',amount=150000,deadline=7),candidate=None,verified=None,critic=None,simulated=False,steps=[],mode='gigachat')
   action=planner.choose(state);print('GigaChat function calling: OK /',action)
 except urllib.error.HTTPError as e:

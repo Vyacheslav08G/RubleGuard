@@ -3,16 +3,16 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 import json,os,urllib.error,sqlite3,logging
 from http.cookies import SimpleCookie
-import agent_runtime, interview, proactive
-import accounts, agent, orchestration, platform_extra, knowledge, labtools, reports
+from ai_engine import agent_runtime; from ai_engine import interview; from ai_engine import proactive
+from technical import accounts; from ai_engine import agent; from ai_engine import orchestration; from technical import platform_extra; from ai_engine import knowledge; from ai_engine import labtools; from technical import reports
 import subprocess, threading, socket
-from engine import compose,verify,critique,execute,balances,benchmark,simulate
-from audit import audit,repair
-from ai import chat,generate,configured
-from modelcheck import explore
-from experiment import compare, parse
-from http_hardening import validate_request, read_json, LimitedHTTPServer, RateLimit
-from insights import compare_scenarios
+from technical.engine import compose,verify,critique,execute,balances,benchmark,simulate
+from technical.audit import audit,repair
+from ai_engine.ai import chat,generate,configured
+from technical.modelcheck import explore
+from ai_engine.experiment import compare, parse
+from technical.http_hardening import validate_request, read_json, LimitedHTTPServer, RateLimit
+from ai_engine.insights import compare_scenarios
 ROOT=Path(__file__).resolve().parent
 login_limit=RateLimit(40,60)
 api_limit=RateLimit(30,60)
@@ -81,7 +81,7 @@ class Handler(BaseHTTPRequestHandler):
         if path=='/api/status':return self.send_json({'version':'25.0','auth_mode':'password','database':'postgresql' if accounts.DB is None else 'test-sqlite','configured':configured(),'model':os.getenv('GIGACHAT_MODEL','GigaChat-3-Lightning'),'environment':'public' if os.getenv('RG_PUBLIC_ORIGIN') else 'local','bank_integration':False})
         files={'/site.js':'site.js','/site.css':'site.css','/autonomous.js':'autonomous.js','/autonomous.css':'autonomous.css','/lab17.js':'lab17.js','/lab17.css':'lab17.css','/agent.js':'agent.js','/agent.css':'agent.css','/account.js':'account.js','/account.css':'account.css','/i18n.js':'i18n.js','/insights.js':'insights.js','/insights.css':'insights.css','/edition.css':'edition.css','/edition.js':'edition.js','/polish.css':'polish.css','/polish.js':'polish.js','/mint.css':'mint.css','/mint.js':'mint.js','/navigation.css':'navigation.css','/navigation.js':'navigation.js','/shared.css':'shared.css','/shared.js':'shared.js','/analytics.js':'analytics.js','/':'index.html','/index.html':'index.html','/studio':'index.html','/studio/':'index.html','/studio.html':'index.html','/advanced':'studio.html','/studio.css':'studio.css','/landing.css':'landing.css','/studio.js':'studio.js','/manifest.webmanifest':'manifest.webmanifest','/sw.js':'sw.js','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/app.js':'app.js','/pro.css':'pro.css'}
         if path not in files:return self.send_json({'error':'Not found'},404)
-        f=ROOT/files[path]; raw=f.read_bytes();self.send_response(200);self.send_header('Content-Type',{'html':'text/html','js':'application/javascript','css':'text/css','webmanifest':'application/manifest+json','svg':'image/svg+xml','png':'image/png'}[f.suffix[1:]]+'; charset=utf-8');self.send_header('Content-Length',str(len(raw)));self.send_header('X-Content-Type-Options','nosniff');self.send_header('Cache-Control','no-store, max-age=0');self.send_header('Pragma','no-cache');self.end_headers();self.wfile.write(raw)
+        f=ROOT/'frontend'/files[path]; raw=f.read_bytes();self.send_response(200);self.send_header('Content-Type',{'html':'text/html','js':'application/javascript','css':'text/css','webmanifest':'application/manifest+json','svg':'image/svg+xml','png':'image/png'}[f.suffix[1:]]+'; charset=utf-8');self.send_header('Content-Length',str(len(raw)));self.send_header('X-Content-Type-Options','nosniff');self.send_header('Cache-Control','no-store, max-age=0');self.send_header('Pragma','no-cache');self.end_headers();self.wfile.write(raw)
     def do_POST(self):
         try:
             validate_request(self,post=True)

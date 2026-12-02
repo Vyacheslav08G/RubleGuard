@@ -1,6 +1,6 @@
 """MCP 2025-11-25 stdio subset (initialize, ping, tools/list, tools/call)."""
 import json,sys,contextlib
-from labtools import TOOLS
+from ai_engine.labtools import TOOLS
 
 def handle(req):
  m=req['method'];p=req.get('params',{}); ident=req.get('id')

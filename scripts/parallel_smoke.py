@@ -5,8 +5,8 @@ import sys, time, subprocess, tempfile, json
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-import accounts, platform_extra, agent_runtime as rt
-from engine import compose
+from technical import accounts; from technical import platform_extra; from ai_engine import agent_runtime as rt
+from technical.engine import compose
 
 def wait_for(uid,n,status,timeout=60):
     start=time.monotonic()
@@ -25,7 +25,7 @@ def main():
         uid=accounts.register({'login':'paralleltest','password':'only-test-password','name':'Parallel test'})['id']
         for i,trap in enumerate(([None,'deadlock','unauthorized','double']*((n+3)//4))[:n]):
             rt.create(uid,{'kind':'delivery','amount':100000*(i+1),'deadline':7,'mode':'offline','trap':trap})
-        cmd=[sys.executable,'-c',f'import accounts; from pathlib import Path; accounts.DB=Path({str(db)!r}); import worker; worker.main()']
+        cmd=[sys.executable,'-c',f'from technical import accounts; from pathlib import Path; accounts.DB=Path({str(db)!r}); import worker; worker.main()']
         procs=[];start=time.monotonic()
         try:
             procs=[subprocess.Popen(cmd,cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE) for _ in range(3)]

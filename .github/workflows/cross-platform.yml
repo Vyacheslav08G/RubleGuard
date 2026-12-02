@@ -19,7 +19,7 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -r requirements.txt
       - run: python launch.py --help
-      - run: python -m pytest -q test_launch.py test_core.py test_reliability25.py
+      - run: python -m pytest -q tests/test_launch.py tests/test_core.py tests/test_reliability25.py
       - run: python competition.py --require-targets
       - run: python scripts/parallel_smoke.py --tasks 6
       - name: Windows launcher help

@@ -9,11 +9,11 @@ import os
 import time
 from pathlib import Path
 
-import ai
-import orchestration
-from engine import verify, valid_terms
-from modelcheck import explore
-from experiment import parse
+from ai_engine import ai
+from ai_engine import orchestration
+from technical.engine import verify, valid_terms
+from technical.modelcheck import explore
+from ai_engine.experiment import parse
 
 TERMS = ('kind', 'amount', 'deadline')
 SCHEMA = ('DSL v1: JSON object with version=1, initial="locked", kind (delivery, service, '

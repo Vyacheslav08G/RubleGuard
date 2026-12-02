@@ -3,10 +3,10 @@ No live metrics are produced unless --live is explicitly selected with credentia
 """
 import argparse, hashlib, json, time
 from pathlib import Path
-import ai
-from engine import CLASSES, compose, verify, execute, balances
-from modelcheck import explore
-from experiment import parse
+from ai_engine import ai
+from technical.engine import CLASSES, compose, verify, execute, balances
+from technical.modelcheck import explore
+from ai_engine.experiment import parse
 
 
 def properties(c):
