@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Голосовой блокнот · RubleGuard</title>
+  <style>
+    :root { color-scheme: light dark; font: 17px/1.55 system-ui, sans-serif; }
+    body { max-width: 41rem; margin: 5vh auto; padding: 1.5rem; }
+    header { color: #218763; font-weight: 700; }
+    h1 { font-size: clamp(1.8rem, 5vw, 2.6rem); margin: .6rem 0; }
+    textarea { display: block; width: 100%; box-sizing: border-box; margin: .4rem 0 .75rem; padding: .8rem; border-radius: .5rem; font: inherit; }
+    button { font: inherit; padding: .45rem .9rem; border: 1px solid #538d7c; border-radius: .5rem; cursor: pointer; }
+    button[aria-pressed="true"] { outline: 2px solid currentColor; }
+    summary { cursor: pointer; } small { display: block; }
+    #dictation { display: grid; justify-items: start; gap: .5rem; margin-bottom: 1.4rem; }
+    #dictation p { margin: 0; } p:empty { display: none; }
+    details[open] button { margin-top: .5rem; }
+  </style>
+</head>
+<body>
+  <header>RubleGuard</header>
+  <h1>Голосовой блокнот</h1>
+  <p>Откройте этот файл в браузере на устройстве с микрофоном. Надиктуйте условия, проверьте сумму и срок, затем скопируйте текст в сделку.</p>
+  <label for="draft">Условия сделки</label>
+  <textarea id="draft" rows="5" placeholder="Поставка на 150 000 рублей, возврат через 7 дней"></textarea>
+  <div id="dictation"></div>
+  <button type="button" id="copy">Скопировать текст</button>
+  <p id="copied" role="status"></p>
+  <script src="/voice.js"></script>
+  <script>
+    const draft = document.getElementById('draft');
+    RubleGuardVoice.attach(draft, document.getElementById('dictation'), {localPad: true});
+    document.getElementById('copy').onclick = async () => {
+      const copied = document.getElementById('copied');
+      if (!draft.value.trim()) {
+        draft.focus();
+        copied.textContent = 'Сначала надиктуйте или введите условия.';
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(draft.value);
+        copied.textContent = 'Скопировано. Вставьте текст в описание сделки.';
+      } catch {
+        draft.focus();
+        draft.select();
+        copied.textContent = 'Текст выделен. Выберите «Копировать» в меню «Правка».';
+      }
+    };
+  </script>
+</body>
+</html>

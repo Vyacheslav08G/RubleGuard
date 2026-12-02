@@ -16,3 +16,11 @@ body.rg-home.dark{--bg:#101e18;--paper:#1b2c23;--ink:#ecf8f0;--muted:#b1c8b9;--l
 @media(max-width:1000px){.rg-home>header{margin:10px 12px;flex-wrap:wrap}.rg-home header nav{display:none}.rg-home #catalogOpen{margin-left:auto}.rg-home .hero{gap:24px;padding:38px 0 28px}.rg-services{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:24px}}
 @media(max-width:650px){.rg-home main{padding:0 14px}.rg-home>header{position:relative;top:0;gap:6px;padding:8px}.rg-home .brand{font-size:17px;padding-right:0;margin:0}.rg-home .brand span{width:31px;height:31px;font-size:21px}.rg-home header button{font-size:12px;padding:7px;min-height:36px}.rg-home #catalogOpen{margin-left:auto}.rg-home #account{min-width:0}.rg-home .hero{grid-template-columns:1fr;gap:20px;padding:32px 3px 20px}.rg-home .hero h1{font-size:43px}.rg-home .hero-card{padding:24px}.rg-services{gap:9px}.rg-services>a{padding:14px;border-radius:18px;min-height:136px}.rg-services strong{font-size:14px}.rg-services small{font-size:11px}.rg-menu-grid{grid-template-columns:1fr;gap:18px;padding:18px 0}.rg-home #guest{padding:20px}.studio-page .nav{border-radius:0}}
 @media(prefers-reduced-motion:reduce){.rg-services>a{transition:none}.rg-services>a:hover{transform:none}}
+
+.voice-controls { display: grid; justify-items: start; gap: .5rem; margin: .75rem 0; }
+.voice-controls .voice-status { margin: 0; }
+.voice-controls .voice-status:empty { display: none; }
+.voice-controls details { width: 100%; }
+.voice-controls summary { cursor: pointer; }
+.voice-controls details[open] > button { margin-top: .5rem; }
+.voice-controls button[aria-pressed="true"] { outline: 2px solid currentColor; }

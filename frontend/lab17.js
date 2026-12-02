@@ -25,8 +25,14 @@
  async function events(){let r=await request('/api/account/notifications'),h=$('l17eventresult');h.replaceChildren();for(let x of r.notifications)h.append(el('p',(x.seen?'':'● ')+x.title+' · '+new Date(x.created_at).toLocaleString()));if(!r.notifications.length)h.append(el('p','Нет уведомлений'))}bind('l17refresh','l17eventresult',events);bind('l17seen','l17eventresult',async()=>{await request('/api/account/notifications/seen',{});await events()});bind('l17adminload','l17adminresult',async()=>{let r=await request('/api/account/admin'),h=$('l17adminresult');h.replaceChildren(el('p',Object.entries(r.totals).map(([k,v])=>k+': '+v).join(' · ')));for(let u of r.users)h.append(el('p',`${u.id} · ${u.name} · ${u.login} · Сделок: ${u.deals}`))});
  function open(tab='graph'){for(let b of dlg.querySelectorAll('[data-l17]')){let on=b.dataset.l17===tab;b.setAttribute('aria-pressed',String(on));$('l17'+b.dataset.l17).hidden=!on}if(!dlg.open)dlg.showModal();if(tab==='events')events().catch(e=>$('l17eventresult').textContent=e.message)}for(let b of dlg.querySelectorAll('[data-l17]'))b.onclick=()=>open(b.dataset.l17);$('l17close').onclick=()=>dlg.close();
  let btn=el('button','Инструменты и отчёты','secondary l17-trigger');btn.type='button';btn.onclick=()=>open();(studio?document.querySelector('.nav'):document.querySelector('#analytics')).append(btn);
- // Microphone: browser speech recognition, never automatically sends a transcript.
- const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;let mic=el('button','🎙 Голосовой ввод','secondary');mic.type='button';let ag=$('agIntent');if(ag)ag.after(mic);mic.onclick=()=>{if(!Speech){alert('Голосовой ввод не поддерживается этим браузером. Введите текст вручную.');return}let rec=new Speech();rec.lang=document.documentElement.lang==='en'?'en-US':'ru-RU';rec.onresult=e=>{ag.value=e.results[0][0].transcript;ag.dispatchEvent(new Event('input',{bubbles:true}));mic.textContent='🎙 Голосовой ввод'};rec.onerror=()=>{mic.textContent='🎙 Голосовой ввод';alert('Не удалось распознать речь. Проверьте разрешение микрофона.')};rec.onend=()=>mic.textContent='🎙 Голосовой ввод';if(confirm('Разрешить распознавание речи браузером? Аудио может обрабатываться его внешним сервисом.')){try{rec.start();mic.textContent='Слушаю…'}catch(e){alert('Микрофон недоступен')}}};
+ for (const id of ['intent', 'agIntent']) {
+   const input = $(id);
+   if (!input) continue;
+   const controls = el('div', undefined, 'voice-controls');
+   const anchor = input.closest('label') || input;
+   anchor.after(controls);
+   RubleGuardVoice.attach(input, controls);
+ }
  // The agent report is produced by the actual MCP workflow; add a readable tool trace.
  const res=$('agResult');if(res){let obs=new MutationObserver(()=>{if(res.querySelector('.ag-steps')&&!res.querySelector('.l17-mcp')){let p=el('p','Транспорт: локальный MCP stdio · независимая проверка кандидата','l17-mcp');res.prepend(p)}});obs.observe(res,{childList:true})}
  draw();
