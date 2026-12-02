@@ -15,6 +15,7 @@ def test_http_hardening(backend):
     a=client(backend)
     status,_,headers=a('/api/status')
     assert status==200 and headers['X-Frame-Options']=='DENY'
+    assert 'microphone=()' in headers['Permissions-Policy'].split(', ')
     assert "frame-ancestors 'none'" in headers['Content-Security-Policy']
     assert a('/api/compose',{}, {'Content-Type':'application/json-malicious'})[0]==415
     for raw in [b'{"x":1e999}', b'{"x":1,"x":2}', b'{"x":'+b'['*1500+b'0'+b']'*1500+b'}']:
