@@ -285,6 +285,8 @@ def run_once(choose=None,call=None,worker_id=None):
             status='needs_review';notice=s['error']
         else:
             status=monitor(s) if s['monitor'] else step(s,choose,call)
+        s['failures']=0  # Only consecutive failures exhaust the retry budget.
+        if status=='monitoring':s['error']=None
         if status=='monitoring':available=min(s['monitor']['due'],stamp()+MONITOR_INTERVAL)
         if status=='ready':notice='Агент: контракт готов к подтверждению.'
         elif status=='completed':notice=('Песочница: условие подтверждено, виртуальная выплата выполнена.' if s['monitor']['state']=='paid' else 'Песочница: срок истёк, виртуальные средства возвращены.')
@@ -292,8 +294,10 @@ def run_once(choose=None,call=None,worker_id=None):
         elif status=='failed':notice='Агент остановлен: лимит шагов.'
     except (ValueError, KeyError, TypeError, AttributeError, IndexError, OSError, RuntimeError, StopIteration, subprocess.SubprocessError) as exc:
         s=original  # Failed tool calls must not persist partial state.
-        s['failures']+=1;s['error']='Инструмент или модель недоступны/отклонили запрос: '+type(exc).__name__
-        status='failed' if s['failures']>=MAX_FAILURES else ('monitoring' if s['monitor'] else 'queued');available=stamp()+min(60,5*2**s['failures'])
+        s['failures']+=1;s['total_failures']=s.get('total_failures',0)+1;s['error']='Инструмент или модель недоступны/отклонили запрос: '+type(exc).__name__
+        status=('needs_review' if s['monitor'] else 'failed') if s['failures']>=MAX_FAILURES else ('monitoring' if s['monitor'] else 'queued');available=stamp()+min(60,5*2**s['failures'])
+        if status=='needs_review':
+            s['error']='Виртуальный резерв сохранён. Повторные ошибки исполнения; необходима ручная проверка.';notice=s['error']
         if status=='failed':notice='Агент остановлен после ошибок. Проверьте конфигурацию.'
     save(row,s,status,available,notice)
     return True

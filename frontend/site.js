@@ -47,3 +47,9 @@ setInterval(()=>{if(user&&!busy&&!document.hidden)refreshWatch().catch(()=>{})},
 $('taskView').onchange=()=>{archiveOffset=0;selected=null;refresh(true).catch(e=>msg(e.message,true))};
 $('archiveNext').onclick=()=>{archiveOffset+=100;selected=null;refresh(true).catch(e=>msg(e.message,true))};
 $('archivePrev').onclick=()=>{archiveOffset=Math.max(0,archiveOffset-100);selected=null;refresh(true).catch(e=>msg(e.message,true))};
+
+// Native modal catalog; local search never transmits the query.
+const catalog=$('catalog');
+function openCatalog(focusSearch=false){$('catalogSearch').value='';filterCatalog();catalog.showModal();if(focusSearch)$('catalogSearch').focus();}
+function filterCatalog(){const q=$('catalogSearch').value.trim().toLocaleLowerCase('ru');let count=0;for(const link of catalog.querySelectorAll('.rg-menu-grid a')){link.hidden=!link.textContent.toLocaleLowerCase('ru').includes(q);if(!link.hidden)count++;}$('catalogEmpty').hidden=count>0;}
+$('catalogOpen').onclick=()=>openCatalog();$('catalogFind').onclick=()=>openCatalog(true);$('catalogClose').onclick=()=>catalog.close();$('catalogSearch').oninput=filterCatalog;catalog.addEventListener('click',e=>{if(e.target.closest('a'))catalog.close()});

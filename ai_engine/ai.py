@@ -1,4 +1,4 @@
-import os,json,ssl,urllib.request,urllib.parse,uuid,time,threading
+import os,json,ssl,urllib.request,urllib.parse,urllib.error,uuid,time,threading
 from technical.engine import verify,compose
 _lock=threading.Lock(); _token=''; _until=0
 
@@ -17,6 +17,21 @@ def token():
         r=request('https://ngw.devices.sberbank.ru:9443/api/v2/oauth',urllib.parse.urlencode({'scope':os.getenv('GIGACHAT_SCOPE','GIGACHAT_API_PERS')}).encode(),{'Authorization':'Basic '+key,'RqUID':str(uuid.uuid4()),'Content-Type':'application/x-www-form-urlencoded','Accept':'application/json'})
         _token=r['access_token'];_until=time.time()+1500;return _token
 
+def completion(payload):
+    """Refresh an expired cached OAuth token once; never silently use offline mode."""
+    global _until
+    raw=json.dumps(payload,ensure_ascii=False).encode()
+    current=token()
+    def send(value):
+        return request('https://api.giga.chat/v1/chat/completions',raw,{'Authorization':'Bearer '+value,'Content-Type':'application/json','Accept':'application/json'})
+    try:
+        return send(current)
+    except urllib.error.HTTPError as exc:
+        if exc.code!=401 or os.getenv('GIGACHAT_ACCESS_TOKEN'):raise
+        with _lock:
+            if _token==current:_until=0
+        return send(token())
+
 def chat(prompt,context=None,system=None,history=None):
     if not configured():
         v=verify(context) if isinstance(context,dict) else None
@@ -30,8 +45,10 @@ def chat(prompt,context=None,system=None,history=None):
             if isinstance(item,dict) and item.get('role') in ('user','assistant') and isinstance(item.get('content'),str):
                 prior.append({'role':item['role'],'content':item['content'][:4000]})
     model=os.getenv('GIGACHAT_MODEL','GigaChat-3-Lightning')
-    r=request('https://api.giga.chat/v1/chat/completions',json.dumps({'model':model,'temperature':0.1,'messages':[{'role':'system','content':system or 'Ты консультант по учебным DSL-контрактам. Отвечай по-русски. Не утверждай, что деньги реально переводятся. Не запрашивай секреты. Решение верификатора имеет приоритет.'},*prior,{'role':'user','content':json.dumps({'question':prompt,'contract':context},ensure_ascii=False)}]}).encode(),{'Authorization':'Bearer '+token(),'Content-Type':'application/json','Accept':'application/json'})
-    return {'mode':'gigachat','answer':r['choices'][0]['message']['content'],'model':model}
+    r=completion({'model':model,'temperature':0.1,'messages':[{'role':'system','content':system or 'Ты консультант по учебным DSL-контрактам. Отвечай по-русски. Не утверждай, что деньги реально переводятся. Не запрашивай секреты. Решение верификатора имеет приоритет.'},*prior,{'role':'user','content':json.dumps({'question':prompt,'contract':context},ensure_ascii=False)}]})
+    answer=r['choices'][0]['message']['content']
+    if not isinstance(answer,str) or not answer.strip():raise ValueError('Empty GigaChat response')
+    return {'mode':'gigachat','answer':answer,'model':model}
 
 def generate(intent):
     if not configured(): raise ValueError('Для AI-генерации подключите GigaChat; ручной конструктор доступен без ключа')

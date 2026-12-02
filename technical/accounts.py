@@ -76,9 +76,11 @@ def init():
           id TEXT NOT NULL, payload TEXT NOT NULL, updated_at TEXT NOT NULL,
           PRIMARY KEY(user_id,id));
         CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);
+        CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires);
         CREATE INDEX IF NOT EXISTS deals_owner_updated ON deals(user_id,updated_at);
         CREATE TABLE IF NOT EXISTS login_attempts(login TEXT NOT NULL, created BIGINT NOT NULL);
-        CREATE INDEX IF NOT EXISTS login_attempts_rate ON login_attempts(login,created);''')
+        CREATE INDEX IF NOT EXISTS login_attempts_rate ON login_attempts(login,created);
+        CREATE INDEX IF NOT EXISTS login_attempts_cleanup ON login_attempts(created);''')
 
 def now():
     return datetime.now(timezone.utc).isoformat()
@@ -153,7 +155,7 @@ def put_deal(uid,d):
     from technical.engine import critique
     if not isinstance(d,dict): raise AccountError('Некорректная сделка.')
     ident=deal_id(d.get('id')); name=d.get('name'); data=d.get('data'); amount=d.get('amount'); status=d.get('status')
-    if not isinstance(name,str) or not 1<=len(name)<=200 or not isinstance(data,dict) or isinstance(amount,bool) or not isinstance(amount,(int,float)) or not math.isfinite(amount) or not 0<=amount<=1e12: raise AccountError('Некорректные параметры сделки.')
+    if not isinstance(name,str) or not 1<=len(name.strip())<=200 or not isinstance(data,dict) or isinstance(amount,bool) or not isinstance(amount,(int,float)) or not math.isfinite(amount) or not 0<=amount<=1e12: raise AccountError('Некорректные параметры сделки.')
     if status not in ('draft','verified','rejected','paid','refunded'): raise AccountError('Некорректный статус.')
     fields=('intent','kind','amount','deadline','trap','dsl','dealName')
     if any(not isinstance(data.get(k),str) or len(data[k])>40000 for k in fields): raise AccountError('Некорректные поля сделки.')
@@ -161,7 +163,7 @@ def put_deal(uid,d):
     if status in ('verified','paid','refunded'):
         try:
             c=json.loads(data['dsl']); ok=critique(c)['verdict']['ok']
-            if not ok or c['amount']/100!=amount: raise ValueError()
+            if not ok or c['amount']/100!=amount or c['kind']!=data['kind'] or str(c['deadline'])!=data['deadline'].strip(): raise ValueError()
         except (ValueError,KeyError,TypeError,AttributeError,IndexError): raise AccountError('Повторите проверку контракта перед сохранением.') from None
     updated=now(); log=d.get('log','')
     if not isinstance(log,str): raise AccountError('Некорректный журнал.')
