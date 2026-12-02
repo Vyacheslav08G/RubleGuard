@@ -1,0 +1,15 @@
+.s.s.s.s.s.s...........ssss.s.s.s.s.s.s.s......s........................ [ 21%]
+........................................................................ [ 43%]
+..........................................s...s.....s................... [ 65%]
+.................s...s.s.......s..ss.s..s..........................s.s.s [ 87%]
+.s.s.s.s...s.s.s.s.s.s.s.s.s.s.s.s.........                              [100%]
+============================= slowest 8 durations ==============================
+17.42s call     tests/test_autonomous.py::test_real_worker_process
+9.84s call     tests/test_proactive.py::test_worker_proactive_without_browser
+5.49s call     tests/test_autonomous.py::test_autonomous_actual_mcp[sqlite-unauthorized]
+5.33s call     tests/test_autonomous.py::test_autonomous_actual_mcp[sqlite-double]
+5.18s call     tests/test_interview.py::test_site_interview_to_worker[sqlite]
+5.01s call     tests/test_autonomous.py::test_autonomous_actual_mcp[sqlite-deadlock]
+4.85s call     tests/test_autonomous.py::test_model_controls_order[sqlite]
+4.45s call     tests/test_proactive.py::test_proactive_opt_in_dedup_and_owner[sqlite]
+283 passed, 48 skipped in 146.97s (0:02:26)

@@ -32,6 +32,17 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m compileall -q .
       - run: python -m pytest -q
+      - name: PostgreSQL pool and concurrent claim smoke
+        run: python scripts/postgres_pool_smoke.py
+      - name: PostgreSQL backup and restore drill
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          DATABASE_URL="$TEST_DATABASE_URL" python -c 'from technical import accounts, platform_extra; from ai_engine import agent_runtime; accounts.init(); platform_extra.init(); agent_runtime.init()'
+          dump=$(python scripts/database_backup.py backup --container "$PG_CONTAINER" --user rgtest --database rgtest)
+          python scripts/database_backup.py verify --file "$dump"
+          python scripts/database_backup.py drill --container "$PG_CONTAINER" --user rgtest --file "$dump"
+          rm -f "$dump" "$dump.sha256"
       - run: for f in frontend/*.js; do node --check "$f" || exit 1; done
       - run: python scripts/supervisor_smoke.py
       - run: python scripts/crash_smoke.py

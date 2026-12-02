@@ -19,3 +19,7 @@ artifacts/
 *.sqlite
 *.sqlite-*
 research/private/
+
+backups/
+*.dump
+*.dump.sha256

@@ -1,0 +1,8 @@
+{
+  "database": "test-sqlite",
+  "workers": 3,
+  "tasks_ready": 24,
+  "tasks_completed": 24,
+  "unique_timeout_notices": 24,
+  "elapsed_seconds": 63.5
+}

@@ -11,6 +11,7 @@ import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+from technical import db_pool, db_schema
 
 DB = None  # Test fixtures may explicitly set a temporary SQLite path.
 try:
@@ -18,7 +19,7 @@ try:
     from psycopg.rows import dict_row
 except ImportError:
     psycopg = None
-DB_ERRORS = (sqlite3.Error,) + ((psycopg.Error,) if psycopg else ())
+DB_ERRORS = (sqlite3.Error, db_pool.PoolTimeout, db_pool.TooManyRequests) + ((psycopg.Error,) if psycopg else ())
 INTEGRITY_ERRORS = (sqlite3.IntegrityError,) + ((psycopg.IntegrityError,) if psycopg else ())
 
 class Postgres:
@@ -45,8 +46,12 @@ def connection():
         dsn=os.getenv('DATABASE_URL')
         if not dsn: raise RuntimeError('Set DATABASE_URL to a PostgreSQL connection string.')
         if psycopg is None: raise RuntimeError('Install psycopg: pip install -r requirements.txt')
-        with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
-            yield Postgres(conn)
+        if db_pool.enabled():
+            with db_pool.get(dsn, dict_row).connection() as conn:
+                yield Postgres(conn)
+        else:
+            with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
+                yield Postgres(conn)
         return
     DB.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     if not DB.exists():
@@ -60,6 +65,13 @@ def connection():
             yield db
     finally:
         db.close()
+
+def lock_deals_owner(db, uid):
+    # Lock a single owner's quota check + upsert, not every user's deals.
+    if isinstance(db, Postgres):
+        db.execute('SELECT id FROM users WHERE id=? FOR UPDATE', (uid,)).fetchone()
+    else:
+        db.execute('BEGIN IMMEDIATE')
 
 def init():
     with connection() as db:
@@ -81,6 +93,7 @@ def init():
         CREATE TABLE IF NOT EXISTS login_attempts(login TEXT NOT NULL, created BIGINT NOT NULL);
         CREATE INDEX IF NOT EXISTS login_attempts_rate ON login_attempts(login,created);
         CREATE INDEX IF NOT EXISTS login_attempts_cleanup ON login_attempts(created);''')
+        db_schema.migrate(db, 'accounts', db_schema.ACCOUNTS)
 
 def now():
     return datetime.now(timezone.utc).isoformat()
@@ -151,7 +164,7 @@ def deal_id(value):
     if not isinstance(value,str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,100}',value): raise AccountError('Некорректный ID сделки.')
     return value
 
-def put_deal(uid,d):
+def put_deal(uid,d,*,notify=False):
     from technical.engine import critique
     if not isinstance(d,dict): raise AccountError('Некорректная сделка.')
     ident=deal_id(d.get('id')); name=d.get('name'); data=d.get('data'); amount=d.get('amount'); status=d.get('status')
@@ -171,10 +184,11 @@ def put_deal(uid,d):
     raw=json.dumps(entry,ensure_ascii=False)
     if len(raw.encode())>90000: raise AccountError('Сделка слишком большая.')
     with connection() as db:
-        lock(db,'deals')
+        lock_deals_owner(db,uid)
         exists=db.execute('SELECT 1 FROM deals WHERE user_id=? AND id=?',(uid,ident)).fetchone()
         if not exists and db.execute('SELECT count(*) AS n FROM deals WHERE user_id=?',(uid,)).fetchone()['n']>=500: raise AccountError('Достигнут лимит 500 сделок.',409)
         db.execute('INSERT INTO deals VALUES(?,?,?,?) ON CONFLICT(user_id,id) DO UPDATE SET payload=excluded.payload,updated_at=excluded.updated_at',(uid,ident,raw,updated))
+        if notify:db.execute('INSERT INTO activity(user_id,title,created_at) VALUES(?,?,?)',(uid,('Сделка сохранена: '+name)[:200],updated))
     return entry
 
 def delete_deal(uid,ident):

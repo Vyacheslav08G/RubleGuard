@@ -11,3 +11,7 @@ artifacts
 *.pem
 *.crt
 *.key
+
+backups
+*.dump
+*.dump.sha256

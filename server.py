@@ -78,7 +78,7 @@ class Handler(BaseHTTPRequestHandler):
             except accounts.AccountError as e:return self.send_json({'error':str(e)},e.status)
         if path=='/api/health':
             health=agent_runtime.health();return self.send_json(health,200 if health['worker']=='active' else 503)
-        if path=='/api/status':return self.send_json({'version':'26.0','auth_mode':'password','database':'postgresql' if accounts.DB is None else 'test-sqlite','configured':configured(),'model':os.getenv('GIGACHAT_MODEL','GigaChat-3-Lightning'),'environment':'public' if os.getenv('RG_PUBLIC_ORIGIN') else 'local','bank_integration':False})
+        if path=='/api/status':return self.send_json({'version':'28.0','auth_mode':'password','database':'postgresql' if accounts.DB is None else 'test-sqlite','configured':configured(),'model':os.getenv('GIGACHAT_MODEL','GigaChat-3-Lightning'),'environment':'public' if os.getenv('RG_PUBLIC_ORIGIN') else 'local','bank_integration':False})
         files={'/experience.css':'experience.css','/site.js':'site.js','/site.css':'site.css','/autonomous.js':'autonomous.js','/autonomous.css':'autonomous.css','/lab17.js':'lab17.js','/lab17.css':'lab17.css','/agent.js':'agent.js','/agent.css':'agent.css','/account.js':'account.js','/account.css':'account.css','/i18n.js':'i18n.js','/insights.js':'insights.js','/insights.css':'insights.css','/edition.css':'edition.css','/edition.js':'edition.js','/polish.css':'polish.css','/polish.js':'polish.js','/mint.css':'mint.css','/mint.js':'mint.js','/navigation.css':'navigation.css','/navigation.js':'navigation.js','/shared.css':'shared.css','/shared.js':'shared.js','/analytics.js':'analytics.js','/':'index.html','/index.html':'index.html','/studio':'index.html','/studio/':'index.html','/studio.html':'index.html','/advanced':'studio.html','/studio.css':'studio.css','/landing.css':'landing.css','/studio.js':'studio.js','/manifest.webmanifest':'manifest.webmanifest','/sw.js':'sw.js','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/app.js':'app.js','/pro.css':'pro.css'}
         if path not in files:return self.send_json({'error':'Not found'},404)
         f=ROOT/'frontend'/files[path]; raw=f.read_bytes();self.send_response(200);self.send_header('Content-Type',{'html':'text/html','js':'application/javascript','css':'text/css','webmanifest':'application/manifest+json','svg':'image/svg+xml','png':'image/png'}[f.suffix[1:]]+'; charset=utf-8');self.send_header('Content-Length',str(len(raw)));self.send_header('X-Content-Type-Options','nosniff');self.send_header('Cache-Control','no-store, max-age=0');self.send_header('Pragma','no-cache');self.end_headers();self.wfile.write(raw)
@@ -113,10 +113,11 @@ class Handler(BaseHTTPRequestHandler):
                 if p=='/api/account/agent-tasks/enqueue-event':return self.send_json(agent_runtime.enqueue_event(u['id'],d['id'],d['event_id']))
                 if p=='/api/account/agent-tasks/confirm-event':return self.send_json(agent_runtime.confirm_event(u['id'],d['id']))
                 if p=='/api/account/agent-tasks/cancel':return self.send_json(agent_runtime.cancel(u['id'],d['id']))
+                if p=='/api/account/agent-tasks/retry-monitor':return self.send_json(agent_runtime.retry_monitor(u['id'],d['id']))
                 if p=='/api/account/agent-tasks/approve':return self.send_json(agent_runtime.approve(u['id'],d['id'],d['seconds']))
                 if p=='/api/account/notifications/seen':platform_extra.seen(u['id']);return self.send_json({'ok':True})
                 if p=='/api/account/deals/save':
-                    deal=accounts.put_deal(u['id'],d['deal']);platform_extra.notify(u['id'],'Сделка сохранена: '+deal['name']);return self.send_json({'deal':deal})
+                    deal=accounts.put_deal(u['id'],d['deal'],notify=True);return self.send_json({'deal':deal})
                 if p=='/api/account/deals/delete':return self.send_json({'deleted':accounts.delete_deal(u['id'],d['id'])})
                 return self.send_json({'error':'Unknown route'},404)
             if os.getenv('RG_PUBLIC_ORIGIN'):
@@ -163,4 +164,4 @@ if __name__=='__main__':
     accounts.init();platform_extra.init();agent_runtime.init();port=int(os.getenv('PORT','8250'));host=os.getenv('RG_BIND','127.0.0.1')
     if os.getenv('RG_PUBLIC_ORIGIN') and not os.environ['RG_PUBLIC_ORIGIN'].startswith('https://'):raise SystemExit('Public mode requires HTTPS origin')
     if host!='127.0.0.1' and not os.getenv('RG_PUBLIC_ORIGIN'):raise SystemExit('Set RG_PUBLIC_ORIGIN for non-loopback binding')
-    print(f'RubleGuard 26.0 | {ROOT} | http://{host}:{port}',flush=True);LimitedHTTPServer((host,port),Handler).serve_forever()
+    print(f'RubleGuard 28.0 | {ROOT} | http://{host}:{port}',flush=True);LimitedHTTPServer((host,port),Handler).serve_forever()

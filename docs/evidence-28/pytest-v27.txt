@@ -1,0 +1,19 @@
+.s.s.s.s.s.s...........ssss.s.s.s.s.s.s.s......s........................ [ 22%]
+........................................................................ [ 44%]
+..........................................s...s.....s................... [ 66%]
+.................s...s.s.......s..ss.s..s..........................s.s.s [ 88%]
+.s.s.s.s...s.s.s.s.s.s.s.s.s.s.........                                  [100%]
+============================= slowest 12 durations =============================
+24.05s call     tests/test_autonomous.py::test_real_worker_process
+9.15s call     tests/test_proactive.py::test_worker_proactive_without_browser
+7.30s call     tests/test_autonomous.py::test_model_controls_order[sqlite]
+6.39s call     tests/test_critic_benchmark.py::test_imported_draft_actual_mcp[sqlite]
+6.13s call     tests/test_autonomous.py::test_autonomous_actual_mcp[sqlite-double]
+5.55s call     tests/test_interview.py::test_site_interview_to_worker[sqlite]
+5.43s call     tests/test_autonomous.py::test_autonomous_actual_mcp[sqlite-unauthorized]
+5.14s call     tests/test_autonomous.py::test_restart_and_stale_worker[sqlite]
+5.08s call     tests/test_autonomous.py::test_autonomous_actual_mcp[sqlite-deadlock]
+4.65s call     tests/test_autonomous.py::test_background_timeout_owner_isolation[sqlite]
+4.56s call     tests/test_proactive.py::test_proactive_opt_in_dedup_and_owner[sqlite]
+4.15s call     tests/test_autonomous.py::test_confirmation_before_deadline[sqlite]
+281 passed, 46 skipped in 159.30s (0:02:39)

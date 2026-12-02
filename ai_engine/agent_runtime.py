@@ -1,6 +1,7 @@
 """Durable, bounded agent: one tool decision per checkpoint, no real payments."""
 import json, secrets, time, urllib.error, subprocess, hashlib
 from copy import deepcopy
+from technical import db_schema
 from technical import accounts; from technical import platform_extra; from ai_engine import planner; from ai_engine import orchestration; from ai_engine import ai
 from technical.engine import valid_terms, verify, simulate, CLASSES
 from technical.modelcheck import explore
@@ -30,6 +31,7 @@ def init():
         CREATE INDEX IF NOT EXISTS agent_lease_worker ON agent_leases(worker_id);''')
         from ai_engine import proactive
         proactive.init(db)
+        db_schema.migrate(db, 'agent', db_schema.AGENT)
 
 def encode(d): return json.dumps(d,ensure_ascii=False,allow_nan=False)
 def stamp(): return int(time.time())
@@ -85,9 +87,9 @@ def archive(uid,ident):
     return {'ok':True}
 
 def claim(now=None,worker_id=None):
-    now=stamp() if now is None else now
     with accounts.connection() as db:
         accounts.lock(db,'agent_tasks')
+        now=stamp() if now is None else now
         if worker_id is not None:
             db.execute('INSERT INTO worker_heartbeat VALUES(?,?) ON CONFLICT(id) DO UPDATE SET seen_at=excluded.seen_at',(worker_id,now))
         row=db.execute("""SELECT t.* FROM agent_tasks t LEFT JOIN agent_turns q ON t.id=q.task_id
@@ -118,9 +120,9 @@ def claim(now=None,worker_id=None):
         return row
 
 def save(row,state,status,available=None,notice=None):
-    now=stamp()
     with accounts.connection() as db:
         accounts.lock(db,'agent_tasks')
+        now=stamp()  # Check the lease after waiting for the database lock.
         # Fencing: a stale worker cannot overwrite a reclaimed task.
         changed=db.execute("UPDATE agent_tasks SET payload=?,status=?,available_at=?,lease_token='',lease_until=0,updated_at=? WHERE id=? AND status='running' AND lease_token=? AND lease_until>?",(encode(state),status,now if available is None else available,now,row['id'],row['lease_token'],now)).rowcount
         if changed:db.execute('DELETE FROM agent_leases WHERE task_id=? AND token=?',(row['id'],row['lease_token']))
@@ -205,6 +207,25 @@ def approve(uid,ident,seconds):
         s['monitor']={'due':now+seconds,'state':'locked','simulation_only':True,'virtual_deadline_days':s['terms']['deadline']}
         db.execute("UPDATE agent_tasks SET status='monitoring',payload=?,available_at=?,updated_at=? WHERE id=?",(encode(s),min(now+seconds,now+MONITOR_INTERVAL),now,ident))
     return {'ok':True,'due':now+seconds}
+
+def retry_monitor(uid, ident):
+    """Owner-authorized recovery only; never reset money, event or deadline."""
+    with accounts.connection() as db:
+        accounts.lock(db,'agent_tasks')
+        row=db.execute('SELECT * FROM agent_tasks WHERE id=? AND user_id=?',(ident,uid)).fetchone()
+        if not row:raise accounts.AccountError('Задача не найдена.',404)
+        s=json.loads(row['payload']); m=s.get('monitor') or {}
+        if (row['status']!='needs_review' or m.get('state')!='locked'
+                or not safe(s['candidate'],s['terms']) or not review_ok(s)):
+            raise accounts.AccountError('Возобновление недоступно: требуется корректный допущенный контракт с резервом.',409)
+        now=stamp()
+        s['failures']=0; s['recoveries']=0; s['error']=None
+        s['manual_retries']=s.get('manual_retries',0)+1
+        if s['manual_retries']>5:raise accounts.AccountError('Лимит ручных повторов. Требуется технический аудит.',409)
+        db.execute("UPDATE agent_tasks SET payload=?,status='monitoring',available_at=?,lease_token='',lease_until=0,updated_at=? WHERE id=?",(encode(s),now,now,ident))
+        db.execute('DELETE FROM agent_leases WHERE task_id=?',(ident,))
+        db.execute('INSERT INTO activity(user_id,title,created_at) VALUES(?,?,?)',(uid,'Песочница: повтор исполнения разрешён владельцем.',accounts.now()))
+    return {'ok':True}
 
 def confirm_event(uid,ident):
     """Legacy route uses the same durable queue as the main website."""

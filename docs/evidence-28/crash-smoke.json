@@ -1,0 +1,11 @@
+{
+  "database": "test-sqlite",
+  "crash": "SIGKILL during tool step",
+  "checkpoint_preserved": true,
+  "compose_count": 1,
+  "recovered_to_ready_seconds": 28.49,
+  "lease_max_seconds": 300,
+  "heartbeat_stale_seconds": 20,
+  "final_state": "refunded",
+  "unique_timeout_notifications": 1
+}
