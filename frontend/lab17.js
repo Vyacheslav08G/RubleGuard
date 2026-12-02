@@ -25,14 +25,6 @@
  async function events(){let r=await request('/api/account/notifications'),h=$('l17eventresult');h.replaceChildren();for(let x of r.notifications)h.append(el('p',(x.seen?'':'● ')+x.title+' · '+new Date(x.created_at).toLocaleString()));if(!r.notifications.length)h.append(el('p','Нет уведомлений'))}bind('l17refresh','l17eventresult',events);bind('l17seen','l17eventresult',async()=>{await request('/api/account/notifications/seen',{});await events()});bind('l17adminload','l17adminresult',async()=>{let r=await request('/api/account/admin'),h=$('l17adminresult');h.replaceChildren(el('p',Object.entries(r.totals).map(([k,v])=>k+': '+v).join(' · ')));for(let u of r.users)h.append(el('p',`${u.id} · ${u.name} · ${u.login} · Сделок: ${u.deals}`))});
  function open(tab='graph'){for(let b of dlg.querySelectorAll('[data-l17]')){let on=b.dataset.l17===tab;b.setAttribute('aria-pressed',String(on));$('l17'+b.dataset.l17).hidden=!on}if(!dlg.open)dlg.showModal();if(tab==='events')events().catch(e=>$('l17eventresult').textContent=e.message)}for(let b of dlg.querySelectorAll('[data-l17]'))b.onclick=()=>open(b.dataset.l17);$('l17close').onclick=()=>dlg.close();
  let btn=el('button','Инструменты и отчёты','secondary l17-trigger');btn.type='button';btn.onclick=()=>open();(studio?document.querySelector('.nav'):document.querySelector('#analytics')).append(btn);
- for (const id of ['intent', 'agIntent']) {
-   const input = $(id);
-   if (!input) continue;
-   const controls = el('div', undefined, 'voice-controls');
-   const anchor = input.closest('label') || input;
-   anchor.after(controls);
-   RubleGuardVoice.attach(input, controls);
- }
  // The agent report is produced by the actual MCP workflow; add a readable tool trace.
  const res=$('agResult');if(res){let obs=new MutationObserver(()=>{if(res.querySelector('.ag-steps')&&!res.querySelector('.l17-mcp')){let p=el('p','Транспорт: локальный MCP stdio · независимая проверка кандидата','l17-mcp');res.prepend(p)}});obs.observe(res,{childList:true})}
  draw();

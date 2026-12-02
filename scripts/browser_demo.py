@@ -13,8 +13,6 @@ from urllib.request import urlopen
 
 from playwright.sync_api import expect, sync_playwright
 
-from browser_voice import check_lab_voice, dictate_deal
-
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -43,10 +41,7 @@ def exercise(page, url, output):
     for outcome in ('Выплачено', 'Возврат'):
         page.locator('#start').click()
         message = page.get_by_role('textbox', name='Описание или уточнение сделки')
-        if outcome == 'Выплачено':
-            dictate_deal(page, message)
-        else:
-            message.fill('Поставка на 150 000 рублей')
+        message.fill('Поставка на 150 000 рублей')
         page.get_by_role('button', name='Отправить', exact=True).click()
         expect(page.get_by_text('Через сколько дней', exact=False)).to_be_visible()
         message.fill('7 дней')
@@ -112,7 +107,6 @@ def main():
                 errors = []
                 page.on('pageerror', lambda error: errors.append(str(error)))
                 exercise(page, url, args.screenshots)
-                check_lab_voice(page, url, Path(directory))
                 assert not errors, errors
                 browser.close()
         finally:
@@ -123,7 +117,7 @@ def main():
                 except subprocess.TimeoutExpired:
                     proc.kill()
                     proc.wait()
-    print('PASS: Chromium HTTP, registration, offline interview, repaired contract, payout, refund, balances, mobile width and laboratory, dictation events, fallback and standalone notepad')
+    print('PASS: Chromium HTTP, registration, offline interview, repaired contract, payout, refund, balances, mobile width and laboratory')
 
 
 if __name__ == '__main__':

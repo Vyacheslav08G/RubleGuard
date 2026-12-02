@@ -2,7 +2,6 @@
 import re
 from decimal import Decimal
 
-from ai_engine.spoken_numbers import normalize
 from technical.engine import valid_terms
 
 KINDS = {'поставка': 'delivery', 'услуга': 'service', 'этап работ': 'milestone',
@@ -15,7 +14,7 @@ EXAMPLE = 'Напишите, например, «Поставка на 150 000 �
 
 
 def interpret(message, previous):
-    text = normalize(' '.join(message.casefold().split()).rstrip('.!?'))
+    text = ' '.join(message.casefold().split()).rstrip('.')
     match = DEAL.fullmatch(text)
     if match:
         amount = Decimal(match['amount'].replace(' ', '').replace(',', '.'))
