@@ -6,7 +6,8 @@
     "title": "Настроить командный GitHub и правила работы",
     "criteria": "7, 6",
     "acceptance": "Приглашения приняты; роли согласованы; доска Backlog / Ready / In progress / Review / Done; у каждой задачи есть владелец, критерии и ссылка на PR.",
-    "files": "management/TEAM.md"
+    "files": "management/TEAM.md",
+    "owner": "@Vyacheslav08G"
   },
   {
     "id": "RG-02",
@@ -15,7 +16,8 @@
     "title": "Получить кейс-пак и зафиксировать протокол эксперимента",
     "criteria": "5, 3",
     "acceptance": "Получены или согласованы 50 сделок, эталоны, свойства и ловушки; набор и методика зафиксированы до эксперимента, источник отмечен.",
-    "files": "docs/CRITIC-EVALUATION.md; specs/ACCEPTANCE.md"
+    "files": "docs/CRITIC-EVALUATION.md; specs/ACCEPTANCE.md",
+    "owner": "@vanyakuku + @Vyacheslav08G"
   },
   {
     "id": "RG-03",
@@ -24,7 +26,8 @@
     "title": "Проверить живой GigaChat и выбор инструментов",
     "criteria": "3, 5",
     "acceptance": "check_integrations --gigachat и --agent успешны; журнал настоящего сценария интервью → MCP → критик; модель не изменяет согласованные параметры.",
-    "files": "ai.py; planner.py; interview.py; agent_runtime.py"
+    "files": "ai_engine/ai.py; ai_engine/planner.py; ai_engine/interview.py; ai_engine/agent_runtime.py",
+    "owner": "@idntc4r3"
   },
   {
     "id": "RG-04",
@@ -33,7 +36,8 @@
     "title": "Подтвердить PostgreSQL и устойчивость worker",
     "criteria": "3, 5",
     "acceptance": "Quality CI зелёный, тесты PostgreSQL не пропущены; отчёты crash/supervisor/parallel сохранены; без повторного виртуального платежа.",
-    "files": "accounts.py; agent_runtime.py; scripts/; .github/workflows/quality.yml"
+    "files": "technical/accounts.py; ai_engine/agent_runtime.py; scripts/; .github/workflows/quality.yml",
+    "owner": "@Trickboy67"
   },
   {
     "id": "RG-05",
@@ -42,43 +46,48 @@
     "title": "Проверить пять конкурсных критериев",
     "criteria": "5, 3",
     "acceptance": "Не менее 45/50 вердиктов, все обязательные свойства и ловушки, повторяемые операции, парный live A/B с относительным приростом; результат сообщается как есть.",
-    "files": "competition.py; critic_benchmark.py; benchmarks/"
+    "files": "competition.py; critic_benchmark.py; benchmarks/",
+    "owner": "@vanyakuku"
   },
   {
     "id": "RG-06",
     "priority": "P0",
-    "role": "Product Analyst",
+    "role": "Team Lead + UI/UX Designer",
     "title": "Исследовать аудиторию и гипотезы",
     "criteria": "1",
     "acceptance": "Проведены реальные интервью (целевой ориентир 10–15); обезличенные записи, сегменты, JTBD, проблемы и выводы со ссылками на данные.",
-    "files": "research/PROTOCOL.md"
+    "files": "research/PROTOCOL.md",
+    "owner": "@Vyacheslav08G + @grmasutin-jpg"
   },
   {
     "id": "RG-07",
     "priority": "P1",
-    "role": "Product Analyst",
+    "role": "Team Lead + UI/UX Designer",
     "title": "Сравнить аналоги и проверить УТП",
     "criteria": "2",
     "acceptance": "5–8 аналогов или альтернатив; ссылки, дата проверки, сравнительная таблица; преимущества подтверждены работающим MVP и обратной связью.",
-    "files": "research/PROTOCOL.md"
+    "files": "research/PROTOCOL.md",
+    "owner": "@Vyacheslav08G + @grmasutin-jpg"
   },
   {
     "id": "RG-08",
     "priority": "P0",
-    "role": "QA + Product",
+    "role": "QA + UI/UX Designer",
     "title": "Провести пользовательское тестирование",
     "criteria": "4, 5",
     "acceptance": "Реальные участники целевой аудитории; сценарии, время, успех без подсказок, замечания, удовлетворённость; исходные обезличенные данные.",
-    "files": "research/PROTOCOL.md; research/usability.csv"
+    "files": "research/PROTOCOL.md; research/usability.csv",
+    "owner": "@vanyakuku + @grmasutin-jpg"
   },
   {
     "id": "RG-09",
     "priority": "P0",
-    "role": "Frontend Engineer",
+    "role": "UI/UX Designer",
     "title": "Исправить UX по обратной связи",
     "criteria": "4, 5",
     "acceptance": "Критические проблемы закрыты с тестами; повторный пользовательский прогон; Safari/Chrome; экран не требует установки приложения.",
-    "files": "index.html; site.js; site.css"
+    "files": "frontend/index.html; frontend/site.js; frontend/site.css",
+    "owner": "@grmasutin-jpg"
   },
   {
     "id": "RG-10",
@@ -87,7 +96,8 @@
     "title": "Уточнить спецификацию DSL и агентные роли",
     "criteria": "3, 5, 7",
     "acceptance": "Сверены классы и отмена; отдельные роли интервьюера, композера и критика документированы по фактическому коду; трассировка требований → тесты.",
-    "files": "specs/ACCEPTANCE.md; engine.py; modelcheck.py"
+    "files": "specs/ACCEPTANCE.md; technical/engine.py; technical/modelcheck.py",
+    "owner": "@Trickboy67 + @idntc4r3"
   },
   {
     "id": "RG-11",
@@ -96,7 +106,8 @@
     "title": "Развернуть сайт для демонстрации",
     "criteria": "5",
     "acceptance": "HTTPS, отдельная тестовая БД, секреты на сервере, проверка доступности worker, резервный локальный режим; доступ только для согласованных пользователей.",
-    "files": "compose.yaml; Caddyfile; README.md"
+    "files": "compose.yaml; Caddyfile; README.md",
+    "owner": "@Vyacheslav08G"
   },
   {
     "id": "RG-12",
@@ -105,6 +116,7 @@
     "title": "Подготовить защиту и доказательства",
     "criteria": "8, 6, 7",
     "acceptance": "11 тем организаторов, реальные результаты исследований и тестов, ссылки на Issues/PR/CI, вклад каждого, живой сценарий и резервное видео, репетиция.",
-    "files": "management/DEFENSE.md"
+    "files": "management/DEFENSE.md",
+    "owner": "Вся команда"
   }
 ]

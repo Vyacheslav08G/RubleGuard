@@ -56,7 +56,16 @@ flowchart LR
 
 GigaChat выбирает инструменты через Function Calling. Отдельный LLM-запрос выполняет смысловую критику; детерминированное ядро обязательно проверяет допуск. Локальный режим — алгоритм, **не языковая модель**. Выплата требует подтверждения и происходит только в виртуальной модели. Состояние задач сохраняется в PostgreSQL; lease и fencing ограничивают повторное применение результата worker.
 
-## 5. Структура репозитория
+## 5. Команда и структура репозитория
+
+| Участник | Роль |
+|---|---|
+| [@Vyacheslav08G](https://github.com/Vyacheslav08G) | Team Lead |
+| [@grmasutin-jpg](https://github.com/grmasutin-jpg) | UI/UX Designer |
+| [@idntc4r3](https://github.com/idntc4r3) | AI Engineer |
+| [@Trickboy67](https://github.com/Trickboy67) | Backend Engineer |
+| [@vanyakuku](https://github.com/vanyakuku) | QA Engineer |
+
 
 | Папка | Ответственность |
 |---|---|
@@ -68,7 +77,7 @@ GigaChat выбирает инструменты через Function Calling. О
 | `research/`, `docs/` | Аналитика, ограничения, документация |
 | `.github/` | CI/CD и командная разработка |
 
-Команды запуска, `server.py`, `worker.py` и Docker-конфигурация находятся в корне. [Роли команды](management/TEAM.md) · [Бэклог](management/BACKLOG.md) · [Критерии приёмки](specs/ACCEPTANCE.md) · [Защита](management/DEFENSE.md).
+Команды запуска, `server.py`, `worker.py`, `mcp_server.py`, CLI бенчмарков и Docker-конфигурация находятся в корне для совместимости с существующими командами и CI. Исторические результаты: `docs/evidence-25/` и `benchmarks/results/`. [Роли команды](management/TEAM.md) · [Бэклог](management/BACKLOG.md) · [Критерии приёмки](specs/ACCEPTANCE.md) · [Защита](management/DEFENSE.md).
 
 ## 6. Проверки и метрики
 
