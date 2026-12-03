@@ -53,45 +53,52 @@ def chat(prompt,context=None,system=None,history=None,structured=False):
     return {'mode':'gigachat','answer':answer,'model':model}
 
 def intent_function(prompt, system, model):
-    """Native function arguments are untrusted data; no function is executed."""
+    """Two disjoint native decisions. Never execute a function or payment."""
     from ai_engine.experiment import parse
-    name = "record_intent"
-    fields = {
-        "action": {"type":"string","enum":["propose","clarify"],"description":"propose для полной поддерживаемой сделки, clarify при неполных или несовместимых условиях"},
-        "kind": {"type":"string","enum":["delivery","service","milestone","deposit","conditional"],"description":"Тип события выплаты; для propose"},
-        "amount": {"type":"integer","description":"Полная сумма в копейках, целое положительное число; для propose"},
-        "deadline": {"type":"integer","description":"Срок возврата в днях от 1 до 365; для propose"},
-        "reason": {"type":"string","enum":["missing_amount","missing_deadline","missing_kind","circular","contradiction","no_exit","unsafe_payout"],"description":"Причина уточнения; для clarify"},
-        "questions": {"type":"array","items":{"type":"string"},"description":"Конкретные вопросы; для clarify"},
+    from ai_engine.consensus import review_terms, clarification, REASONS
+    propose = {
+        "name":"propose_terms",
+        "description":"Сделка полностью определена и поддерживается. Записать согласованные параметры. Не использовать при риске или конфликте.",
+        "parameters":{"type":"object","properties":{
+            "kind":{"type":"string","enum":["delivery","service","milestone","deposit","conditional"]},
+            "amount":{"type":"integer","description":"Полная сумма в копейках, рубли умножить на 100"},
+            "deadline":{"type":"integer","description":"Срок возврата в днях от 1 до 365"},
+        },"required":["kind","amount","deadline"]},
     }
-    function = {"name":name,"description":"Записать смысловой анализ намерения, не совершая никаких действий с контрактом.",
-                "parameters":{"type":"object","properties":fields,"required":["action"]}}
-    payload = {"model":model,"temperature":0.1,"function_call":{"name":name},
-               "functions":[function],
-               "messages":[{"role":"system","content":system or "Проверь намерение учебной сделки."},
+    clarify = {
+        "name":"request_clarification",
+        "description":"Записать конкретное существенное возражение или вопрос, если условия отсутствуют, противоречивы или небезопасны.",
+        "parameters":{"type":"object","properties":{
+            "reason":{"type":"string","enum":sorted(REASONS)},
+            "questions":{"type":"array","items":{"type":"string"},"description":"Конкретные вопросы сторонам"},
+        },"required":["reason","questions"]},
+    }
+    payload = {"model":model,"temperature":0.1,"function_call":"auto",
+               "functions":[propose,clarify],
+               "messages":[{"role":"system","content":system or "Проверь намерение учебной сделки. Выбери ровно одну функцию."},
                            {"role":"user","content":prompt}]}
     response = completion(payload)
     try:
         call = response["choices"][0]["message"]["function_call"]
-        if call["name"] != name:
-            raise ValueError("unexpected function")
+        name = call["name"]
         args = call["arguments"]
         args = parse(args if isinstance(args,str) else json.dumps(args,ensure_ascii=False,allow_nan=False))
-        # Some providers emit empty optional fields. Remove only empty inactive
-        # fields, never conflicting values or unknown fields.
-        if args.get("action") == "propose":
-            if args.get("reason") in (None,""):
-                args.pop("reason",None)
-            if args.get("questions") in (None,[]):
-                args.pop("questions",None)
-        elif args.get("action") == "clarify":
-            for key in ("kind","amount","deadline"):
-                if args.get(key) is None:
-                    args.pop(key,None)
-        return {"mode":"gigachat","model":model,"answer":json.dumps(args,ensure_ascii=False,allow_nan=False),
-                "format":"function_call"}
+        if name == "propose_terms" and set(args) == {"kind","amount","deadline"}:
+            decision = {"action":"propose",**args}
+            if review_terms(decision):
+                return {"mode":"gigachat","model":model,"answer":json.dumps(decision,ensure_ascii=False),"format":"function_call"}
+        elif name == "request_clarification" and set(args) == {"reason","questions"}:
+            decision = {"action":"clarify",**args}
+            if clarification(decision):
+                return {"mode":"gigachat","model":model,"answer":json.dumps(decision,ensure_ascii=False),"format":"function_call"}
+        # An explicit but invalid clarification is a veto, not an absent vote.
+        # So is a mixed proposal carrying a substantive objection.
+        if (name == "request_clarification" or
+                isinstance(args,dict) and ("reason" in args or "questions" in args)):
+            return {"mode":"gigachat","model":model,"answer":json.dumps({"action":"clarify","reason":"invalid_objection"},ensure_ascii=False),"format":"invalid_function_call"}
     except (ValueError,TypeError,KeyError,IndexError,RecursionError):
-        return {"mode":"gigachat","model":model,"answer":"{}","format":"invalid_function_call"}
+        pass
+    return {"mode":"gigachat","model":model,"answer":"{}","format":"invalid_function_call"}
 
 
 def generate(intent):

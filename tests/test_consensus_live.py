@@ -240,18 +240,21 @@ def test_concrete_grammar_never_discards_mismatched_asset_or_role():
         assert consensus.explicit_template(intent,consensus.numeric_evidence(intent)) is None
 
 
-def test_native_intent_uses_forced_function_and_preserves_numbers(monkeypatch):
-    from ai_engine import ai
+
+def test_native_intent_disjoint_schemas_and_preserves_numbers(monkeypatch):
     monkeypatch.setattr(ai,'configured',lambda:True)
     calls=[]
     def complete(payload):
         calls.append(payload)
-        assert payload['function_call']=={'name':'record_intent'}
-        assert payload['functions'][0]['name']=='record_intent'
-        assert payload['functions'][0]['parameters']['properties']['amount']['type']=='integer'
+        assert payload['function_call']=='auto'
+        schemas={f['name']:f['parameters'] for f in payload['functions']}
+        assert set(schemas)=={'propose_terms','request_clarification'}
+        assert set(schemas['propose_terms']['properties'])=={'kind','amount','deadline'}
+        assert set(schemas['request_clarification']['properties'])=={'reason','questions'}
+        assert schemas['propose_terms']['properties']['amount']['type']=='integer'
         assert payload['messages'][1]['content']=='Поставка товара за 500 рублей.'
-        return {'choices':[{'message':{'function_call':{'name':'record_intent',
-            'arguments':{'action':'propose','kind':'delivery','amount':50000,'deadline':7,'reason':None,'questions':[]}}}}]}
+        return {'choices':[{'message':{'function_call':{'name':'propose_terms',
+            'arguments':{'kind':'delivery','amount':50000,'deadline':7}}}}]}
     monkeypatch.setattr(ai,'completion',complete)
     reply=ai.chat('Поставка товара за 500 рублей.',system='Тест',structured=True)
     assert reply['format']=='function_call'
@@ -262,7 +265,7 @@ def test_native_intent_uses_forced_function_and_preserves_numbers(monkeypatch):
 @pytest.mark.parametrize('message',[
     {'content':'произвольный текст'},
     {'function_call':{'name':'execute_payment','arguments':{}}},
-    {'function_call':{'name':'record_intent','arguments':'{"amount":1,"amount":2}'}},
+    {'function_call':{'name':'propose_terms','arguments':'{"amount":1,"amount":2}'}},
 ])
 def test_native_intent_invalid_function_fails_closed(monkeypatch,message):
     monkeypatch.setattr(ai,'configured',lambda:True)
@@ -276,8 +279,8 @@ def test_native_cycle_requires_valid_real_model_evidence(monkeypatch):
     from scripts.check_live_agent import CASES
     monkeypatch.setattr(ai,'configured',lambda:True)
     for kind,intent in CASES:
-        reply={'action':'propose','kind':kind,'amount':1500000,'deadline':10}
-        monkeypatch.setattr(ai,'completion',lambda payload:{'choices':[{'message':{'function_call':{'name':'record_intent','arguments':reply}}}]})
+        reply={'kind':kind,'amount':1500000,'deadline':10}
+        monkeypatch.setattr(ai,'completion',lambda payload:{'choices':[{'message':{'function_call':{'name':'propose_terms','arguments':reply}}}]})
         result=ai.generate(intent)
         assert result['proposal']==compose(kind,1500000,10)
         assert result['consensus']['response_formats']==['function_call']*3
@@ -288,9 +291,25 @@ def test_native_cycle_requires_valid_real_model_evidence(monkeypatch):
     assert result['consensus']['response_formats']==['invalid_function_call']*3
 
 
-def test_native_conflicting_inactive_fields_not_silently_removed(monkeypatch):
-    monkeypatch.setattr(ai,'configured',lambda:True)
-    args={'action':'propose','kind':'delivery','amount':1500000,'deadline':10,'reason':'unsafe_payout','questions':['Уточните подтверждение.']}
-    monkeypatch.setattr(ai,'completion',lambda payload:{'choices':[{'message':{'function_call':{'name':'record_intent','arguments':args}}}]})
+@pytest.mark.parametrize('name,args',[
+    ('propose_terms',{'kind':'delivery','amount':1500000,'deadline':10,'reason':'no_exit'}),
+    ('record_intent',{'action':'propose','kind':'delivery','amount':1500000,'deadline':10,'reason':'missing_amount'}),
+    ('request_clarification',{'reason':'no_exit'}),
+    ('request_clarification',{'reason':'no_exit','questions':['Возврат запрещён сторонами.']}),
+])
+def test_native_objections_cannot_be_ignored_by_other_votes(monkeypatch,name,args):
     from scripts.check_live_agent import CASES
+    monkeypatch.setattr(ai,'configured',lambda:True)
+    valid={'name':'propose_terms','arguments':{'kind':'delivery','amount':1500000,'deadline':10}}
+    answers=iter([valid,{'name':name,'arguments':args},valid])
+    monkeypatch.setattr(ai,'completion',lambda payload:{'choices':[{'message':{'function_call':next(answers)}}]})
     assert 'proposal' not in ai.generate(CASES[0][1])
+
+
+def test_native_clarification_is_a_real_decision(monkeypatch):
+    monkeypatch.setattr(ai,'configured',lambda:True)
+    args={'reason':'missing_amount','questions':['Какую сумму согласовали стороны?']}
+    monkeypatch.setattr(ai,'completion',lambda payload:{'choices':[{'message':{'function_call':{'name':'request_clarification','arguments':args}}}]})
+    reply=ai.chat('Поставка товара',structured=True)
+    assert reply['format']=='function_call'
+    assert json.loads(reply['answer'])=={'action':'clarify',**args}

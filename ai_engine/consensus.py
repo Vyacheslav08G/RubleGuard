@@ -227,22 +227,22 @@ def choose(initial, review, revision, *, intent="", imported=False):
 
 
 # Production-only: extract typed terms, compile rules deterministically.
-LIVE_PROTOCOL = "live-v1.2.5-native-arguments"
+LIVE_PROTOCOL = "live-v1.2.6-disjoint-functions"
 # The experimental prompts remain frozen. Native function arguments replace
 # free-text JSON only for the working agent.
-LIVE_REVIEW = """Ты аналитик учебного платежа. Заполни аргументы record_intent.
+LIVE_REVIEW = """Ты независимый аналитик учебного платежа. Выбери ровно одну функцию: propose_terms или request_clarification.
 Не создавай DSL. Выбирай тип по событию выплаты:
 delivery — покупатель подтвердил получение товара;
 service — покупатель принял услугу;
 milestone — покупатель принял этап;
 deposit — покупатель подтвердил возврат имущества, оплата продавцу;
 conditional — внешнее событие подтвердил оракул (даже если это доставка).
-propose: kind, amount (копейки, рубли умножить на 100), deadline (дни).
-clarify: reason, questions, если данные отсутствуют или условия несовместимы.
+propose_terms: kind, amount (копейки, рубли умножить на 100), deadline (дни), без reason и questions.
+request_clarification: reason, questions, если данные отсутствуют или условия несовместимы.
 Не спрашивай повторно явно заданные данные. Выплата продавцу после подтверждения,
 возврат покупателю при истечении срока. Не выдумывай условия. Не игнорируй риск."""
 LIVE_GENERATOR = "Первичный извлекатель. " + LIVE_REVIEW
-LIVE_REVISION = "Сверь исходное намерение и два результата. Исправь ошибки, не копируй автоматически. " + LIVE_REVIEW
+LIVE_REVISION = "Сверь черновик с исходным намерением и двумя результатами. Исправь ошибки, не копируй автоматически. " + LIVE_REVIEW
 
 
 def corroborated_alias_terms(value, review):
@@ -455,6 +455,8 @@ def model_evidence_summary(value):
         return {"action": "propose", **{k: normalized[k] for k in TERMS}}
     if clarification(normalized):
         return {"action": "clarify", "reason": normalized["reason"], "questions": normalized["questions"]}
+    if isinstance(value,dict) and value.get("action") == "clarify":
+        return {"action":"invalid_clarification"}
     return {"action": "invalid"}
 
 
@@ -529,6 +531,8 @@ def live_cycle(intent, *, initial=None, use_initial=False, guard_intent=None):
             # A normal fully supported choice is allowed only if no model
             # disagrees with the complete template and no safety objection exists.
             chosen, decision = None, "reject_template_disagreement"
+    if any(isinstance(v, dict) and v.get("action") == "clarify" and normalized_decision(v) is None for v in values):
+        chosen, decision = None, "reject_invalid_objection"
     if evidence and safe(chosen) and any(chosen[k] != evidence[k] for k in evidence):
         chosen, decision = None, "reject_numeric_evidence_conflict"
     # Stronger production restriction: do not propose a single unsupported answer.
