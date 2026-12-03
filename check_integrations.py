@@ -14,7 +14,9 @@ try:
   r=ai.chat('Ответь коротко: RubleGuard API готов.');assert r['mode']=='gigachat' and r['answer'];print('GigaChat API: OK /',r['model'])
  if a.agent:
   from ai_engine import planner
-  state=dict(terms=dict(kind='delivery',amount=150000,deadline=7),candidate=None,verified=None,critic=None,simulated=False,steps=[],mode='gigachat')
+  from technical.engine import compose
+  terms=dict(kind='delivery',amount=150000,deadline=7)
+  state=dict(terms=terms,candidate=compose(**terms),verified=None,critic=None,simulated=False,steps=[],mode='gigachat')
   action=planner.choose(state);print('GigaChat function calling: OK /',action)
 except urllib.error.HTTPError as e:
  print('FAIL: HTTP',e.code,file=sys.stderr);sys.exit(1)

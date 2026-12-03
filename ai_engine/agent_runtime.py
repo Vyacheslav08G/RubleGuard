@@ -1,6 +1,7 @@
 """Durable, bounded agent: one tool decision per checkpoint, no real payments."""
 import json, secrets, time, urllib.error, subprocess, hashlib
 from copy import deepcopy
+from ai_engine.planner import fingerprint, review_ok
 from technical import db_schema
 from technical import accounts; from technical import platform_extra; from ai_engine import planner; from ai_engine import orchestration; from ai_engine import ai
 from technical.engine import valid_terms, verify, simulate, CLASSES, TRAPS
@@ -134,9 +135,6 @@ def save(row,state,status,available=None,notice=None):
 def same_terms(c,terms): return valid_terms(c) and all(c[k]==terms[k] for k in terms)
 def safe(c,terms): return same_terms(c,terms) and verify(c)['ok'] and not explore(c)['counterexamples']
 
-def fingerprint(c):
-    return hashlib.sha256(json.dumps(c,sort_keys=True,ensure_ascii=False,allow_nan=False).encode()).hexdigest() if c is not None else None
-
 def independent_review(c,terms,findings,interview=None):
     from ai_engine.experiment import parse
     r=ai.chat(json.dumps({'agreed':terms,'findings':findings,'interview_history':(interview or {}).get('messages',[])},ensure_ascii=False),c,system='Независимый LLM-критик, не планировщик. Ищи смысловые несоответствия и атаки, особенно неверного получателя и срок. DSL v1: оплата продавцу после подтверждения до срока, возврат покупателю после срока; deposit означает оплату за возврат имущества, не возвратный залог. Не меняй контракт. Верни только JSON с decision (ok или review), notes (массив строк). Если есть существенные сомнения — review. Детерминированная проверка обязательна отдельно.')
@@ -144,11 +142,6 @@ def independent_review(c,terms,findings,interview=None):
     d=parse(r['answer']); notes=d.get('notes')
     if d.get('decision') not in ('ok','review') or not isinstance(notes,list) or len(notes)>8 or any(not isinstance(x,str) or not 1<=len(x)<=500 for x in notes):raise planner.PlanError('Invalid LLM review')
     return {'decision':d['decision'],'notes':notes,'sha256':fingerprint(c),'mode':'gigachat'}
-
-def review_ok(s):
-    if not s.get('require_llm_review'):return True
-    r=s.get('llm_review') or {}
-    return r.get('decision')=='ok' and r.get('sha256')==fingerprint(s['candidate'])
 
 def step(s,choose=None,call=None):
     choose=choose or (planner.choose if s['mode']=='gigachat' else planner.offline)

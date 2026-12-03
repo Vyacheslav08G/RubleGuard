@@ -40,7 +40,10 @@ def test_model_controls_order(owner,monkeypatch):
     def fake_provider(url,raw,headers):
         payload=json.loads(raw);assert payload['function_call']=='auto'
         state=json.loads(payload['messages'][1]['content'])
-        return {'choices':[{'message':{'function_call':{'name':decision(state),'arguments':{}}}}]}
+        assert state['candidate'] is not None
+        chosen = decision(state)
+        assert chosen in {fn['name'] for fn in payload['functions']}
+        return {'choices':[{'message':{'function_call':{'name':chosen,'arguments':{}}}}]}
     monkeypatch.setattr(ai,'request',fake_provider);monkeypatch.setattr(ai,'token',lambda:'test-token')
     monkeypatch.setattr(ai,'chat',lambda *a,**kw:{'mode':'gigachat','answer':json.dumps({'decision':'ok','notes':['test']})})
     r=drain(uid);assert r['status']=='ready'
@@ -98,18 +101,36 @@ def test_cancel_fences_worker(owner):
     assert get(uid)['status']=='cancelled'
 
 
+def test_fresh_task_creates_draft_without_a_model_call(monkeypatch):
+    monkeypatch.setattr(ai, 'configured', lambda: True)
+    monkeypatch.setattr(ai, 'completion', lambda _: pytest.fail('unexpected GigaChat call'))
+    assert planner.choose({'candidate': None}) == 'compose_contract'
+
+
 def test_native_function_payload(monkeypatch):
     monkeypatch.setattr(ai,'configured',lambda:True);monkeypatch.setattr(ai,'token',lambda:'test-token')
+    draft = compose('delivery', 1500000, 7)
     def request(url,data,headers):
-        p=json.loads(data);assert p['function_call']=='auto';assert len(p['functions'])==7
-        assert json.loads(p['messages'][1]['content'])['candidate'] is None
-        return {'choices':[{'message':{'function_call':{'name':'compose_contract','arguments':{}}}}]}
-    monkeypatch.setattr(ai,'request',request);assert planner.choose({'candidate':None})=='compose_contract'
+        p=json.loads(data);assert p['function_call']=='auto'
+        assert {fn['name'] for fn in p['functions']} == {'verify_contract', 'critic', 'search_knowledge'}
+        assert json.loads(p['messages'][1]['content'])['candidate'] == draft
+        return {'choices':[{'message':{'function_call':{'name':'verify_contract','arguments':{}}}}]}
+    monkeypatch.setattr(ai,'request',request);assert planner.choose({'candidate':draft})=='verify_contract'
 
-@pytest.mark.parametrize('fc',[{'name':'shell','arguments':{}},{'name':'compose_contract','arguments':{'amount':1}},{'name':'finish','arguments':'oops'},None])
+@pytest.mark.parametrize('fc',[{'name':'shell','arguments':{}},{'name':'verify_contract','arguments':{'amount':1}},{'name':'finish','arguments':{}},{'name':'compose_contract','arguments':{}},{'name':'critic','arguments':'oops'},None])
 def test_native_reject_bad_function(monkeypatch,fc):
     monkeypatch.setattr(ai,'configured',lambda:True);monkeypatch.setattr(ai,'token',lambda:'test-token');monkeypatch.setattr(ai,'request',lambda *a:{'choices':[{'message':{'function_call':fc}}]})
-    with pytest.raises(planner.PlanError):planner.choose({})
+    with pytest.raises(planner.PlanError):planner.choose({'candidate':compose('delivery',1500000,7)})
+
+
+def test_resume_requires_review_of_the_current_draft():
+    draft = compose('delivery', 1500000, 7)
+    state = dict(candidate=draft, verified=True, critic=True, simulated=True,
+                 require_llm_review=True, llm_review={'decision':'ok', 'sha256':rt.fingerprint(draft)},
+                 steps=[{'tool':'search_knowledge'}])
+    assert planner.available_tools(state) == ['finish']
+    state['candidate'] = compose('delivery', 1500000, 14)
+    assert planner.available_tools(state) == ['critic']
 
 
 def test_two_claims_only_one(owner):
