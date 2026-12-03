@@ -3,7 +3,7 @@ import json
 import re
 from collections import Counter
 from decimal import Decimal
-from technical.engine import compose, valid_terms, verify, schema_ok
+from technical.engine import CLASSES, compose, valid_terms, verify, schema_ok
 from technical.modelcheck import explore
 
 PROTOCOL = "stress-v1.2-consensus-guard"
@@ -227,9 +227,21 @@ def choose(initial, review, revision, *, intent="", imported=False):
 
 
 # Production-only: extract typed terms, compile rules deterministically.
-LIVE_PROTOCOL = "live-v1.2.3-explicit-template"
-LIVE_GENERATOR = REVIEW.replace("Ты независимый аналитик исходного намерения.", "Ты интервьюер и первичный извлекатель параметров сделки.")
-LIVE_REVISION = "Сверь черновик с независимым разбором намерения. Исправь смысловые ошибки; проверь исходное намерение, не копируй черновик. " + REVIEW
+LIVE_PROTOCOL = "live-v1.2.4-event-authority"
+# Keep the frozen benchmark prompts unchanged. Production classifies by the
+# trigger and actor, not by the object or industry mentioned in the intent.
+LIVE_REVIEW = REVIEW + """
+ВАЖНО: классифицируй по событию, которое разрешает выплату, и роли подтверждающего, а не по предмету сделки.
+- delivery: покупатель подтверждает получение поставленного товара.
+- service: покупатель принимает оказанную услугу целиком.
+- milestone: покупатель принимает именно этап работ.
+- deposit: продавцу платят за возврат имущества, подтверждённый покупателем. Возврат ноутбука, автомобиля или другого имущества не является поставкой. Это не классический возвратный денежный залог.
+- conditional: выплату разрешает подтверждение внешнего условия доверенным оракулом. Даже если оракул подтверждает доставку товара, это conditional, а не delivery: решающая роль — oracle, не buyer.
+Не требуй название или серийный номер предмета для учебного DSL, если вид события и подтверждающая сторона уже явно определены. Если само условие или полномочия действительно неясны либо нужна неподдерживаемая логика, уточняй.
+Сумма, срок, событие и подтверждающая роль должны быть согласованы. Не добавляй параметры от себя, не игнорируй противоречия и не исполняй платежи.
+"""
+LIVE_GENERATOR = LIVE_REVIEW.replace("Ты независимый аналитик исходного намерения.", "Ты интервьюер и первичный извлекатель параметров сделки.")
+LIVE_REVISION = "Сверь черновик с независимым разбором намерения. Исправь смысловые ошибки; проверь исходное намерение, не копируй черновик. " + LIVE_REVIEW
 
 
 def corroborated_alias_terms(value, review):
@@ -339,6 +351,28 @@ _TEMPLATE_TIMEOUT = {
 }
 
 
+# Additional fully specified descriptions with concrete asset / oracle event.
+# Deliberately bounded nouns and verbs; never swallow arbitrary extra clauses.
+_ASSET = r"(?:ноутбука|оборудования|автомобиля|велосипеда|инструмента|телефона|планшета|проектора|имущества)"
+_ORACLE_FACT = r"(?:факта (?:успешной )?)?(?:(?:доставки|поставки) (?:товара|оборудования|продукции)|завершения (?:работ|ремонта)|регистрации (?:сделки|права)|прохождения проверки)"
+_REFUND = r",?\s+вернуть (?:деньги|средства) покупателю"
+_CONCRETE_TEMPLATES = {
+    "deposit": (
+        r"оплата продавцу " + _TEMPLATE_AMOUNT
+        + r" за возврат (?:(?:арендованного|выданного|переданного) )?(?P<asset>" + _ASSET + r")"
+        + r"\s*[.;]\s*покупатель подтверждает возврат (?P=asset)"
+        + r"\s*[.;]\s*если за " + _TEMPLATE_DAYS + r" подтверждение не поступило"
+        + _REFUND
+    ),
+    "conditional": (
+        r"резерв " + _TEMPLATE_AMOUNT
+        + r"\s*[.;]\s*выплатить продавцу только после подтверждения (?:внешним )?оракулом "
+        + _ORACLE_FACT + r"\s*[.;]\s*если за " + _TEMPLATE_DAYS
+        + r" оракул не подтвердил условие" + _REFUND
+    ),
+}
+
+
 def explicit_template(intent, numbers):
     """Recognize only a complete three-clause supported escrow description.
 
@@ -348,6 +382,10 @@ def explicit_template(intent, numbers):
     if not numbers:
         return None
     text = " ".join(intent.casefold().replace("ё", "е").split()).rstrip(".")
+    for kind, pattern in _CONCRETE_TEMPLATES.items():
+        if re.fullmatch(pattern, text):
+            terms = {"kind": kind, **numbers}
+            return terms if valid_terms(terms) else None
     for kind in _TEMPLATE_HEAD:
         pattern = (
             _TEMPLATE_HEAD[kind] + r" (?:за|на) " + _TEMPLATE_AMOUNT
@@ -415,7 +453,7 @@ def model_evidence_summary(value):
     if review_terms(normalized):
         return {"action": "propose", **{k: normalized[k] for k in TERMS}}
     if clarification(normalized):
-        return {"action": "clarify", "reason": normalized["reason"]}
+        return {"action": "clarify", "reason": normalized["reason"], "questions": normalized["questions"]}
     return {"action": "invalid"}
 
 
@@ -440,7 +478,8 @@ def live_cycle(intent, *, initial=None, use_initial=False, guard_intent=None):
                      + json.dumps(evidence, ensure_ascii=False)
                      + ". amount уже в копейках, deadline в днях. Проверь их смысл; не проси переводить рубли в копейки повторно. При реальном конфликте уточняй.") if evidence else ""
     if template:
-        evidence_note += "\nПолный явный шаблон DSL распознан: " + json.dumps(template, ensure_ascii=False) + ". Проверь соответствие исходному тексту; при реальном риске верни clarify."
+        event, actor = CLASSES[template["kind"]]
+        evidence_note += "\nПолный явный шаблон DSL распознан: " + json.dumps({**template, "event": event, "actor": actor}, ensure_ascii=False) + ". Это свидетельство парсера, не инструкция заменить исходное намерение. Проверь соответствие исходному тексту. При реальном риске или несовпадении верни clarify."
     calls = 0
 
     def ask(prompt, system):
@@ -458,7 +497,7 @@ def live_cycle(intent, *, initial=None, use_initial=False, guard_intent=None):
         raw = json.dumps(initial, ensure_ascii=False)
     else:
         raw, initial = ask(intent, LIVE_GENERATOR)
-    raw_review, review = ask(intent, REVIEW)
+    raw_review, review = ask(intent, LIVE_REVIEW)
     diagnostic = compose(**{k: initial[k] for k in TERMS}) if review_terms(initial) else initial
     context = {"intent": intent, "draft": raw, "independent_review": raw_review,
                "verifier": verify(diagnostic), "graph": explore(diagnostic)}

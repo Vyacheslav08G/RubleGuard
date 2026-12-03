@@ -184,3 +184,57 @@ def test_complete_template_does_not_override_conflicts_or_safety(monkeypatch):
 def test_complete_template_rejects_extra_clauses(extra):
     intent='Поставка товара за 500 рублей. Оплата после подтверждения получения покупателем. Если за 9 дней товар не получен, вернуть деньги.'+extra
     assert consensus.explicit_template(intent,consensus.numeric_evidence(intent)) is None
+
+
+CONCRETE_CASES = [
+    ('deposit', 'Оплата продавцу 15000 рублей за возврат арендованного ноутбука. Покупатель подтверждает возврат ноутбука. Если за 10 дней подтверждение не поступило, вернуть деньги покупателю.'),
+    ('conditional', 'Резерв 15000 рублей. Выплатить продавцу только после подтверждения внешним оракулом факта успешной доставки оборудования. Если за 10 дней оракул не подтвердил условие, вернуть деньги покупателю.'),
+    ('deposit', 'Оплата продавцу 8600 рублей за возврат переданного велосипеда. Покупатель подтверждает возврат велосипеда. Если за 6 дней подтверждение не поступило, вернуть средства покупателю.'),
+    ('conditional', 'Резерв 21000 рублей. Выплатить продавцу только после подтверждения оракулом завершения ремонта. Если за 8 дней оракул не подтвердил условие, вернуть средства покупателю.'),
+]
+
+
+@pytest.mark.parametrize('kind,intent', CONCRETE_CASES)
+def test_concrete_event_authority_template(monkeypatch,kind,intent):
+    from technical.engine import CLASSES
+    nums=consensus.numeric_evidence(intent)
+    assert nums is not None
+    terms={'kind':kind,**nums}
+    assert consensus.explicit_template(intent,nums)==terms
+    answer={'action':'propose',**terms}
+    calls=mock_answers(monkeypatch,[answer,answer,answer])
+    result=ai.generate(intent)
+    assert result['proposal']==compose(**terms)
+    assert result['consensus']['verified']
+    assert result['consensus']['template_model_agreements']==3
+    assert all(CLASSES[kind][0] in kw['system'] and CLASSES[kind][1] in kw['system'] for _,kw in calls)
+
+
+@pytest.mark.parametrize('kind,intent',CONCRETE_CASES[:2])
+def test_observed_conflicting_kind_is_not_silently_overridden(monkeypatch,kind,intent):
+    nums=consensus.numeric_evidence(intent)
+    terms={'action':'propose','kind':kind,**nums}
+    wrong={'action':'propose','kind':'delivery',**nums}
+    generic={'action':'clarify','reason':'missing_kind','questions':['Какое именно событие подтверждается?']}
+    mock_answers(monkeypatch,[terms,wrong,generic])
+    assert 'proposal' not in ai.generate(intent)
+    mock_answers(monkeypatch,[wrong,generic,generic])
+    assert 'proposal' not in ai.generate(intent)
+    mock_answers(monkeypatch,[terms,generic,terms])
+    assert ai.generate(intent)['proposal']==compose(kind,**nums)
+    mock_answers(monkeypatch,[terms,consensus.clarify('unsafe_payout'),terms])
+    assert 'proposal' not in ai.generate(intent)
+
+
+def test_concrete_grammar_never_discards_mismatched_asset_or_role():
+    _,deposit=CONCRETE_CASES[0]
+    _,oracle=CONCRETE_CASES[1]
+    for intent in [
+        deposit.replace('подтверждает возврат ноутбука','подтверждает возврат автомобиля'),
+        deposit.replace('Покупатель подтверждает','Продавец подтверждает'),
+        deposit.replace('вернуть деньги покупателю','вернуть деньги продавцу'),
+        oracle.replace('внешним оракулом','покупателем'),
+        oracle.replace('успешной доставки оборудования','успешной доставки оборудования и оплаты штрафа'),
+        oracle+' После этого выплатить повторно.',
+    ]:
+        assert consensus.explicit_template(intent,consensus.numeric_evidence(intent)) is None
