@@ -294,6 +294,7 @@ const RG_DICTIONARY = {
  "Локальный режим": "Local mode",
  "Ошибка соединения": "Connection error",
  "Вердикты по классам": "Verdicts by class",
+ "Лаборатория RubleGuard": "RubleGuard Lab",
  "Распределение вердиктов": "Verdict distribution",
  "Отклонено": "Rejected",
  "Допущено": "Approved",

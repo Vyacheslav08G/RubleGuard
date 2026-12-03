@@ -10,15 +10,20 @@ DAYS = r'(?:возврат через )?(?P<days>[0-9]{1,3}) (?:день|дня|
 AMOUNT = r'(?P<amount>(?:[0-9]{1,3}(?: [0-9]{3})+|[0-9]+)(?:[.,][0-9]{1,2})?)'
 DEAL = re.compile(r'(?P<kind>' + '|'.join(KINDS) + r') на ' + AMOUNT
                   + r' *(?:рублей|рубля|рубль|руб\.?|₽)(?:[,.;]? ' + DAYS + r')?')
+CONDITIONS = {'получения товара':'delivery', 'приемки услуги':'service', 'приемки этапа':'milestone',
+              'возврата имущества':'deposit', 'подтверждения внешнего условия':'conditional'}
+TRANSFER = re.compile(r'перечислить ' + AMOUNT + r' *(?:рублей|рубля|рубль|руб\.?|₽) после (?P<condition>' +
+                      '|'.join(CONDITIONS) + r')(?:[,.;]? ' + DAYS + r')?')
 EXAMPLE = 'Напишите, например, «Поставка на 150 000 рублей» или укажите условия в форме ниже.'
 
 
 def interpret(message, previous):
     text = ' '.join(message.casefold().split()).rstrip('.')
-    match = DEAL.fullmatch(text)
+    match = DEAL.fullmatch(text) or TRANSFER.fullmatch(text.replace('ё','е'))
     if match:
         amount = Decimal(match['amount'].replace(' ', '').replace(',', '.'))
-        fields = {'kind': KINDS[match['kind']], 'amount': int(amount * 100)}
+        kind = KINDS[match['kind']] if 'kind' in match.groupdict() else CONDITIONS[match['condition']]
+        fields = {'kind': kind, 'amount': int(amount * 100)}
     else:
         match = re.fullmatch(DAYS, text)
         if not match or not previous:

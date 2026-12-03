@@ -62,6 +62,9 @@ def exercise(page, url, output):
         start.click()
         if outcome == 'Выплачено':
             page.get_by_role('button', name='Подтвердить событие в песочнице').click()
+        else:
+            page.get_by_role('button', name='Открыть спор', exact=True).click()
+            expect(page.get_by_text('Состояние: Спор открыт', exact=True)).to_be_visible()
         page.reload()
         expect(page.get_by_text('Состояние: ' + outcome, exact=True)).to_be_visible(timeout=45000)
         recipient = 'Продавцу' if outcome == 'Выплачено' else 'Покупателю'
@@ -74,13 +77,30 @@ def exercise(page, url, output):
             balance.locator('..').screenshot(path=str(output / ('payout.png' if outcome == 'Выплачено' else 'refund.png')))
     page.locator('#bench').click()
     expect(page.locator('#benchResult')).to_contain_text('50 / 50')
-    expect(page.locator('#benchResult')).to_contain_text('280 / 280')
+    expect(page.locator('#benchResult')).to_contain_text('300 / 300')
     if output:
         page.locator('#benchResult').screenshot(path=str(output/'benchmark.png'))
     page.set_viewport_size({'width': 390, 'height': 844})
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Mobile page overflows'
     page.goto(url + '/advanced/')
     expect(page).to_have_title('RubleGuard — техническая лаборатория')
+    page.locator('#intent').fill('Отгрузка только после оплаты. Оплата после получения товара.')
+    page.locator('#compileVerify').click()
+    expect(page.locator('#message')).to_contain_text('Что стороны готовы сделать первым')
+    expect(page.locator('#dsl')).to_have_value('')
+    page.locator('#intent').fill('Поставка на 15000 рублей, возврат через 7 дней.')
+    page.locator('#compileVerify').click()
+    expect(page.locator('#verdict')).to_contain_text('Допущен')
+    page.locator('#reviewSim').click()
+    page.locator('#openDispute').click()
+    expect(page.locator('#log')).to_contain_text('locked → disputed')
+    page.locator('#accept').click()
+    expect(page.locator('#log')).to_contain_text('disputed → disputed')
+    page.locator('#day').fill('7')
+    page.locator('#timeout').click()
+    expect(page.locator('#log')).to_contain_text('disputed → refunded')
+    expect(page.locator('#buyer')).to_contain_text('15')
+
 
 
 def main():

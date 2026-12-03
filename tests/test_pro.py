@@ -4,8 +4,8 @@ from technical.audit import audit,repair
 from ai_engine.ai import chat,generate
 @pytest.mark.parametrize('kind',CLASSES)
 def test_traces(kind):
-    c=compose(kind,3000,5);a=audit(c);assert len(a['traces'])==5
-    assert [t['final'] for t in a['traces']]==['paid','refunded','refunded','paid','refunded']
+    c=compose(kind,3000,5);a=audit(c);assert len(a['traces'])==6
+    assert [t['final'] for t in a['traces']]==['paid','refunded','refunded','paid','refunded','refunded']
     for t in a['traces']:
         for s in t['steps']:assert sum(s['balances'].values())==3000
 @pytest.mark.parametrize('trap',['deadlock','double','unauthorized'])

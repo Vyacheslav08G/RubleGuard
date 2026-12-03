@@ -1,8 +1,9 @@
 """Bounded agent: plan, compose, inspect, repair, verify, simulate, report."""
 import json
 from ai_engine import ai
+from ai_engine.deal_risks import assess_risk, QUESTIONS
 from technical.engine import compose, verify
-from technical.audit import audit, repair
+from technical.audit import audit, repair, requires_clarification
 from technical.modelcheck import explore
 
 
@@ -10,6 +11,9 @@ def run(d):
     steps=[]
     def step(name,status,detail): steps.append(dict(name=name,status=status,detail=detail))
     source=d.get('source','manual'); intent=str(d.get('intent',''))[:4000]
+    risk = assess_risk(intent)
+    if risk:
+        return {'status':'needs_input','mode':'deterministic','questions':[QUESTIONS[risk]],'steps':steps}
     if source=='ai':
         if not ai.configured(): return {'status':'needs_input','mode':'offline','questions':['Подключите GigaChat или выберите ручные параметры.'],'steps':steps}
         proposal=ai.generate(intent)
@@ -23,6 +27,8 @@ def run(d):
     initial=c; before=verify(c); first=explore(c)
     step('Верификатор','ok' if before['ok'] else 'warning','Допущен' if before['ok'] else '; '.join(before['errors']))
     step('Критик','ok' if not first['counterexamples'] else 'warning',f"Состояний: {first['states']}; контрпримеров: {len(first['counterexamples'])}.")
+    if not before['ok'] and requires_clarification(c):
+        return {'status':'needs_input','questions':before['errors'],'steps':steps,'candidate':None}
     if not before['ok']:
         c=repair(c)['contract'];step('Исправление','ok','Восстановлены правила стандартного шаблона без изменения суммы, срока и типа.')
     after=verify(c); final=explore(c)

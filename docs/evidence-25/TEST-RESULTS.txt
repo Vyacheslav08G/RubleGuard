@@ -8,7 +8,7 @@ Actual SQLite process crash smoke (final lease changes): SIGKILL during tool, ch
 Parallel smoke: 3 OS workers, 24/24 tasks ready and 24/24 completed, 24 unique timeout notices, 75.78s (intermediate v25 build), temporary SQLite. Not industrial load test.
 Actual supervisor smoke: website and one worker killed, both restarted, second worker unchanged, queued task reached ready (SQLite wrappers).
 Chromium bridge smoke: registration, interview, queue, MCP, proactive monitoring and archive UI passed, 390px mobile no overflow, no page errors (before final recovery counter text addition).
-Python compile and JavaScript syntax checked. Live GigaChat, PostgreSQL, public deployment, microphone, official metrics, sustained 24/7 operation not verified.
+Python compile and JavaScript syntax checked. Live GigaChat, PostgreSQL, public deployment, official metrics, sustained 24/7 operation not verified.
 
 Cross-platform update (local Linux, Python 3.13.5):
 - test_launch.py + test_core.py + test_reliability25.py: 143 passed, 7 PostgreSQL variants skipped.
