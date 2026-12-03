@@ -227,7 +227,7 @@ def choose(initial, review, revision, *, intent="", imported=False):
 
 
 # Production-only: extract typed terms, compile rules deterministically.
-LIVE_PROTOCOL = "live-v1.2.2-numeric-evidence"
+LIVE_PROTOCOL = "live-v1.2.3-explicit-template"
 LIVE_GENERATOR = REVIEW.replace("Ты независимый аналитик исходного намерения.", "Ты интервьюер и первичный извлекатель параметров сделки.")
 LIVE_REVISION = "Сверь черновик с независимым разбором намерения. Исправь смысловые ошибки; проверь исходное намерение, не копируй черновик. " + REVIEW
 
@@ -312,6 +312,113 @@ def refute_numeric_clarification(values, evidence):
     return proposals[0]
 
 
+# Complete grammar, not keyword-based inference. Unmatched text is not
+# discarded; it remains on the existing model-consensus path.
+_TEMPLATE_AMOUNT = r"(?:[0-9]{1,3}(?: [0-9]{3})+|[0-9]{1,13})(?:[.,][0-9]{1,2})?\s*(?:рублей|рубля|рубль|руб\.?|₽)"
+_TEMPLATE_DAYS = r"[0-9]{1,3} (?:день|дня|дней|суток)"
+_TEMPLATE_HEAD = {
+    "delivery": r"поставка(?: товара| оборудования| продукции)?",
+    "service": r"(?:услуга|оказание услуги|ремонт)",
+    "milestone": r"этап работ",
+    "deposit": r"(?:оплата за возврат имущества|возврат имущества)",
+    "conditional": r"внешнее условие",
+}
+_TEMPLATE_EVENT = {
+    "delivery": r"подтверждения получения(?: товара| оборудования| продукции)? покупателем",
+    "service": r"подтверждения приемки услуги покупателем",
+    "milestone": r"подтверждения приемки этапа(?: работ)? покупателем",
+    "deposit": r"подтверждения возврата имущества покупателем",
+    "conditional": r"подтверждения(?: внешнего)? условия оракулом",
+}
+_TEMPLATE_TIMEOUT = {
+    "delivery": r"(?:товар не получен|оборудование не получено|продукция не получена|получение не подтверждено)",
+    "service": r"(?:услуга не принята|приемка услуги не подтверждена)",
+    "milestone": r"(?:этап не принят|приемка этапа не подтверждена)",
+    "deposit": r"(?:имущество не возвращено|возврат имущества не подтвержден)",
+    "conditional": r"(?:условие не подтверждено|внешнее условие не подтверждено)",
+}
+
+
+def explicit_template(intent, numbers):
+    """Recognize only a complete three-clause supported escrow description.
+
+    Every word must match the narrow grammar; extra clauses, unsupported
+    conditions, approximate prices and ambiguous timelines are excluded.
+    """
+    if not numbers:
+        return None
+    text = " ".join(intent.casefold().replace("ё", "е").split()).rstrip(".")
+    for kind in _TEMPLATE_HEAD:
+        pattern = (
+            _TEMPLATE_HEAD[kind] + r" (?:за|на) " + _TEMPLATE_AMOUNT
+            + r"\s*[.;]\s*оплата(?: продавцу)? (?:только )?после "
+            + _TEMPLATE_EVENT[kind] + r"\s*[.;]\s*если за "
+            + _TEMPLATE_DAYS + r" " + _TEMPLATE_TIMEOUT[kind]
+            + r",?\s+вернуть (?:деньги|средства)(?: покупателю)?"
+        )
+        if re.fullmatch(pattern, text):
+            terms = {"kind": kind, **numbers}
+            return terms if valid_terms(terms) else None
+    return None
+
+
+def generic_field_question(value):
+    """A missing-field question, not a substantive safety objection."""
+    if not clarification(value):
+        return False
+    reason = value["reason"]
+    for raw in value["questions"]:
+        q = raw.casefold().replace("ё", "е")
+        if re.search(r"документ|доказатель|спор|рис[к]|штраф|комисси|частич|аванс|полномоч|роль|кто|каким образом|при каких|почему|или\s+нет", q):
+            return False
+        if reason == "missing_kind":
+            if not re.search(r"событи|тип|вид|услуг|предмет|приемк", q) or re.search(r"сумм|копе|рубл|срок|дедлайн|получател|услови", q):
+                return False
+        elif reason == "missing_amount":
+            if not re.search(r"сумм|копе|рубл|стоим|цен", q) or re.search(r"срок|дедлайн|тип|событи|подтверж|получател|услови", q):
+                return False
+        elif reason == "missing_deadline":
+            if not re.search(r"срок|дедлайн|дн|дней|суток", q) or re.search(r"сумм|копе|рубл|стоим|цен|тип|событи|подтверж|получател|услови", q):
+                return False
+        else:
+            return False
+    return True
+
+
+def template_corroboration(values, template):
+    """Use a fully parsed template as independent deterministic evidence.
+
+    At least one valid model proposal must match. Any valid disagreement or
+    substantive clarification vetoes this fallback, even if two models agree.
+    """
+    if not template:
+        return False
+    count = 0
+    for raw in values:
+        value = normalized_decision(raw)
+        if review_terms(value):
+            if any(value[k] != template[k] for k in TERMS):
+                return False
+            count += 1
+        elif clarification(value):
+            if not generic_field_question(value):
+                return False
+        elif isinstance(raw, dict) and raw.get("action") == "clarify":
+            # Never erase a malformed or unknown explicit objection.
+            return False
+    return count >= 1
+
+
+def model_evidence_summary(value):
+    """Expose typed diagnostic evidence, not raw model responses or prompts."""
+    normalized = normalized_decision(value)
+    if review_terms(normalized):
+        return {"action": "propose", **{k: normalized[k] for k in TERMS}}
+    if clarification(normalized):
+        return {"action": "clarify", "reason": normalized["reason"]}
+    return {"action": "invalid"}
+
+
 def live_cycle(intent, *, initial=None, use_initial=False, guard_intent=None):
     """Bounded semantic review. Return proposals, never execute a payment."""
     from ai_engine import ai
@@ -328,9 +435,12 @@ def live_cycle(intent, *, initial=None, use_initial=False, guard_intent=None):
         raise ValueError("GigaChat не настроен")
     # For dialogue, a current fragment must not override earlier user conditions.
     evidence = numeric_evidence(checked) if guard_intent is None else None
+    template = explicit_template(checked, evidence)
     evidence_note = ("\nДетерминированно распознаны числовые данные из текста: "
                      + json.dumps(evidence, ensure_ascii=False)
                      + ". amount уже в копейках, deadline в днях. Проверь их смысл; не проси переводить рубли в копейки повторно. При реальном конфликте уточняй.") if evidence else ""
+    if template:
+        evidence_note += "\nПолный явный шаблон DSL распознан: " + json.dumps(template, ensure_ascii=False) + ". Проверь соответствие исходному тексту; при реальном риске верни clarify."
     calls = 0
 
     def ask(prompt, system):
@@ -363,6 +473,17 @@ def live_cycle(intent, *, initial=None, use_initial=False, guard_intent=None):
         if corroborated and (hint is None or corroborated["kind"] == hint):
             chosen = compose(**{k: corroborated[k] for k in TERMS})
             decision = "numeric_evidence_consensus"
+    # A complete local template can supply the missing second source. Unlike
+    # a keyword hint, it covers the event, payout and timeout-return clause.
+    # Do not let the normal majority rule hide a disagreement on this path.
+    if template:
+        if template_corroboration(values, template):
+            chosen = compose(**template)
+            decision = "explicit_template_corroborated"
+        elif safe(chosen):
+            # A normal fully supported choice is allowed only if no model
+            # disagrees with the complete template and no safety objection exists.
+            chosen, decision = None, "reject_template_disagreement"
     if evidence and safe(chosen) and any(chosen[k] != evidence[k] for k in evidence):
         chosen, decision = None, "reject_numeric_evidence_conflict"
     # Stronger production restriction: do not propose a single unsupported answer.
@@ -376,7 +497,14 @@ def live_cycle(intent, *, initial=None, use_initial=False, guard_intent=None):
             "production_single_source_blocked": True,
             "alias_evidence_count": int(initial_alias is not None) + int(revision_alias is not None),
             "compiled_deterministically": safe(chosen),
-            "numeric_evidence": evidence}
+            "numeric_evidence": evidence,
+            "explicit_template": template,
+            "model_evidence": {name: model_evidence_summary(value)
+                               for name, value in zip(("generator", "reviewer", "revision"), values)},
+            "template_model_agreements": sum(
+                review_terms(normalized_decision(v)) and
+                all(normalized_decision(v)[k] == template[k] for k in TERMS)
+                for v in values) if template else None}
     if clarification(chosen):
         meta["reason"] = chosen["reason"]
         return {"questions": chosen["questions"], "consensus": meta}

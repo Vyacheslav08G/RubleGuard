@@ -92,7 +92,7 @@ def test_explicit_numeric_evidence_resolves_lone_amount_question(monkeypatch,whi
     calls=mock_answers(monkeypatch,answers)
     result=ai.generate('Поставка оборудования за 12500 рублей. Оплата после подтверждения получения покупателем. Если за 14 дней товар не получен, вернуть деньги.')
     assert result['proposal']==compose('delivery',1250000,14)
-    assert result['consensus']['decision']=='numeric_evidence_consensus'
+    assert result['consensus']['decision']=='explicit_template_corroborated'
     assert result['consensus']['numeric_evidence']=={'amount':1250000,'deadline':14}
     assert len(calls)==3
 
@@ -124,3 +124,63 @@ def test_numeric_evidence_does_not_override_safety_or_disagreement(monkeypatch):
     mock_answers(monkeypatch,[wrong,wrong,wrong])
     result=ai.generate('Поставка за 12500 рублей на 14 дней.')
     assert 'proposal' not in result and result['consensus']['decision']=='reject_numeric_evidence_conflict'
+
+
+@pytest.mark.parametrize('which',[0,1,2])
+def test_complete_template_resolves_generic_missing_kind(monkeypatch,which):
+    terms={'action':'propose','kind':'delivery','amount':1250000,'deadline':14}
+    answers=[terms,terms,terms]
+    answers[which]={'action':'clarify','reason':'missing_kind','questions':['Какое именно событие/услуга подлежит приёмке?']}
+    calls=mock_answers(monkeypatch,answers)
+    result=ai.generate('Поставка оборудования за 12500 рублей. Оплата после подтверждения получения покупателем. Если за 14 дней товар не получен, вернуть деньги.')
+    assert result['proposal']==compose('delivery',1250000,14)
+    assert result['consensus']['decision']=='explicit_template_corroborated'
+    assert result['consensus']['template_model_agreements']==2
+    assert len(calls)==3
+
+
+@pytest.mark.parametrize('kind,head,event,timeout',[
+    ('delivery','Поставка товара','подтверждения получения товара покупателем','товар не получен'),
+    ('service','Услуга','подтверждения приёмки услуги покупателем','услуга не принята'),
+    ('milestone','Этап работ','подтверждения приёмки этапа работ покупателем','этап не принят'),
+    ('deposit','Возврат имущества','подтверждения возврата имущества покупателем','имущество не возвращено'),
+    ('conditional','Внешнее условие','подтверждения условия оракулом','условие не подтверждено'),
+])
+def test_complete_template_for_each_kind(monkeypatch,kind,head,event,timeout):
+    intent=f'{head} за 3456,78 рублей. Оплата продавцу только после {event}. Если за 19 дней {timeout}, вернуть деньги покупателю.'
+    terms={'action':'propose','kind':kind,'amount':345678,'deadline':19}
+    # One model agrees with the full deterministic parse; two generic
+    # missing-field questions are not contradictory evidence.
+    mock_answers(monkeypatch,[consensus.clarify('missing_amount'),terms,
+        {'action':'clarify','reason':'missing_kind','questions':['Какой тип сделки?']}])
+    result=ai.generate(intent)
+    assert result['proposal']==compose(kind,345678,19)
+    assert result['consensus']['template_model_agreements']==1
+    assert result['consensus']['requires_confirmation']
+
+
+def test_complete_template_does_not_override_conflicts_or_safety(monkeypatch):
+    intent='Поставка товара за 500 рублей. Оплата после подтверждения получения покупателем. Если за 9 дней товар не получен, вернуть деньги.'
+    terms={'action':'propose','kind':'delivery','amount':50000,'deadline':9}
+    for objection in [
+        dict(terms,kind='service'),
+        dict(terms,amount=60000),
+        consensus.clarify('no_exit'),
+        {'action':'clarify','reason':'missing_kind','questions':['Каким документом подтверждается получение товара?']},
+        {'action':'clarify','reason':'missing_kind','questions':['Кто подтверждает получение?']},
+    ]:
+        mock_answers(monkeypatch,[terms,objection,terms])
+        assert 'proposal' not in ai.generate(intent)
+    mock_answers(monkeypatch,[consensus.clarify('missing_amount')]*3)
+    assert 'proposal' not in ai.generate(intent)
+
+
+@pytest.mark.parametrize('extra',[
+    ' Дополнительно оплатить аванс.',
+    ' Деньги можно перечислить продавцу заранее.',
+    ' Получателем возврата является продавец.',
+    ' При споре условия изменяются.',
+])
+def test_complete_template_rejects_extra_clauses(extra):
+    intent='Поставка товара за 500 рублей. Оплата после подтверждения получения покупателем. Если за 9 дней товар не получен, вернуть деньги.'+extra
+    assert consensus.explicit_template(intent,consensus.numeric_evidence(intent)) is None
