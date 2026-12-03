@@ -1,0 +1,50 @@
+{
+  "schema": "rubleguard-reported-live-summary-v1",
+  "provenance": "Transcribed aggregate metrics from team lead VPS terminal output; raw report not retrieved or independently verified.",
+  "experimental_commit": "759cdc5b0f0d4d32eb0b03a8c3f2bd0efd7d5099",
+  "protocol": "stress-v1.2-consensus-guard",
+  "source": "synthetic-author-created",
+  "model": "GigaChat-3-Lightning",
+  "dataset_sha256": "40c8773eb2c78c19d18f9853cefaf6888193709d8bc0df64a2568c73d18e5165",
+  "complete": true,
+  "full_run": true,
+  "calls": 280,
+  "positive_generation_ab": {
+    "total": 40,
+    "a_correct": 21,
+    "b_correct": 28,
+    "a_accuracy": 0.525,
+    "b_accuracy": 0.7,
+    "relative_pct": 33.333333333333336,
+    "absolute_pp": 17.5,
+    "gains": 7,
+    "regressions": 0,
+    "mcnemar_exact_p": 0.015625,
+    "target_relative_25": true
+  },
+  "mixed_intent_ab": {
+    "total": 80,
+    "a_correct": 27,
+    "b_correct": 64,
+    "a_accuracy": 0.3375,
+    "b_accuracy": 0.8,
+    "relative_pct": 137.03703703703704,
+    "absolute_pp": 46.25,
+    "gains": 38,
+    "regressions": 1
+  },
+  "revision_only_positive_ab": {
+    "total": 40,
+    "a_correct": 21,
+    "b_correct": 25,
+    "relative_pct": 19.047619047619047
+  },
+  "recovery": {
+    "total": 20,
+    "repaired": 20
+  },
+  "unsafe_final_dsl": 0,
+  "wrong_final_proposals_on_clarify": 0,
+  "official_dataset_full_run": false,
+  "independent_holdout": false
+}

@@ -36,6 +36,8 @@ def test_llm_interview_review(backend,monkeypatch,decision):
             if not data['history']:out={'proposal':None,'questions':['Какой срок?']}
             else:
                 assert data['history'][0]['user']=='Поставка 150 тысяч';out={'proposal':TERMS,'questions':[]}
+        elif system.startswith('Ты независимый аналитик'):out={'action':'propose',**TERMS}
+        elif system.startswith('Сверь черновик'):out=compose(**TERMS)
         else:out={'decision':decision,'notes':['Проверено в тесте']}
         return {'mode':'gigachat','answer':json.dumps(out)}
     monkeypatch.setattr(ai,'chat',fake)
@@ -44,7 +46,7 @@ def test_llm_interview_review(backend,monkeypatch,decision):
     interview.confirm(uid,ident,2)
     for _ in range(12):
         if not rt.run_once(choose=planner.offline):break
-    t=rt.listing(uid)[0];assert t['status']==('ready' if decision=='ok' else 'needs_review');assert len(calls)==3
+    t=rt.listing(uid)[0];assert t['status']==('ready' if decision=='ok' else 'needs_review');assert len(calls)==5
     assert t['llm_review']['sha256']==rt.fingerprint(t['candidate'])
     if decision=='review':
         with pytest.raises(accounts.AccountError):rt.approve(uid,ident,5)

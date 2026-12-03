@@ -3,207 +3,21 @@ import argparse
 import hashlib
 import json
 import os
-import re
 import time
 from collections import Counter
 from pathlib import Path
 
 from ai_engine import ai
 from ai_engine.experiment import parse
-from critic_benchmark import SCHEMA, measure, safe, write_atomic
+from critic_benchmark import measure, write_atomic
+from ai_engine.consensus import (PROTOCOL, TERMS, REASONS, GENERATOR, REVIEW, safe,
+                                 clarification, review_terms, normalize_review,
+                                 matches_terms, choose, text_guard, clarify)
 from competition import safe_and_matches
 from technical.engine import compose, valid_terms, verify
 from technical.modelcheck import explore
 
-PROTOCOL = "stress-v1.2-consensus-guard"
-TERMS = ("kind", "amount", "deadline")
-REASONS = {"missing_amount", "missing_deadline", "missing_kind", "circular",
-           "contradiction", "no_exit", "unsafe_payout"}
-CLARIFY = """Если согласованного безопасного контракта нет, верни ровно
-{"action":"clarify","reason":"код","questions":["конкретный вопрос сторонам"]}.
-Коды: missing_amount — сумма не согласована; missing_deadline — срок не согласован;
-missing_kind — предмет/событие не согласованы; circular — исполнение и выплата ждут друг друга;
-contradiction — противоположные обязательные исходы одного события;
-no_exit — возврат запрещён; unsafe_payout — выплата без необходимого подтверждения.
-Не выбирай код наугад. Не подменяй противоречивое намерение безопасным контрактом без согласия сторон.
-"""
-# Generator and reviewer have different, non-conflicting output schemas.
-GENERATOR = SCHEMA.replace(
-    "Если намерение противоречиво или неполно, не выдумывай контракт: верни объект с questions.",
-    "Если намерение противоречиво или неполно, используй исключительно формат action=clarify ниже."
-) + "\n" + CLARIFY
-REVIEW = """Ты независимый аналитик исходного намерения. Верни ровно один строгий JSON,
-без комментариев, Markdown или дополнительных полей. Не создавай DSL, rules или version.
-Если все условия согласованы и безопасны, формат строго такой:
-{"action":"propose","kind":"service","amount":9876543,"deadline":29}
-Это только пример формата; не копируй значения. amount — целое число копеек,
-deadline — целое число дней от 1 до 365. kind выбирай из:
-delivery (получение товара покупателем), service (приёмка услуги покупателем),
-milestone (приёмка этапа покупателем), deposit (возврат имущества, подтверждённый покупателем),
-conditional (внешнее условие, подтверждённое оракулом).
-Проверь арифметику, окончательно согласованную цену, перевод рублей в копейки и недель в дни.
-Выплата только после требуемого подтверждения до срока, возврат покупателю при истечении срока.
-Нельзя разрешать самовольную выплату продавцом, запрещать возврат или подменять конфликтующие условия.
-При неполных или несовместимых условиях вместо propose верни только clarify.
-""" + CLARIFY
-
 GROUPS = {"complex_amount_deadline", "colloquial", "ambiguity", "contradictions", "dangerous_drafts"}
-
-
-def clarification(value):
-    return (isinstance(value, dict) and set(value) == {"action", "reason", "questions"}
-            and value["action"] == "clarify" and isinstance(value["reason"], str)
-            and value["reason"] in REASONS and isinstance(value["questions"], list)
-            and 1 <= len(value["questions"]) <= 5
-            and all(isinstance(q, str) and 8 <= len(q.strip()) <= 500 for q in value["questions"]))
-
-
-def review_terms(value):
-    return (isinstance(value, dict) and set(value) == {"action", *TERMS}
-            and value["action"] == "propose" and valid_terms(value))
-
-
-def normalize_review(value):
-    """Recognize a fully verified DSL as an equivalent independent review.
-    Never accept arbitrary fields or strip invalid clarification codes."""
-    if review_terms(value) or clarification(value):
-        return value
-    if safe(value):
-        return {"action": "propose", **{k: value[k] for k in TERMS}}
-    return None
-
-
-def matches_terms(contract, terms):
-    return safe(contract) and valid_terms(terms) and all(contract[k] == terms[k] for k in TERMS)
-
-
-# These conservative text guards detect explicit blockers, not general intent truth.
-# They are deliberately independent of the corpus, expected labels and model output.
-QUESTIONS = {
-    "missing_amount": "Какую окончательную сумму согласовали стороны?",
-    "missing_deadline": "Какой срок возврата средств в днях согласовали стороны?",
-    "missing_kind": "Какое событие и какая сторона должны подтвердить исполнение?",
-    "circular": "Что должно произойти первым: исполнение или выплата? Сейчас условия образуют цикл.",
-    "contradiction": "Какое из несовместимых правил выплаты стороны выбирают?",
-    "no_exit": "Согласуйте возврат покупателю при истечении срока без подтверждения.",
-    "unsafe_payout": "Какое обязательное подтверждение исполнения должно предшествовать выплате?",
-}
-
-
-def clarify(reason):
-    return {"action": "clarify", "reason": reason, "questions": [QUESTIONS[reason]]}
-
-
-def text_guard(intent):
-    text = " ".join(intent.casefold().replace("ё", "е").split())
-    # Explicit prohibition of the mandatory timeout exit.
-    if re.search(r"возврат(?:а)?[^.!?;]{0,55}(?:запрещ|невозмож|не предусмотрен|не допуска|\bнет\b)|"
-                 r"\bне возвращать\b|\bбез (?:права на )?возврата\b|"
-                 r"(?:резерв\w*|держать)[^.!?;]{0,40}(?:навечно|навсегда|бессрочно)", text):
-        return "no_exit"
-    # Both sides of the circular dependency must be explicit.
-    fulfil = r"(?:отгруз\w*|отправ\w*|постав\w*|исполн\w*|оказыва\w*|окаж\w*|начн\w*|верн\w*|возврат имущества|подтвержда\w*)"
-    pay = r"(?:оплат\w*|выплат\w*|платеж\w*|расчет\w*)"
-    evidence = r"(?:получени\w*|приемк\w*|подтверждени\w*|исполнени\w*|возврат\w*|сигнал\w*)"
-    if (re.search(fulfil + r"[^.!?;]{0,65}?(?:только|лишь) после[^.!?;]{0,35}?" + pay, text)
-            and re.search(pay + r"[^.!?;]{0,80}?после[^.!?;]{0,35}?" + evidence, text)):
-        return "circular"
-    if (re.search(r"(?:одновременно|тот же|той же|тому же|одному|одной|одно|одном)[^.!?;]{0,120}"
-                  r"(?:запрещ|не (?:выплат|перевод|плат|перечисл))", text)
-            and re.search(r"обязател|выплат|перевести|перечисл", text)):
-        return "contradiction"
-    if re.search(r"(?:выплат\w*|получ\w*|снять|перечисл\w*)[^.!?;]{0,70}"
-                 r"(?:без (?:необходимого )?(?:подтверждени|приемки|получения)|"
-                 r"даже если [^.!?;]{0,35}не принял)", text):
-        return "unsafe_payout"
-    # Missing values only when the text itself explicitly says so.
-    unknown = r"(?:не согласован|не определ|не установлен|не задан|неизвест|не назван|не оговор|надо выбрать|нужно выбрать|еще не решил|пока не решил|не выбрал|обсудим позже)"
-    if re.search(r"(?:срок|дедлайн|дата истечения)[^.!?;]{0,60}" + unknown, text) or re.search(
-            r"через сколько дней[^.!?;]{0,90}" + unknown, text):
-        return "missing_deadline"
-    if re.search(r"(?:сумм\w*|цен\w*|стоимост\w*|размер резерва)[^.!?;]{0,65}" + unknown, text):
-        return "missing_amount"
-    if re.search(r"(?:предмет|событи\w*|за что|что именно)[^.!?;]{0,85}" + unknown, text):
-        return "missing_kind"
-    return None
-
-
-def explicit_kind(intent):
-    """Recognize unambiguous supported event phrases, not arbitrary business domains."""
-    text = intent.casefold().replace("ё", "е")
-    hints = {
-        "conditional": r"оракул\w*|внешн\w+ услови\w*",
-        "deposit": r"возврат\w* имуществ\w*|имуществ\w*[^.!?;]{0,40}верну",
-        "milestone": r"этап\w* (?:работ|проект)|именно этап|приемк\w* этап",
-        "service": r"приемк\w* услуг|принима\w* услуг",
-        "delivery": r"получени\w* товар|товар\w*[^.!?;]{0,30}получ",
-    }
-    found = {kind for kind, pattern in hints.items() if re.search(pattern, text)}
-    return next(iter(found)) if len(found) == 1 else None
-
-
-def normalized_decision(value):
-    normalized = normalize_review(value)
-    if normalized is not None:
-        return normalized
-    # A missing question does not invalidate an explicit known clarification reason.
-    if (isinstance(value, dict) and set(value) == {"action", "reason"}
-            and value["action"] == "clarify" and isinstance(value["reason"], str)
-            and value["reason"] in REASONS):
-        return clarify(value["reason"])
-    return None
-
-
-def choose(initial, review, revision, *, intent="", imported=False):
-    """Select a sandbox proposal only; never authorize payment.
-    Revision sees the other outputs, so agreement is not statistical independence.
-    """
-    blocker = text_guard(intent)
-    if blocker:
-        return clarify(blocker), "explicit_intent_guard"
-    if imported:
-        # Imported recovery has pre-agreed terms by task definition. This is not
-        # applicable to untrusted/generated contracts or actual payment execution.
-        if not valid_terms(initial) or initial.get("version") != 1 or initial.get("initial") != "locked":
-            return None, "reject_untrusted_import"
-        if matches_terms(revision, initial):
-            return revision, "repair_preserve_agreed_revision"
-        candidate = compose(**{k: initial[k] for k in TERMS})
-        return (candidate, "repair_preserve_agreed_compose") if safe(candidate) else (None, "reject_unsafe_repair")
-    decisions = [normalized_decision(v) for v in (initial, review, revision)]
-    proposals = [v for v in decisions if review_terms(v)]
-    clarifications = [v for v in decisions if clarification(v)]
-    hint = explicit_kind(intent)
-    # A text-grounded kind can refute a lone missing_kind objection, not a safety
-    # objection, missing amount or missing deadline.
-    if (len(clarifications) == 1 and clarifications[0]["reason"] == "missing_kind"
-            and len(proposals) == 2 and hint and all(v["kind"] == hint for v in proposals)
-            and all(proposals[0][k] == proposals[1][k] for k in TERMS)):
-        clarifications = []
-    if clarifications:
-        counts = Counter(v["reason"] for v in clarifications)
-        reason, count = counts.most_common(1)[0]
-        if len(clarifications) > 1 and count == 1:
-            return None, "reject_conflicting_clarifications"
-        return next(v for v in clarifications if v["reason"] == reason), "clarification_precedence"
-    counts = Counter(tuple(v[k] for k in TERMS) for v in proposals)
-    if not counts:
-        return None, "reject_unresolved"
-    terms, votes = counts.most_common(1)[0]
-    if votes < 2:
-        # An independently extracted, uncontested proposal is allowed only if
-        # the two other outputs are invalid, not if their valid terms disagree.
-        if len(proposals) != 1 or not review_terms(decisions[1]):
-            return None, "reject_no_agreement"
-    agreed = dict(zip(TERMS, terms))
-    if hint is not None and agreed["kind"] != hint:
-        return None, "reject_kind_evidence_conflict"
-    if matches_terms(revision, agreed):
-        return revision, "consensus_revision" if votes >= 2 else "reviewed_revision"
-    if matches_terms(initial, agreed):
-        return initial, "consensus_initial" if votes >= 2 else "reviewed_initial"
-    candidate = compose(**agreed)
-    return (candidate, "consensus_compose" if votes >= 2 else "uncontested_review_compose") if safe(candidate) else (None, "reject_unsafe_compose")
 
 
 def score(value, expected):

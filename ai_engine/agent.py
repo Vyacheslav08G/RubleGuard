@@ -19,6 +19,7 @@ def run(d):
         proposal=ai.generate(intent)
         if 'questions' in proposal: return {'status':'needs_input','mode':'gigachat','questions':proposal['questions'],'steps':steps}
         c=proposal['proposal'];step('Интервьюер','ok','Параметры предложены GigaChat; требуется сверка человеком.')
+        if proposal.get('consensus'):step('Независимая смысловая проверка','ok','Согласование параметров и проверка DSL; подтверждение пользователя обязательно.')
     elif source=='manual':
         c=compose(d['kind'],d['amount'],d['deadline'],d.get('trap'));step('Интервьюер','ok','Явные параметры пользователя.')
     else: raise ValueError('Unknown source')
@@ -38,6 +39,7 @@ def run(d):
     report=audit(c) if ok else None
     if ok: step('Симулятор','ok',f"Проверено {len(report['traces'])} сценариев, включая просрочку и подмену роли.")
     result={'status':'ready' if ok else 'blocked','mode':'gigachat' if source=='ai' else 'deterministic','steps':steps,'initial':initial,'candidate':c if ok else None,'before':before,'after':after,'initial_graph':first,'final_graph':final,'audit':report,'requires_review':True}
+    if source=='ai' and proposal.get('consensus'):result['consensus']=proposal['consensus']
     if d.get('recommend') is True:
         if ai.configured():
             try:

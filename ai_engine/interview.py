@@ -1,11 +1,14 @@
 """Durable interview, with explicit confirmation and optimistic concurrency control."""
 import json,secrets
 from technical import accounts; from ai_engine import agent_runtime as rt; from ai_engine import ai
-from technical.engine import valid_terms,CLASSES,TRAPS
+from technical.engine import valid_terms,CLASSES,TRAPS,compose
+from ai_engine.consensus import live_cycle, text_guard, QUESTIONS as CONSENSUS_QUESTIONS
 from ai_engine.experiment import parse
 from ai_engine.deal_risks import assess_risk, QUESTIONS
 from ai_engine.local_interview import interpret
 
+QUESTIONS = {**CONSENSUS_QUESTIONS, **QUESTIONS}
+UNSAFE = {'circular','contradiction','no_exit','unsafe_payout'}
 MAX_TURNS=12
 FIELDS=('kind','amount','deadline')
 DESCRIPTIONS={'delivery':'Оплата продавцу после получения товара (buyer)','service':'Оплата продавцу после приёмки услуги (buyer)','milestone':'Оплата продавцу после приёмки этапа (buyer)','deposit':'Оплата продавцу после возврата имущества (buyer); не классический возврат залога','conditional':'Оплата продавцу после события доверенного источника (oracle)'}
@@ -30,6 +33,7 @@ def read(uid,ident):
 
 def update(uid,ident,revision, message=None, terms=None, replace_conditions=False):
     s=read(uid,ident)
+    s.pop('consensus', None)
     if type(revision) is not int or revision!=s['revision']:raise accounts.AccountError('Диалог изменился. Обновите страницу',409)
     if revision > MAX_TURNS or (revision == MAX_TURNS and terms is None):
         raise accounts.AccountError('Лимит сообщений. Завершите интервью через ручной ввод параметров.',409)
@@ -43,7 +47,9 @@ def update(uid,ident,revision, message=None, terms=None, replace_conditions=Fals
     else:
         if not isinstance(message,str) or not 1<=len(message.strip())<=2000:raise accounts.AccountError('Введите сообщение до 2000 символов')
         msg=message.strip()
-        risk = assess_risk(msg)
+        risk = assess_risk(msg) or text_guard(msg)
+        if risk not in UNSAFE:
+            risk = None
         if risk:
             s['risk'] = risk
             s.pop('local_fields', None)
@@ -66,6 +72,19 @@ def update(uid,ident,revision, message=None, terms=None, replace_conditions=Fals
             if not isinstance(questions,list) or len(questions)>5 or any(not isinstance(q,str) or not 1<=len(q.strip())<=500 for q in questions):raise ValueError('Invalid questions')
             if proposal is not None and (not valid_terms(proposal) or set(proposal)!=set(FIELDS) or questions):raise ValueError('Invalid proposal')
             if proposal is None and not questions:raise ValueError('Missing clarification')
+            if proposal is not None:
+                # The independent reviewer sees user messages, not earlier model proposals.
+                history = [item['user'] for item in s['messages']] + [msg]
+                result = live_cycle(json.dumps({'user_messages':history},ensure_ascii=False),
+                                    initial=compose(**proposal),use_initial=True,guard_intent=msg)
+                s['consensus'] = result['consensus']
+                if 'proposal' in result:
+                    proposal = {key:result['proposal'][key] for key in FIELDS}
+                    questions = []
+                else:
+                    proposal,questions = None,result['questions']
+                    if result['consensus'].get('reason') in UNSAFE:
+                        s['risk'] = result['consensus']['reason']
     s['messages'].append({'user':msg,'questions':questions,'proposal':proposal});s.update(proposal=proposal,questions=questions,revision=revision+1)
     with accounts.connection() as db:
         accounts.lock(db,'agent_tasks')

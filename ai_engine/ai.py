@@ -51,16 +51,6 @@ def chat(prompt,context=None,system=None,history=None):
     return {'mode':'gigachat','answer':answer,'model':model}
 
 def generate(intent):
-    from ai_engine.deal_risks import assess_risk, QUESTIONS
-    risk = assess_risk(intent)
-    if risk:
-        return {'questions':[QUESTIONS[risk]]}
-    if not configured(): raise ValueError('Для AI-генерации подключите GigaChat; ручной конструктор доступен без ключа')
-    r=chat(intent,system='Извлеки параметры сделки. Верни только JSON с ключами kind (delivery, service, milestone, deposit, conditional), amount (целое число копеек), deadline (целое число дней), questions (массив строк). Если параметр неясен, запиши null и вопрос. Не придумывай условия.')
-    from ai_engine.experiment import parse
-    d=parse(r['answer'])
-    if not isinstance(d,dict): raise ValueError('Модель вернула неверный формат')
-    questions=d.get('questions',[])
-    if not isinstance(questions,list) or len(questions)>8 or any(not isinstance(q,str) or not q.strip() or len(q)>500 for q in questions): raise ValueError('Некорректные уточнения модели')
-    if questions or any(d.get(k) is None for k in ('kind','amount','deadline')): return {'questions':questions or ['Уточните сумму, тип и срок сделки.']}
-    return {'proposal':compose(d['kind'],d['amount'],d['deadline'])}
+    """Production consensus generation; all results need explicit user review."""
+    from ai_engine.consensus import live_cycle
+    return live_cycle(intent)
