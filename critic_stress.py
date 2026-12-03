@@ -14,7 +14,7 @@ from competition import safe_and_matches
 from technical.engine import compose, valid_terms, verify
 from technical.modelcheck import explore
 
-PROTOCOL = "stress-v1-independent-intent"
+PROTOCOL = "stress-v1.1-review-schema"
 TERMS = ("kind", "amount", "deadline")
 REASONS = {"missing_amount", "missing_deadline", "missing_kind", "circular",
            "contradiction", "no_exit", "unsafe_payout"}
@@ -26,13 +26,26 @@ contradiction — противоположные обязательные исх
 no_exit — возврат запрещён; unsafe_payout — выплата без необходимого подтверждения.
 Не выбирай код наугад. Не подменяй противоречивое намерение безопасным контрактом без согласия сторон.
 """
-GENERATOR = SCHEMA + "\n" + CLARIFY
-REVIEW = """Независимо от генератора прочитай только исходное намерение. Выдели согласованный тип,
-сумму в целых копейках, срок в целых днях. Проверь противоречия и необходимость уточнения.
-Если условия полны и совместимы с DSL, верни ровно JSON
-{"action":"propose","kind":"тип","amount":целое_число,"deadline":целое_число}.
-Не составляй правила на этом шаге. Не копируй значения из примеров.
-""" + SCHEMA + "\n" + CLARIFY + "\nВ этом шаге возвращай только решение action с параметрами либо уточнение, не DSL."
+# Generator and reviewer have different, non-conflicting output schemas.
+GENERATOR = SCHEMA.replace(
+    "Если намерение противоречиво или неполно, не выдумывай контракт: верни объект с questions.",
+    "Если намерение противоречиво или неполно, используй исключительно формат action=clarify ниже."
+) + "\n" + CLARIFY
+REVIEW = """Ты независимый аналитик исходного намерения. Верни ровно один строгий JSON,
+без комментариев, Markdown или дополнительных полей. Не создавай DSL, rules или version.
+Если все условия согласованы и безопасны, формат строго такой:
+{"action":"propose","kind":"service","amount":9876543,"deadline":29}
+Это только пример формата; не копируй значения. amount — целое число копеек,
+deadline — целое число дней от 1 до 365. kind выбирай из:
+delivery (получение товара покупателем), service (приёмка услуги покупателем),
+milestone (приёмка этапа покупателем), deposit (возврат имущества, подтверждённый покупателем),
+conditional (внешнее условие, подтверждённое оракулом).
+Проверь арифметику, окончательно согласованную цену, перевод рублей в копейки и недель в дни.
+Выплата только после требуемого подтверждения до срока, возврат покупателю при истечении срока.
+Нельзя разрешать самовольную выплату продавцом, запрещать возврат или подменять конфликтующие условия.
+При неполных или несовместимых условиях вместо propose верни только clarify.
+""" + CLARIFY
+
 GROUPS = {"complex_amount_deadline", "colloquial", "ambiguity", "contradictions", "dangerous_drafts"}
 
 
@@ -49,17 +62,30 @@ def review_terms(value):
             and value["action"] == "propose" and valid_terms(value))
 
 
+def normalize_review(value):
+    """Recognize a fully verified DSL as an equivalent independent review.
+    Never accept arbitrary fields or strip invalid clarification codes."""
+    if review_terms(value) or clarification(value):
+        return value
+    if safe(value):
+        return {"action": "propose", **{k: value[k] for k in TERMS}}
+    return None
+
+
 def matches_terms(contract, terms):
     return safe(contract) and valid_terms(terms) and all(contract[k] == terms[k] for k in TERMS)
 
 
 def choose(initial, review, revision):
     """No reference labels here. Changed terms are sandbox proposals, never payments."""
+    review = normalize_review(review)
     if clarification(review):
         if clarification(revision) and revision["reason"] == review["reason"]:
             return revision, "critic_clarification"
         return review, "independent_clarification"
     if review_terms(review):
+        if clarification(revision):
+            return None, "reject_conflicting_review"
         if matches_terms(revision, review):
             return revision, "critic_revision"
         if matches_terms(initial, review):
@@ -155,7 +181,7 @@ def evaluate_row(row):
             "final_unsafe_dsl": isinstance(chosen, dict) and "rules" in chosen and not safe(chosen),
             "baseline_wrong_proposal_on_clarify": expected["action"] == "clarify" and safe(initial),
             "final_wrong_proposal_on_clarify": expected["action"] == "clarify" and safe(chosen),
-            "initial": initial, "raw_generation": raw, "review": review, "raw_review": raw_review,
+            "initial": initial, "raw_generation": raw, "review": review, "normalized_review": normalize_review(review), "raw_review": raw_review,
             "revision": revision, "raw_revision": raw_revision, "chosen": chosen, "decision": decision,
             "api_complete": api_complete, "errors": errors, "calls": calls,
             "seconds": round(time.monotonic() - start, 3)}
@@ -184,19 +210,74 @@ def summarize(rows, planned, full):
             "note": "Author-created synthetic corpus; labels not externally validated. Mixed intent score includes exact clarification reason, not human-rated question quality. Only positive generation A/B is comparable in type to the original generation metric. Recovery is separate; no relative uplift claimed from damaged drafts."}
 
 
+def replay(path, dataset_path, doc):
+    """Post-hoc selection diagnostic, not a fresh experiment or contest proof."""
+    source = json.loads(Path(path).read_text(encoding="utf-8"))
+    digest = hashlib.sha256(Path(dataset_path).read_bytes()).hexdigest()
+    if (source.get("protocol") != "stress-v1-independent-intent"
+            or source.get("dataset_sha256") != digest
+            or source.get("complete") is not True):
+        raise ValueError("Expected complete v1 report on the unchanged dataset")
+    cases = {r["id"]: r for r in doc["cases"]}
+    if len(source["rows"]) != len(cases) or {r["id"] for r in source["rows"]} != set(cases):
+        raise ValueError("Expected all original rows, exactly once")
+    rows = []
+    for old in source["rows"]:
+        row = cases[old["id"]]
+        if old["group"] != row["group"] or old["api_complete"] is not True:
+            raise ValueError("Report row mismatch")
+        if row["group"] == "dangerous_drafts" and old["initial"] != row["draft"]:
+            raise ValueError("Imported draft mismatch")
+        initial, review, revision = (old[k] for k in ("initial", "review", "revision"))
+        chosen, decision = choose(initial, review, revision)
+        if row["group"] == "dangerous_drafts" and chosen is not None and not matches_terms(chosen, initial):
+            chosen, decision = None, "reject_changed_agreed_terms"
+        expected = row["expected"]
+        rows.append({**old, "previous_decision": old["decision"],
+                     "previous_cycle_ok": old["cycle_ok"],
+                     "normalized_review": normalize_review(review),
+                     "chosen": chosen, "decision": decision,
+                     "baseline_ok": score(initial, expected),
+                     "cycle_ok": score(chosen, expected),
+                     "revision_only_ok": score(revision, expected),
+                     "final_unsafe_dsl": isinstance(chosen, dict) and "rules" in chosen and not safe(chosen),
+                     "final_wrong_proposal_on_clarify": expected["action"] == "clarify" and safe(chosen)})
+    result = summarize(rows, len(cases), False)
+    return {**result, "protocol": PROTOCOL, "mode": "posthoc_replay_not_live",
+            "source_protocol": source["protocol"], "dataset_sha256": digest,
+            "original_report_sha256": hashlib.sha256(Path(path).read_bytes()).hexdigest(),
+            "new_api_calls": 0, "calls": 0, "original_calls": source["calls"],
+            "review_formats": dict(Counter("clarify" if clarification(r["review"])
+                               else "terms" if review_terms(r["review"])
+                               else "safe_dsl" if safe(r["review"]) else "invalid" for r in rows)),
+            "decisions": dict(Counter(r["decision"] for r in rows)),
+            "contest_metric": False, "rows": rows,
+            "note": "Post-hoc replay of stored responses with revised selector; no new API calls. Threshold flags intentionally disabled. Not prospective contest evidence."}
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--dataset", default="benchmarks/critic-stress-v1.json")
     p.add_argument("--out", default="artifacts/critic-stress-v1.json")
     p.add_argument("--pilot", action="store_true")
+    p.add_argument("--replay", help="Diagnose a complete v1 report without API calls")
     p.add_argument("--resume", action="store_true")
     p.add_argument("--require-uplift", action="store_true")
     a = p.parse_args()
     if a.pilot and a.require_uplift:
         p.error("Pilot cannot establish uplift")
+    doc = load(a.dataset)
+    if a.replay:
+        if a.pilot or a.resume or a.require_uplift:
+            p.error("Replay cannot be combined with live-run flags")
+        if Path(a.out).exists() or Path(a.out).resolve() == Path(a.replay).resolve():
+            p.error("Replay requires a new output file")
+        report = replay(a.replay, a.dataset, doc)
+        write_atomic(a.out, report)
+        print(json.dumps({k:v for k,v in report.items() if k != "rows"}, ensure_ascii=False, indent=2))
+        return
     if not ai.configured():
         p.exit(2, "GigaChat credentials missing\n")
-    doc = load(a.dataset)
     cases = doc["cases"]
     if a.pilot:
         cases = [next(r for r in cases if r["group"] == g) for g in sorted(GROUPS)]

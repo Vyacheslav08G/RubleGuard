@@ -49,3 +49,37 @@ def test_recovery_never_counts_towards_generation_uplift():
     assert r["recovery"]["repair_rate"] == 1
     assert not r["recovery"]["relative_uplift_applicable"]
     assert not cs.summarize(rows,2,False)["positive_generation_ab"]["target_relative_25"]
+
+
+def test_verified_dsl_review_is_supported_without_weakening_verifier():
+    correct = compose("delivery", 500, 7)
+    assert cs.normalize_review(correct) == {"action":"propose","kind":"delivery","amount":500,"deadline":7}
+    assert cs.choose(correct, correct, correct) == (correct, "critic_revision")
+    assert cs.normalize_review(compose("delivery", 500, 7, "deadlock")) is None
+    assert cs.normalize_review(dict(correct, confirmations={})) is None
+    assert cs.choose(correct, correct, {"action":"clarify","reason":"missing_amount","questions":["Какова согласованная сумма?"]})[0] is None
+
+
+def test_reviewer_does_not_inherit_generator_dsl_output_schema():
+    assert 'Ровно шесть ключей верхнего уровня' not in cs.REVIEW
+    assert 'Не создавай DSL' in cs.REVIEW
+    assert 'верни объект с questions.' not in cs.GENERATOR
+
+
+def test_replay_thresholds_disabled(tmp_path):
+    import hashlib
+    path = tmp_path / "dataset.json"
+    path.write_text("test", encoding="utf-8")
+    good = compose("delivery", 500, 7)
+    expected = {"action":"propose","kind":"delivery","amount":500,"deadline":7}
+    doc = {"cases":[{"id":"one","group":"colloquial","expected":expected}]}
+    row = {"id":"one","group":"colloquial","initial":None,"review":good,"revision":good,
+           "api_complete":True,"calls":3,"decision":"reject_unresolved","cycle_ok":False}
+    report = tmp_path / "old.json"
+    report.write_text(json.dumps({"protocol":"stress-v1-independent-intent","complete":True,
+        "dataset_sha256":hashlib.sha256(path.read_bytes()).hexdigest(),"calls":3,"rows":[row]}))
+    result = cs.replay(report, path, doc)
+    assert result["rows"][0]["cycle_ok"]
+    assert result["new_api_calls"] == 0
+    assert not result["contest_metric"]
+    assert not result["positive_generation_ab"]["target_relative_25"]
