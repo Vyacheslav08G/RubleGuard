@@ -79,11 +79,19 @@ def step(history,message):
         turns=[{'user':message,'questions':[]}]
     else:
         turns=[*history,{'user':message,'questions':[]}]
-    match=START.fullmatch(normalize(turns[0]['user']))
+    first=normalize(turns[0]['user'])
+    match=START.fullmatch(first)
+    initial_days=None
+    if not match:
+        combined=re.fullmatch(r'(.+?)(?:[,.;] ?| )(?:срок(?: возврата)?(?: составляет)?|возврат через|на срок|через)[: ]+(.+?) (?:день|дня|дней|суток)',first)
+        if combined:
+            match=START.fullmatch(combined[1]);initial_days=integer(combined[2])
+            if initial_days is None or not 1<=initial_days<=365:return None
     if not match:return None
     value=amount(match['amount'])
     if value is None:return None
     draft={'kind':'delivery','amount':value}
+    if initial_days is not None:draft['deadline']=initial_days
     changed=False;confirmed=False
     for i,turn in enumerate(turns[1:],1):
         text=normalize(turn['user']);changed=False
@@ -95,14 +103,14 @@ def step(history,message):
             if i!=len(turns)-1:return None
             confirmed=True;continue
         if text in NO:
-            if i!=len(turns)-1:return None
+            if i!=len(turns)-1:continue
             return draft,None,['Какие условия покупки нужно изменить? Укажите новую сумму в рублях или срок в днях.']
         match=DEADLINE.fullmatch(text)
         if match:
             value=integer(match['days'])
             if value is None:return None
             if not 1<=value<=365:
-                if i!=len(turns)-1:return None
+                if i!=len(turns)-1:continue
                 return draft,None,['Срок возврата должен быть от 1 до 365 дней.']
             draft['deadline']=value;continue
         match=CHANGE.fullmatch(text)

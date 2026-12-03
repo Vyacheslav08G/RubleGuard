@@ -202,3 +202,15 @@ def test_purchase_recovers_old_dialogue():
              {'user':'на указана точная сумма покупки ноутбука','questions':['Уточните сумму.']}]
     draft,proposal,questions=step(history,'про на четырнадцать тысяч рублей за ноутбук')
     assert draft['amount']==1400000 and proposal is None and 'дней' in questions[0]
+
+
+def test_purchase_corrects_rejected_confirmation_and_deadline():
+    from ai_engine.purchase_dialogue import step
+    history=[]
+    for msg in ['Купить ноутбук за четырнадцать тысяч пятьсот рублей срок возврата 14 дней','Нет','0 дней','7 дней','Да']:
+        result=step(history,msg)
+        assert result is not None
+        draft,proposal,questions=result
+        history.append({'user':msg,'questions':questions,'proposal':proposal})
+    assert proposal=={'kind':'delivery','amount':1450000,'deadline':7}
+    assert not questions
