@@ -82,6 +82,15 @@ def test_background_timeout_owner_isolation(owner,monkeypatch,backend):
     assert not rt.run_once();due=get(uid)['monitor']['due'];monkeypatch.setattr(rt,'stamp',lambda:due)
     assert rt.run_once();r=get(uid);assert r['status']=='completed' and r['monitor']['balances']=={'escrow':0,'buyer':15000000,'seller':0}
     assert not rt.run_once();assert a('/api/account/agent-tasks/confirm-event',{'id':ident})[0]==409
+    late_event = {'id': ident, 'event_id': 'delivery-after-refund'}
+    assert a('/api/account/agent-tasks/enqueue-event', late_event)[0] == 409
+    assert not rt.run_once()
+    status, result, _ = a('/api/account/agent-tasks')
+    assert status == 200
+    closed = next(item for item in result['tasks'] if item['id'] == ident)
+    assert closed['status'] == 'completed'
+    assert closed['monitor']['state'] == 'refunded'
+    assert closed['monitor']['balances'] == {'escrow': 0, 'buyer': 15000000, 'seller': 0}
     assert sum('срок истёк' in x['title'] for x in a('/api/account/notifications')[1]['notifications'])==1
 
 
