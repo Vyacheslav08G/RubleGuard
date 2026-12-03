@@ -294,3 +294,46 @@
   .rg-services a { transition: none; }
   .rg-services a:hover { transform: none; }
 }
+
+/* Guided entry, progressive disclosure; existing controls retained. */
+.rg-disclosure{border:1px solid var(--edge);border-radius:12px;padding:12px 14px;margin:10px 0;color:var(--text);background:var(--sheet);}
+.rg-disclosure>summary{cursor:pointer;font-size:14px;font-weight:650;line-height:1.45;color:var(--secondary-text);}
+.rg-disclosure[open]>summary{margin-bottom:10px;color:var(--emerald);}
+.rg-disclosure p{line-height:1.55;}
+.rg-home .hero{min-height:320px;}
+.rg-home .hero-art{max-height:300px;}
+.rg-home .hero h1{font-size:clamp(34px,4.5vw,58px);}
+.rg-home #agent{scroll-margin-top:100px;padding-top:24px;}
+.rg-home .rg-simple-flow{padding:12px 16px;margin:12px 0;border:1px solid var(--edge);border-radius:14px;background:var(--sheet);}
+.rg-home .rg-simple-flow ol{margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;list-style:none;}
+.rg-simple-flow li{display:flex;flex-direction:column;gap:4px;line-height:1.4;}
+.rg-simple-flow li b{color:var(--emerald);font-size:14px;}
+.rg-simple-flow li span{color:var(--secondary-text);font-size:13px;}
+.rg-home .rg-short-hint{font-size:13px;line-height:1.4;}
+.rg-home .task-list .rg-disclosure{padding:9px 10px;}
+.rg-home #watchPanel{margin-top:16px;}
+.rg-home .rg-step-list{display:grid;gap:6px;padding-left:22px;color:var(--text);}
+.rg-home #extraTools{padding:14px 18px;}
+.rg-home #extraTools .rg-services{margin-top:14px;}
+.studio-page .nav .rg-main-agent-link{white-space:normal;line-height:1.4;background:var(--tint);color:var(--emerald);font-weight:650;}
+.studio-page .nav .rg-nav-extra{width:100%;margin:6px 0;padding:9px 10px;box-sizing:border-box;}
+.studio-page .nav .rg-extra-links{display:flex;flex-direction:column;gap:6px;}
+.studio-page .nav .rg-extra-links button{white-space:normal;text-align:left;width:100%;height:auto;}
+.studio-page .viewtools .rg-disclosure{margin:0;padding:8px 10px;}
+.studio-page .viewtools .rg-disclosure[open]{display:grid;gap:8px;}
+.studio-page .action-footer>.rg-disclosure{width:100%;}
+.studio-page #builder .action-footer>#compileVerify{background:var(--button);color:var(--button-text);font-weight:650;min-height:46px;}
+.studio-page #builder .rg-disclosure .form-actions{margin-top:10px;}
+.studio-page .sim-actions .rg-disclosure{margin:0;}
+@media(max-width:720px){
+ .rg-home .hero{min-height:0;padding-bottom:18px;}
+ .rg-home .hero-art{height:140px;}
+ .rg-home .rg-simple-flow ol{grid-template-columns:repeat(2,minmax(0,1fr));}
+ .studio-page .nav{flex-wrap:wrap;overflow:visible;}
+ .studio-page .nav .rg-nav-extra{width:auto;max-width:100%;flex:1 1 155px;}
+ .studio-page .nav .rg-nav-extra[open]{flex-basis:100%;}
+ .studio-page .nav .rg-extra-links{flex-direction:row;flex-wrap:wrap;}
+ .studio-page .nav .rg-extra-links button{width:auto;flex:1 1 140px;}
+ .studio-page .nav .rg-main-agent-link{height:auto;min-height:40px;flex:1 1 180px;}
+ .studio-page .viewtools .rg-disclosure{max-width:100%;}
+}
