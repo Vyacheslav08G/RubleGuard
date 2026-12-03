@@ -22,13 +22,16 @@ function msg(t,err=false){$('status').textContent=t;$('status').classList.toggle
 function button(text,fn,primary=false){let b=E('button',text,primary?'primary':'quiet');b.type='button';b.onclick=()=>action(fn);return b}
 async function action(fn){if(busy)return;busy=true;msg('Выполняется…');try{await fn();msg('')}catch(e){msg(e.message,true)}finally{busy=false}}
 function openAuth(){$('authError').textContent='';$('loginDialog').showModal()}
-$('account').onclick=()=>user?action(async()=>{stopVoice();await api('/api/account/logout',{});user=null;tasks=[];selected=null;newConversation=false;await refreshUser()}):openAuth();$('guestLogin').onclick=openAuth;$('closeAuth').onclick=()=>$('loginDialog').close();$('authSwitch').onclick=()=>{registration=!registration;$('authTitle').textContent=registration?'Регистрация':'Вход';$('authSubmit').textContent=registration?'Создать аккаунт':'Войти';$('authSwitch').textContent=registration?'Уже есть аккаунт':'Создать аккаунт';$('password').autocomplete=registration?'new-password':'current-password'};
-$('auth').onsubmit=async e=>{e.preventDefault();$('authSubmit').disabled=true;try{const d=await api('/api/account/'+(registration?'register':'login'),{login:$('login').value,password:$('password').value});user=d.user;$('password').value='';$('loginDialog').close();await refreshUser()}catch(e){$('authError').textContent=e.message}finally{$('authSubmit').disabled=false}};
+$('account').onclick=()=>user?action(async()=>{stopVoice();await api('/api/account/logout',{});user=null;tasks=[];selected=null;newConversation=false;await refreshUser()}):openAuth();$('guestLogin').onclick=openAuth;$('closeAuth').onclick=()=>$('loginDialog').close();function authMode(){const p=$('password');$('authTitle').textContent=registration?'Создать аккаунт':'Вход';$('authIntro').textContent=registration?'Создайте личное пространство для ваших сделок.':'Войдите, чтобы продолжить работу со сделками.';$('authSubmit').textContent=registration?'Создать аккаунт':'Войти';$('authSwitch').textContent=registration?'Уже есть аккаунт':'Создать аккаунт';p.autocomplete=registration?'new-password':'current-password';p.minLength=registration?12:10;$('regName').hidden=$('regConfirm').hidden=!registration;$('passwordConfirm').required=registration;$('authError').textContent='';}
+$('authSwitch').onclick=()=>{registration=!registration;$('password').value=$('passwordConfirm').value='';authMode()};
+$('showPassword').onchange=()=>{$('password').type=$('passwordConfirm').type=$('showPassword').checked?'text':'password'};
+$('loginDialog').addEventListener('close',()=>{$('password').value=$('passwordConfirm').value='';$('showPassword').checked=false;$('showPassword').onchange()});
+$('auth').onsubmit=async e=>{e.preventDefault();if(registration&&$('password').value!==$('passwordConfirm').value){$('authError').textContent='Пароли не совпадают.';return}$('authSubmit').disabled=true;try{const d=await api('/api/account/'+(registration?'register':'login'),{login:$('login').value,password:$('password').value,...(registration?{name:$('displayName').value,password_confirmation:$('passwordConfirm').value}:{})});user=d.user;$('password').value='';$('loginDialog').close();await refreshUser()}catch(e){$('authError').textContent=e.message}finally{$('authSubmit').disabled=false}};
 async function refreshUser(){user=(await api('/api/account/me')).user;$('account').textContent=user?'Выйти · '+user.login:'Войти';$('guest').hidden=!!user;$('work').hidden=!user;if(user){await refresh(true);await refreshWatch(true)}else{$('watchHistory').replaceChildren();$('watchSummary').textContent='';$('sourceToken').value='';if($('sourceDialog').open)$('sourceDialog').close();$('tasks').replaceChildren();$('detail').replaceChildren();$('detail').hidden=true;$('empty').hidden=false}}
 function showTerms(host,t){const g=E('div',undefined,'term-grid');for(const [label,value] of [['Сценарий',kinds[t.kind]],['Сумма',rub(t.amount)],['Срок возврата',t.deadline+' дн.'],['Подтверждает',roles[t.kind]],['При успехе','Выплата продавцу'],['При просрочке','Возврат покупателю']]){let v=E('div');v.append(E('small',label),E('strong',value));g.append(v)}host.append(g);if(t.kind==='deposit')host.append(E('p','Это оплата за возврат имущества, не классический возвратный залог.','muted'))}
 function disclosure(title){const d=E('details');d.append(E('summary',title));return d}
 function jsonBox(host,title,value){let d=E('details');d.append(E('summary',title),E('pre',JSON.stringify(value,null,2)));host.append(d)}
-async function refresh(force=false){if(!user)return;let id=user.id,seq=++refreshSeq;let result;try{result=await api($('taskView').value==='archive'?'/api/account/agent-tasks/archive?offset='+archiveOffset:'/api/account/agent-tasks')}catch(e){if(e.status===401&&user&&user.id===id){user=null;tasks=[];selected=null;await refreshUser();return}throw e}if(!user||user.id!==id||seq!==refreshSeq)return;let old=tasks.find(t=>t.id===selected);tasks=result.tasks;$('archiveNext').hidden=$('taskView').value!=='archive'||tasks.length<100;$('archivePrev').hidden=$('taskView').value!=='archive'||archiveOffset===0;if(!newConversation&&!tasks.some(t=>t.id===selected))selected=tasks[0]?.id||null;let t=tasks.find(t=>t.id===selected);$('tasks').replaceChildren();for(const a of tasks){let b=E('button',kinds[a.terms?.kind||a.proposal?.kind]||'Новая сделка','task-item'+(a.id===selected?' active':''));b.append(E('small',(a.origin?.kind==='proactive'?'Автоаудит · ':'')+(states[a.status]||a.status)));b.onclick=()=>{newConversation=false;selected=a.id;refresh(true).catch(e=>msg(e.message,true))};$('tasks').append(b)}if(force||!old||JSON.stringify(old)!==JSON.stringify(t))render(t)}
+async function refresh(force=false){if(!user||voiceBusy())return;let id=user.id,seq=++refreshSeq;let result;try{result=await api($('taskView').value==='archive'?'/api/account/agent-tasks/archive?offset='+archiveOffset:'/api/account/agent-tasks')}catch(e){if(e.status===401&&user&&user.id===id){stopVoice();user=null;tasks=[];selected=null;await refreshUser();return}throw e}if(!user||user.id!==id||seq!==refreshSeq||voiceBusy())return;let old=tasks.find(t=>t.id===selected);tasks=result.tasks;$('archiveNext').hidden=$('taskView').value!=='archive'||tasks.length<100;$('archivePrev').hidden=$('taskView').value!=='archive'||archiveOffset===0;if(!newConversation&&!tasks.some(t=>t.id===selected))selected=tasks[0]?.id||null;let t=tasks.find(t=>t.id===selected);$('tasks').replaceChildren();for(const a of tasks){let b=E('button',kinds[a.terms?.kind||a.proposal?.kind]||'Новая сделка','task-item'+(a.id===selected?' active':''));b.append(E('small',(a.origin?.kind==='proactive'?'Автоаудит · ':'')+(states[a.status]||a.status)));b.onclick=()=>{stopVoice();newConversation=false;selected=a.id;refresh(true).catch(e=>msg(e.message,true))};$('tasks').append(b)}if(force||(t?(!old||JSON.stringify(old)!==JSON.stringify(t)):$('empty').hidden))render(t)}
 async function uploadDocument(file,message,mode){
  if(!file||file.size<1||file.size>512*1024)throw Error('Выберите файл до 512 КБ.');
  const bytes=new Uint8Array(await file.arrayBuffer());let binary='';
@@ -37,87 +40,126 @@ async function uploadDocument(file,message,mode){
  newConversation=false;$('taskView').value='active';archiveOffset=0;selected=result.id;await refresh(true);
 }
 function downloadLocal(name,text,type='application/json'){const url=URL.createObjectURL(new Blob([text],{type}));const a=E('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-let activeRecognition=null,activeSpeech=null,activeRecording=null;
-function stopVoice(){if(activeRecording)activeRecording.cancel();if(activeRecognition){const rec=activeRecognition;activeRecognition=null;try{rec.abort()}catch{}}if(window.speechSynthesis){window.speechSynthesis.cancel();activeSpeech=null}}
-function serverVoice(host,input,notice){
- const button=E('button','🎙 Запись на сервер','quiet rg-mic-button');button.type='button';button.setAttribute('aria-pressed','false');
- if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia||!(window.AudioContext||window.webkitAudioContext)){button.disabled=true;button.title='Требуется HTTPS и поддержка Web Audio';}
+let activeSpeech=null,activeRecording=null,voiceEpoch=0;
+function voiceBusy(){return !!(activeRecording||activeSpeech)}
+function stopVoice(){
+ voiceEpoch++;
+ if(activeRecording)activeRecording.cancel();
+ const speech=activeSpeech;activeSpeech=null;
+ if(speech)speech.cancel();
+ if(window.speechSynthesis)window.speechSynthesis.cancel();
+}
+function serverVoice(host,input){
+ const notice=host.querySelector('small')||E('small','Нажимая «Диктовать (Vosk)», вы разрешаете отправить до 20 секунд аудио на RubleGuard для локального распознавания. Не диктуйте секреты.');
+ notice.setAttribute('role','status');
+ const button=host.querySelector('button')||E('button','🎙 Диктовать (Vosk)','quiet rg-mic-button');
+ const cancel=E('button','Отменить','quiet');cancel.type='button';cancel.hidden=true;
+ button.disabled=false;button.type='button';button.setAttribute('aria-pressed','false');
+ const Audio=window.AudioContext||window.webkitAudioContext;
+ if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia||!Audio){button.disabled=true;notice.textContent='Голосовой ввод недоступен: нужен HTTPS и поддержка микрофона.';}
  button.onclick=async()=>{
-  if(activeRecording?.button===button){activeRecording.finish();return}
-  if(!confirm('Записать до 20 секунд и отправить аудио на сервер RubleGuard для локального распознавания? Запись не сохраняется приложением. Не диктуйте секреты.'))return;
+  if(activeRecording?.button===button){if(activeRecording.phase==='recording')activeRecording.finish();return}
+  if(!user||busy)return;
   stopVoice();
-  const owner=user?.id;
-  let context=null,stream=null,source=null,processor=null,timer=null,chunks=[],length=0,ended=false;
-  const session={button,cancel:()=>end(false),finish:()=>end(true)};
+  const owner=user.id,epoch=voiceEpoch;
+  let context=null,stream=null,source=null,processor=null,mute=null,timer=null,requestTimer=null,chunks=[],length=0,ended=false,requestController=null;
+  const session={button,phase:'permission',cancel:()=>abort(),finish:()=>finish()};
   activeRecording=session;
-  const reset=()=>{button.textContent='🎙 Запись на сервер';button.setAttribute('aria-pressed','false');};
-  function cleanup(){clearTimeout(timer);if(processor){processor.onaudioprocess=null;try{processor.disconnect()}catch{}}if(source)try{source.disconnect()}catch{};if(stream)stream.getTracks().forEach(t=>t.stop());if(context)context.close().catch(()=>{});}
-  async function end(send){
-   if(ended)return;ended=true;if(activeRecording===session)activeRecording=null;
-   const rate=context?.sampleRate||16000;cleanup();reset();
-   if(!send){chunks=[];return}
-   if(length<rate/4){notice.textContent='Запись слишком короткая. Попробуйте ещё раз.';return}
-   button.disabled=true;notice.textContent='Распознаю речь на сервере…';
+  const current=()=>activeRecording===session&&voiceEpoch===epoch&&user?.id===owner&&input.isConnected&&!input.closest('[hidden]');
+  const reset=()=>{button.textContent='🎙 Диктовать (Vosk)';button.setAttribute('aria-pressed','false');button.disabled=false;cancel.hidden=true;cancel.onclick=null;};
+  function cleanup(){
+   clearTimeout(timer);
+   if(processor){processor.onaudioprocess=null;try{processor.disconnect()}catch{}}
+   if(source)try{source.disconnect()}catch{}
+   if(mute)try{mute.disconnect()}catch{}
+   if(stream)stream.getTracks().forEach(t=>{t.onended=null;t.stop()});
+   if(context&&context.state!=='closed')context.close().catch(()=>{});
+  }
+  function release(){if(activeRecording===session)activeRecording=null;clearTimeout(requestTimer);chunks=[];reset()}
+  function abort(message='Запись отменена.'){
+   if(ended&&activeRecording!==session)return;
+   ended=true;if(requestController)requestController.abort();cleanup();release();notice.textContent=message;
+  }
+  async function finish(){
+   if(ended||session.phase!=='recording')return;
+   ended=true;session.phase='transcribing';const rate=context.sampleRate;
+   cleanup();button.disabled=true;button.textContent='Распознаю…';button.setAttribute('aria-pressed','false');notice.textContent='Распознаю речь на сервере…';
+   if(length<rate/4){release();notice.textContent='Запись слишком короткая. Говорите не менее секунды.';return}
    try{
     const samples=new Float32Array(length);let off=0;for(const chunk of chunks){samples.set(chunk,off);off+=chunk.length}
     const n=Math.min(320000,Math.floor(length*16000/rate)),pcm=new Uint8Array(n*2),view=new DataView(pcm.buffer);
     for(let i=0;i<n;i++){const start=Math.floor(i*rate/16000),end=Math.max(start+1,Math.floor((i+1)*rate/16000));let sum=0,count=0;for(let j=start;j<Math.min(end,length);j++){sum+=samples[j];count++}const v=Math.max(-1,Math.min(1,count?sum/count:0));view.setInt16(i*2,Math.round(v<0?v*32768:v*32767),true)}
     let binary='';for(let i=0;i<pcm.length;i+=8192)binary+=String.fromCharCode(...pcm.subarray(i,i+8192));
-    const r=await api('/api/account/speech',{pcm:btoa(binary)});
-    if(input.isConnected&&user?.id===owner){input.value=(input.value.trim()+' '+r.text).trim().slice(0,input.maxLength>0?input.maxLength:2000);notice.textContent='Речь распознана. Проверьте текст, особенно сумму и срок.';input.focus()}
-   }catch(e){if(input.isConnected)notice.textContent=e.message}finally{chunks=[];button.disabled=false}
+    requestController=new AbortController();requestTimer=setTimeout(()=>requestController.abort(),45000);
+    const response=await fetch('/api/account/speech',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({pcm:btoa(binary),owner_id:owner}),signal:requestController.signal});
+    let r;try{r=await response.json()}catch{throw Error('Сервер распознавания недоступен (HTTP '+response.status+').')}
+    if(!response.ok)throw Error(r.error||'Ошибка распознавания.');
+    if(current()){input.value=(input.value.trim()+' '+r.text).trim().slice(0,input.maxLength>0?input.maxLength:2000);notice.textContent='Речь распознана. Проверьте сумму и срок перед отправкой.';input.focus()}
+   }catch(e){if(current())notice.textContent=e.name==='AbortError'?'Превышено время ожидания распознавания. Попробуйте короткую запись.':e.message}
+   finally{if(activeRecording===session)release()}
   }
+  cancel.hidden=false;cancel.onclick=()=>session.cancel();
+  button.disabled=true;button.textContent='Ожидаю разрешение…';notice.textContent='Разрешите микрофон в запросе браузера.';
   try{
-   const Audio=window.AudioContext||window.webkitAudioContext;
-   context=new Audio();await context.resume();
-   if(ended)return;
-   stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true},video:false});
-   if(ended){stream.getTracks().forEach(t=>t.stop());return}
-   source=context.createMediaStreamSource(stream);processor=context.createScriptProcessor(4096,1,1);
-   processor.onaudioprocess=e=>{if(ended)return;const data=e.inputBuffer.getChannelData(0),remaining=Math.max(0,Math.floor(context.sampleRate*20)-length);if(remaining){const copy=new Float32Array(data.subarray(0,remaining));chunks.push(copy);length+=copy.length}if(length>=context.sampleRate*20)session.finish()};
-   source.connect(processor);processor.connect(context.destination);
-   button.textContent='■ Завершить запись';button.setAttribute('aria-pressed','true');notice.textContent='Говорите. Нажмите «Завершить запись» или запись завершится через 20 секунд.';
+   const permission=navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true},video:false});
+   permission.then(s=>{if(ended)s.getTracks().forEach(t=>t.stop())},()=>{});
+   context=new Audio();const resumed=context.resume();resumed.catch(()=>{});
+   stream=await permission;
+   if(!current()){stream.getTracks().forEach(t=>t.stop());cleanup();return}
+   await resumed;
+   if(!current()){cleanup();return}
+   source=context.createMediaStreamSource(stream);processor=context.createScriptProcessor(4096,1,1);mute=context.createGain();mute.gain.value=0;
+   processor.onaudioprocess=e=>{if(ended||session.phase!=='recording')return;const data=e.inputBuffer.getChannelData(0),remaining=Math.max(0,Math.floor(context.sampleRate*20)-length);if(remaining){const copy=new Float32Array(data.subarray(0,remaining));chunks.push(copy);length+=copy.length}if(length>=context.sampleRate*20)session.finish()};
+   stream.getTracks().forEach(t=>{t.onended=()=>abort('Микрофон отключён. Проверьте устройство.')});
+   source.connect(processor);processor.connect(mute);mute.connect(context.destination);
+   session.phase='recording';button.disabled=false;button.textContent='■ Завершить запись';button.setAttribute('aria-pressed','true');notice.textContent='Микрофон включён. Говорите до 20 секунд, затем нажмите «Завершить запись».';
    timer=setTimeout(()=>session.finish(),20000);
-  }catch(e){session.cancel();notice.textContent=e.name==='NotAllowedError'?'Доступ к микрофону запрещён. Разрешите его в браузере.':'Не удалось открыть микрофон: '+e.name;}
+  }catch(e){if(activeRecording!==session)return;const errors={NotAllowedError:'Доступ к микрофону запрещён. Разрешите его в настройках сайта и операционной системы.',NotFoundError:'Микрофон не найден.',NotReadableError:'Микрофон занят другим приложением.',SecurityError:'Браузер заблокировал микрофон.'};abort(errors[e.name]||'Не удалось открыть микрофон: '+e.name)}
  };
- host.append(button)
+ host.append(button,cancel,notice)
 }
-function voiceInput(host,input){
- const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
- const mic=host.querySelector('button')||E('button','🎙 Диктовать','quiet');mic.classList.add('rg-mic-button');mic.type='button';mic.setAttribute('aria-pressed','false');mic.disabled=false;
- const notice=host.querySelector('small')||E('small');notice.textContent='Распознанный текст можно исправить перед отправкой. Голос может обрабатываться сервисом браузера.';notice.setAttribute('role','status');
- if(!SpeechRecognition||!window.isSecureContext){mic.disabled=true;notice.textContent='Голосовой ввод недоступен в этом браузере или без HTTPS. Можно печатать вручную.'}
- mic.onclick=()=>{
-  if(activeRecognition){stopVoice();mic.textContent='🎙 Диктовать';mic.setAttribute('aria-pressed','false');notice.textContent='Запись остановлена.';return}
-  if(!confirm('Разрешить распознавание речи? Браузер может передавать аудио своему сервису. Не диктуйте секреты и персональные данные.'))return;
-  stopVoice();
-  const rec=new SpeechRecognition();activeRecognition=rec;rec.lang='ru-RU';rec.continuous=false;rec.interimResults=false;
-  rec.onstart=()=>{mic.textContent='■ Остановить';mic.setAttribute('aria-pressed','true');notice.textContent='Слушаю…'};
-  rec.onresult=e=>{if(activeRecognition!==rec||!input.isConnected)return;const spoken=Array.from(e.results).filter(r=>r.isFinal).map(r=>r[0].transcript).join(' ');if(spoken)input.value=(input.value.trim()+' '+spoken).trim().slice(0,input.maxLength>0?input.maxLength:2000);notice.textContent='Проверьте распознанный текст перед отправкой.'};
-  rec.onerror=e=>{if(activeRecognition!==rec)return;const errors={'not-allowed':'Микрофон не разрешён. Разрешите его в настройках сайта.','service-not-allowed':'Браузер запретил службу распознавания. Используйте запись на сервер.','network':'Служба распознавания браузера недоступна по сети. Используйте запись на сервер.','no-speech':'Речь не обнаружена. Проверьте микрофон или используйте запись на сервер.','audio-capture':'Браузер не видит микрофон. Проверьте устройство.','language-not-supported':'Русский язык не поддерживается браузером. Используйте запись на сервер.'};notice.textContent=errors[e.error]||'Ошибка распознавания ('+e.error+'). Используйте запись на сервер.'};
-  rec.onend=()=>{if(activeRecognition===rec)activeRecognition=null;mic.textContent='🎙 Диктовать';mic.setAttribute('aria-pressed','false');if(notice.textContent==='Слушаю…')notice.textContent='Запись завершена.'};
-  try{rec.start()}catch{activeRecognition=null;notice.textContent='Не удалось запустить микрофон.'}
- };
- host.append(mic);serverVoice(host,input,notice);host.append(notice)
+function speechChunks(text){
+ const result=[];let rest=text.trim().slice(0,14000);
+ while(rest){let end=rest.length<=220?rest.length:rest.lastIndexOf(' ',220);if(end<1)end=Math.min(rest.length,220);result.push(rest.slice(0,end));rest=rest.slice(end).trimStart()}
+ return result;
 }
 function voiceOutput(host,getText){
  const controls=E('div',undefined,'actions'),play=E('button','🔊 Озвучить ответ','quiet'),stop=E('button','Остановить звук','quiet');
- play.type=stop.type='button';
+ play.type=stop.type='button';stop.disabled=true;
  const status=E('small');status.setAttribute('role','status');
- if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){play.disabled=stop.disabled=true;status.textContent='Озвучивание не поддерживается браузером.'}
- play.onclick=()=>{const text=getText();if(!text.trim()){status.textContent='Ответ ещё не готов.';return}stopVoice();const utterance=new SpeechSynthesisUtterance(text.slice(0,14000));activeSpeech=utterance;utterance.lang='ru-RU';utterance.rate=1;const voices=speechSynthesis.getVoices();const voice=voices.find(v=>v.lang.toLowerCase().startsWith('ru')&&v.localService)||voices.find(v=>v.lang.toLowerCase().startsWith('ru'));if(voice)utterance.voice=voice;utterance.onend=()=>{if(activeSpeech===utterance){activeSpeech=null;status.textContent='Озвучивание завершено.'}};utterance.onerror=()=>{if(activeSpeech===utterance){activeSpeech=null;status.textContent='Не удалось озвучить ответ.'}};status.textContent='Воспроизведение…';speechSynthesis.speak(utterance)};
- stop.onclick=()=>{stopVoice();status.textContent='Остановлено.'};controls.append(play,stop);host.append(controls,status)
+ if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){play.disabled=true;status.textContent='Озвучивание не поддерживается браузером.'}
+ play.onclick=()=>{
+  const text=getText();if(!text.trim()){status.textContent='Ответ ещё не готов.';return}
+  stopVoice();const chunks=speechChunks(text);let index=0,watchdog=null;
+  const synth=window.speechSynthesis;
+  const session={cancel:()=>{clearTimeout(watchdog);play.disabled=false;stop.disabled=true;status.textContent='Озвучивание остановлено.'}};
+  activeSpeech=session;play.disabled=true;stop.disabled=false;
+  const finish=message=>{if(activeSpeech!==session)return;activeSpeech=null;clearTimeout(watchdog);play.disabled=false;stop.disabled=true;status.textContent=message};
+  const next=()=>{
+   if(activeSpeech!==session)return;
+   if(index>=chunks.length){finish('Озвучивание завершено.');return}
+   const utterance=new SpeechSynthesisUtterance(chunks[index++]);session.utterance=utterance;utterance.lang='ru-RU';utterance.rate=1;
+   const voices=synth.getVoices();const voice=voices.find(v=>v.lang.toLowerCase().startsWith('ru')&&v.localService)||voices.find(v=>v.lang.toLowerCase().startsWith('ru'));if(voice)utterance.voice=voice;
+   utterance.onend=()=>{clearTimeout(watchdog);next()};
+   utterance.onerror=e=>{finish('Не удалось озвучить ответ: '+(e.error||'ошибка синтеза')+'. Проверьте русский голос в системе.')};
+   status.textContent='Воспроизведение '+index+' / '+chunks.length+'…';
+   watchdog=setTimeout(()=>{if(activeSpeech===session){finish('Озвучивание не отвечает. Проверьте системный голос и попробуйте ещё раз.');synth.cancel()}},45000);
+   try{synth.resume();synth.speak(utterance)}catch{finish('Не удалось запустить озвучивание.')}
+  };
+  next()
+ };
+ stop.onclick=()=>stopVoice();controls.append(play,stop);host.append(controls,status)
 }
-voiceInput($('quickVoice'),$('quickIntent'));
+serverVoice($('quickVoice'),$('quickIntent'));
 window.addEventListener('pagehide',stopVoice);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stopVoice()});
+// Permission prompts may temporarily hide a tab; cancellation is explicit.
 function followup(host,t){
  const box=E('div',undefined,'rg-simulation-result');box.append(E('h3','Уточнить результат'));
  const history=E('div'),form=E('form'),input=E('textarea');input.maxLength=500;input.placeholder='Например: что будет при просрочке или двойной выплате?';input.setAttribute('aria-label','Вопрос о проверенном контракте');
- const voice=E('div',undefined,'rg-voice');voiceInput(voice,input);
  const send=E('button','Спросить агента','primary');send.type='submit';let spoken='';
+ const voice=E('div',undefined,'rg-voice');serverVoice(voice,input);
  form.append(input,voice,send);box.append(history,form);voiceOutput(box,()=>spoken);host.append(box);
- form.onsubmit=e=>{e.preventDefault();action(async()=>{stopVoice();const q=input.value.trim();if(!q||q.length>500)throw Error('Введите вопрос до 500 символов.');send.disabled=true;try{const r=await api('/api/account/agent-tasks/question',{id:t.id,question:q});history.append(E('div',q,'bubble user'),E('div',r.answer,'bubble rg-agent-reply'));spoken=r.answer;input.value=''}finally{send.disabled=false}})};
+ form.onsubmit=e=>{e.preventDefault();action(async()=>{if(activeRecording)throw Error('Сначала завершите распознавание или отмените запись.');stopVoice();const q=input.value.trim();if(!q||q.length>500)throw Error('Введите вопрос до 500 символов.');send.disabled=true;try{const r=await api('/api/account/agent-tasks/question',{id:t.id,question:q});history.append(E('div',q,'bubble user'),E('div',r.answer,'bubble rg-agent-reply'));spoken=r.answer;input.value=''}finally{send.disabled=false}})};
 }
 function detailedAnswer(host,t){
  const answer=E('div',undefined,'rg-simulation-result');answer.append(E('h3','Подробный ответ агента'));
@@ -146,15 +188,16 @@ function documentActions(host,t){
  const offer=E('div',undefined,'rg-simulation-result');offer.append(E('strong','Хотите, чтобы агент следил за контрактом?'),E('p','Сохранить проверенную модель и включить фоновый аудит всех сохранённых сделок этого аккаунта. Это не запускает выплату.','muted'));
  const watch=E('button','Сохранить и включить аудит','quiet');watch.type='button';watch.onclick=()=>action(async()=>{if(!confirm('Сохранить эту модель и включить аудит всех сохранённых сделок? Виртуальная выплата не запускается.'))return;await api('/api/account/agent-tasks/watch',{id:t.id});await refreshWatch(true);watch.disabled=true;watch.textContent='Аудит включён';});offer.append(watch);host.append(offer);
 }
-function render(t){if((activeRecognition||activeRecording)&&!$('detail').hidden)stopVoice();$('empty').hidden=!!t;$('detail').hidden=!t;if(!t)return;let host=$('detail');host.replaceChildren();let top=E('div',undefined,'row');top.append(E('h3',states[t.status]||t.status),E('span',t.mode==='gigachat'?'GigaChat':'Локальный · без LLM','pill'));host.append(top);if(t.total_failures)host.append(E('p','Ошибок за всё время: '+t.total_failures+' · подряд: '+(t.failures||0),'muted'));if(t.recoveries)host.append(E('p','Восстановлений после сбоя: '+t.recoveries,'muted'));if(t.origin?.kind==='proactive')host.append(E('p','Автоматическая задача мониторинга: '+t.origin.name+'. Исходный сохранённый контракт не изменён.','muted'));
+function render(t){if(voiceBusy())return;$('empty').hidden=!!t;$('detail').hidden=!t;if(!t)return;let host=$('detail');host.replaceChildren();let top=E('div',undefined,'row');top.append(E('h3',states[t.status]||t.status),E('span',t.mode==='gigachat'?'GigaChat':'Локальный · без LLM','pill'));host.append(top);if(t.total_failures)host.append(E('p','Ошибок за всё время: '+t.total_failures+' · подряд: '+(t.failures||0),'muted'));if(t.recoveries)host.append(E('p','Восстановлений после сбоя: '+t.recoveries,'muted'));if(t.origin?.kind==='proactive')host.append(E('p','Автоматическая задача мониторинга: '+t.origin.name+'. Исходный сохранённый контракт не изменён.','muted'));
  const send=async(path,data)=>{await api('/api/account/'+path,{id:t.id,...data});await refresh(true)};
  if(t.document){const doc=t.document;host.append(E('div','Документ: '+doc.name+'\nЗадача: '+doc.request,'bubble user'));if(doc.source_text){host.append(E('p','Проверяется модель программируемого платежа, а не весь юридический договор. Оригинальный файл не изменяется.','muted'));const source=disclosure('Извлечённый текст документа');source.append(E('pre',doc.source_text));host.append(source)}if(doc.original)jsonBox(host,'Исходный DSL',doc.original);if(t.document_pending)host.append(E('div','Агент читает условия документа и проверяет, можно ли представить их в DSL.','bubble'));for(const q of doc.questions||[])host.append(E('div',q,'bubble'));}
  if(t.status==='interviewing'){
  for(const m of t.messages){host.append(E('div',m.user,'bubble user'));for(const q of m.questions)host.append(E('div',q,'bubble'));if(m.proposal)host.append(E('div','Параметры собраны. Проверьте предложение.','bubble'))}
  if(!t.messages.length)host.append(E('div',t.questions.join('\n'),'bubble'));
+ if(t.purchase_draft){const known=E('div',undefined,'rg-simulation-result');known.append(E('strong','Уже понял условия'),E('p','Покупка товара · '+rub(t.purchase_draft.amount)+(t.purchase_draft.deadline?' · '+t.purchase_draft.deadline+' дн.':' · срок пока не указан')));host.append(known)}
  {const input=E('textarea');input.placeholder=t.mode==='gigachat'?'Например: 150 000 рублей после поставки, возврат через 7 дней':'Поставка на 150 000 рублей';
- if(t.mode==='offline')host.append(E('p','Локальный разбор по шаблону. Опишите сделку словами «Поставка на 150 000 рублей», затем ответьте на вопрос о сроке. Для других условий доступна форма.','muted'));input.setAttribute('aria-label','Описание или уточнение сделки');host.append(input);const voice=E('div',undefined,'rg-voice');voiceInput(voice,input);host.append(voice);if(t.questions?.length)voiceOutput(voice,()=>t.questions.join('. '));let acts=E('div',undefined,'actions');const submit=button('Отправить',async()=>{if(!input.value.trim())throw Error('Введите описание сделки.');submit.disabled=true;submit.textContent='Агент анализирует…';try{await send('interview/message',{revision:t.revision,message:input.value,auto_prepare:true})}finally{submit.disabled=false;submit.textContent='Отправить'}},true);acts.append(submit);if(!t.messages.length){const ex=E('button','Заполнить пример','quiet');ex.type='button';ex.onclick=()=>{input.value=t.mode==='gigachat'?liveExample:offlineExample;input.focus()};acts.append(ex)}host.append(acts,E('p','После сбора условий агент самостоятельно запустит проверку.','muted'))}
- let manual=E('details');manual.open=t.mode==='offline'&&!t.messages.length;manual.append(E('summary','Указать параметры вручную'));let kind=E('select');for(const [k,v] of Object.entries(kinds)){let o=E('option',v);o.value=k;kind.append(o)}let amount=E('input');amount.type='number';amount.min='0.01';amount.step='0.01';amount.value=t.proposal?t.proposal.amount/100:150000;let deadline=E('input');deadline.type='number';deadline.min=1;deadline.max=365;deadline.value=t.proposal?.deadline||7;if(t.proposal)kind.value=t.proposal.kind;for(const [name,field] of [['Тип',kind],['Сумма, ₽',amount],['Срок, дни',deadline]]){let l=E('label',name);l.append(field);manual.append(l)}const replacement=E('input');replacement.type='checkbox';if(t.risk){const label=E('label','Заменить спорные условия указанными в форме');label.prepend(replacement);manual.append(label)}manual.append(button('Сохранить параметры',()=>send('interview/message',{revision:t.revision,replace_conditions:replacement.checked,terms:{kind:kind.value,amount:cents(amount.value),deadline:Number(deadline.value)}})));host.append(manual);
+ if(t.mode==='offline')host.append(E('p','Локальный разбор по шаблону. Опишите сделку словами «Поставка на 150 000 рублей», затем ответьте на вопрос о сроке. Для других условий доступна форма.','muted'));input.setAttribute('aria-label','Описание или уточнение сделки');host.append(input);const voice=E('div',undefined,'rg-voice');serverVoice(voice,input);host.append(voice);if(t.questions?.length)voiceOutput(host,()=>t.questions.join('. '));let acts=E('div',undefined,'actions');const submit=button('Отправить',async()=>{if(activeRecording)throw Error('Сначала завершите распознавание или отмените запись.');stopVoice();if(!input.value.trim())throw Error('Введите описание сделки.');submit.disabled=true;submit.textContent='Агент анализирует…';try{await send('interview/message',{revision:t.revision,message:input.value,auto_prepare:true})}finally{submit.disabled=false;submit.textContent='Отправить'}},true);acts.append(submit);if(!t.messages.length){const ex=E('button','Заполнить пример','quiet');ex.type='button';ex.onclick=()=>{input.value=t.mode==='gigachat'?liveExample:offlineExample;input.focus()};acts.append(ex)}host.append(acts,E('p','После сбора условий агент самостоятельно запустит проверку.','muted'))}
+ let manual=E('details');manual.open=t.mode==='offline'&&!t.messages.length;manual.append(E('summary','Указать параметры вручную'));let kind=E('select');for(const [k,v] of Object.entries(kinds)){let o=E('option',v);o.value=k;kind.append(o)}let amount=E('input');amount.type='number';amount.min='0.01';amount.step='0.01';amount.value=t.proposal?t.proposal.amount/100:t.purchase_draft?t.purchase_draft.amount/100:150000;let deadline=E('input');deadline.type='number';deadline.min=1;deadline.max=365;deadline.value=t.proposal?.deadline||t.purchase_draft?.deadline||7;if(t.proposal)kind.value=t.proposal.kind;for(const [name,field] of [['Тип',kind],['Сумма, ₽',amount],['Срок, дни',deadline]]){let l=E('label',name);l.append(field);manual.append(l)}const replacement=E('input');replacement.type='checkbox';if(t.risk){const label=E('label','Заменить спорные условия указанными в форме');label.prepend(replacement);manual.append(label)}manual.append(button('Сохранить параметры',()=>send('interview/message',{revision:t.revision,replace_conditions:replacement.checked,terms:{kind:kind.value,amount:cents(amount.value),deadline:Number(deadline.value)}})));host.append(manual);
  if(t.proposal){showTerms(host,t.proposal);let lab=E('details');lab.append(E('summary','Демонстрационная ловушка (не обязательна)'));let trap=E('select');for(const [k,v] of [['','Нет'],['deadlock','Нет возврата'],['unauthorized','Подмена роли'],['double','Повторная выплата']]){let o=E('option',v);o.value=k;trap.append(o)}lab.append(trap);host.append(lab,button('Подтвердить условия и запустить агента',()=>send('interview/confirm',{revision:t.revision,trap:trap.value||null}),true))}
  }else{if(t.interview?.auto_prepared&&!t.document){for(const m of t.interview.messages){host.append(E('div',m.user,'bubble user'));for(const q of m.questions||[])host.append(E('div',q,'bubble'))}host.append(E('div',t.status==='ready'?'Готово. Я подготовил и проверил контракт.':t.status==='needs_review'?'Автоматический допуск невозможен. Нужна ручная проверка.':t.status==='failed'?'Не удалось завершить подготовку. Изучите причину.':t.status==='cancelled'?'Задача отменена.':t.monitor?'Контракт проверен. Виртуальное исполнение.':'Условия собраны. Агент самостоятельно запускает инструменты.','bubble rg-agent-reply'))}if(t.terms)showTerms(host,t.terms);if(t.error)host.append(E('p',t.error,'error'));if(t.status==='queued'||t.status==='running')host.append(E('p','Задача выполняется на сервере. Можно закрыть сайт.','muted'));if(t.steps?.length){
  const rejected=t.steps.find(step=>step.tool==='verify_contract' && step.observation?.ok===false);
@@ -172,8 +215,8 @@ async function startConversation(){newConversation=false;const t=await api('/api
 function updateFileStatus(){const f=$('quickFile').files[0];$('fileStatus').textContent=f?f.name+' · '+Math.ceil(f.size/1024)+' КБ':'';$('clearFile').hidden=!f}
 $('quickFile').onchange=updateFileStatus;$('clearFile').onclick=()=>{$('quickFile').value='';updateFileStatus()};
 $('quickExample').onclick=()=>{$('quickIntent').value=$('mode').value==='gigachat'?liveExample:offlineExample;$('quickIntent').focus()};
-$('quickForm').onsubmit=e=>{e.preventDefault();action(async()=>{stopVoice();const value=$('quickIntent').value.trim();const file=$('quickFile').files[0];if(!value&&!file)throw Error('Введите описание сделки или прикрепите контракт.');const btn=$('quickSend');btn.disabled=true;btn.textContent='Агент анализирует…';let t;try{if(file){await uploadDocument(file,value,$('mode').value);$('quickIntent').value='';$('quickFile').value='';updateFileStatus();return}t=await startConversation();await api('/api/account/interview/message',{id:t.id,revision:t.revision,message:value,auto_prepare:true});$('quickIntent').value='';await refresh(true)}catch(err){if(t){await refresh(true).catch(()=>{});const input=$('detail').querySelector('textarea');if(input)input.value=value}throw err}finally{btn.disabled=false;btn.textContent='Отправить агенту →'}})};
-$('start').onclick=()=>{if(busy)return;stopVoice();selected=null;$('empty').hidden=false;$('detail').hidden=true;$('quickIntent').value='';$('quickFile').value='';updateFileStatus();$('quickIntent').focus();newConversation=true};$('startVoice').onclick=()=>{if(busy)return;$('start').click();$('quickMic').scrollIntoView({block:'center',behavior:'smooth'});const fallback=$('quickVoice').querySelector('button:nth-of-type(2)');if(fallback&&!fallback.disabled){fallback.focus();fallback.click()}else if(!$('quickMic').disabled){$('quickMic').focus();$('quickMic').click()}};$('reload').onclick=()=>action(()=>refresh(true));$('bench').onclick=()=>action(async()=>{const r=await api('/api/benchmark',{});let h=$('benchResult');h.replaceChildren(E('h3',r.correct+' / '+r.total+' верных вердиктов'),E('p',r.property_passed+' / '+r.property_checks+' проверок свойств прошли. Исходники без возврата по сроку отклонены: '+r.deadlocks_rejected+' / '+r.deadlocks+'.'),E('p',r.valid_cases+' корректных сделок и '+(r.total-r.valid_cases)+' ловушек. Ответ интервьюера: '+r.interviews_correct+' / '+r.total+'. Совпадение с эталонными свойствами: '+r.gold_matches+' / '+r.total+'.','muted'));jsonBox(h,'Результаты по сделкам',r.rows)});
+$('quickForm').onsubmit=e=>{e.preventDefault();action(async()=>{if(activeRecording)throw Error('Сначала завершите распознавание или отмените запись.');stopVoice();const value=$('quickIntent').value.trim();const file=$('quickFile').files[0];if(!value&&!file)throw Error('Введите описание сделки или прикрепите контракт.');const btn=$('quickSend');btn.disabled=true;btn.textContent='Агент анализирует…';let t;try{if(file){await uploadDocument(file,value,$('mode').value);$('quickIntent').value='';$('quickFile').value='';updateFileStatus();return}t=await startConversation();await api('/api/account/interview/message',{id:t.id,revision:t.revision,message:value,auto_prepare:true});$('quickIntent').value='';await refresh(true)}catch(err){if(t){await refresh(true).catch(()=>{});const input=$('detail').querySelector('textarea');if(input)input.value=value}throw err}finally{btn.disabled=false;btn.textContent='Отправить агенту →'}})};
+$('start').onclick=()=>{if(busy)return;stopVoice();selected=null;$('empty').hidden=false;$('detail').hidden=true;$('quickIntent').value='';$('quickFile').value='';updateFileStatus();$('quickIntent').focus();newConversation=true};$('startVoice').onclick=()=>{if(busy)return;$('start').click();$('quickMic').scrollIntoView({block:'center',behavior:'smooth'});if(!$('quickMic').disabled){$('quickMic').focus()}};$('reload').onclick=()=>action(()=>refresh(true));$('bench').onclick=()=>action(async()=>{const r=await api('/api/benchmark',{});let h=$('benchResult');h.replaceChildren(E('h3',r.correct+' / '+r.total+' верных вердиктов'),E('p',r.property_passed+' / '+r.property_checks+' проверок свойств прошли. Исходники без возврата по сроку отклонены: '+r.deadlocks_rejected+' / '+r.deadlocks+'.'),E('p',r.valid_cases+' корректных сделок и '+(r.total-r.valid_cases)+' ловушек. Ответ интервьюера: '+r.interviews_correct+' / '+r.total+'. Совпадение с эталонными свойствами: '+r.gold_matches+' / '+r.total+'.','muted'));jsonBox(h,'Результаты по сделкам',r.rows)});
 function applyHomeTheme(dark) {
  document.body.classList.toggle('dark',dark);
  $('theme').setAttribute('aria-pressed',String(dark));
@@ -193,7 +236,7 @@ window.addEventListener('storage',e=>{if(e.key==='rg-theme-v10')applyHomeTheme(e
 (async()=>{try{let status=await api('/api/status');configured=status.configured;
  if(status.database==='demo-sqlite')$('demoNotice').hidden=false;
  for(const select of [$('mode'),$('watchMode')])select.querySelector('[value="gigachat"]').disabled=!configured;
- $('apiStatus').textContent=configured?'GigaChat настроен · не проверен':'Локальный режим · GigaChat не настроен';$('mode').value=configured?'gigachat':'offline';await refreshUser()}catch(e){msg(e.message,true)}})();setInterval(async()=>{if(busy||!user||polling||document.hidden)return;polling=true;try{await refresh()}catch(e){if(!busy)msg(e.message,true)}finally{polling=false}},2500);
+ $('apiStatus').textContent=configured?'GigaChat настроен · не проверен':'Локальный режим · GigaChat не настроен';$('mode').value=configured?'gigachat':'offline';await refreshUser()}catch(e){msg(e.message,true)}})();setInterval(async()=>{if(busy||!user||polling||document.hidden||voiceBusy())return;polling=true;try{await refresh()}catch(e){if(!busy)msg(e.message,true)}finally{polling=false}},2500);
 
 async function workerHealth(){try{const r=await fetch('/api/health',{cache:'no-store'});const d=await r.json();$('workerStatus').textContent=d.worker==='active'?'Worker: '+d.active_workers+' активных':'Worker: нет свежего сигнала';}catch{$('workerStatus').textContent='Worker: недоступен'}}
 workerHealth();setInterval(workerHealth,15000);
@@ -206,9 +249,9 @@ $('watchImport').onclick=()=>action(async()=>{let c;try{c=JSON.parse($('watchDra
 $('closeSource').onclick=()=>$('sourceDialog').close();$('sourceDialog').addEventListener('close',()=>$('sourceToken').value='');
 setInterval(()=>{if(user&&!busy&&!document.hidden)refreshWatch().catch(()=>{})},8000);
 
-$('taskView').onchange=()=>{newConversation=false;archiveOffset=0;selected=null;refresh(true).catch(e=>msg(e.message,true))};
-$('archiveNext').onclick=()=>{archiveOffset+=100;selected=null;refresh(true).catch(e=>msg(e.message,true))};
-$('archivePrev').onclick=()=>{archiveOffset=Math.max(0,archiveOffset-100);selected=null;refresh(true).catch(e=>msg(e.message,true))};
+$('taskView').onchange=()=>{stopVoice();newConversation=false;archiveOffset=0;selected=null;refresh(true).catch(e=>msg(e.message,true))};
+$('archiveNext').onclick=()=>{stopVoice();archiveOffset+=100;selected=null;refresh(true).catch(e=>msg(e.message,true))};
+$('archivePrev').onclick=()=>{stopVoice();archiveOffset=Math.max(0,archiveOffset-100);selected=null;refresh(true).catch(e=>msg(e.message,true))};
 
 // Native modal catalog; local search never transmits the query.
 const catalog=$('catalog');

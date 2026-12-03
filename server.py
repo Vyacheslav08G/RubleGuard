@@ -31,7 +31,6 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('X-Frame-Options','DENY')
         self.send_header('Referrer-Policy','no-referrer')
         self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
-        # Microphone is available only on the main agent page; browsers still require consent.
         microphone='(self)' if self.command=='GET' and urlsplit(self.path).path in ('/','/index.html') else '()'
         self.send_header('Permissions-Policy','camera=(), geolocation=(), microphone='+microphone)
         if os.getenv('RG_PUBLIC_ORIGIN','').startswith('https://'):

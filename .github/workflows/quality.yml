@@ -51,6 +51,8 @@ jobs:
           python scripts/database_backup.py drill --container "$PG_CONTAINER" --user rgtest --file "$dump"
           rm -f "$dump" "$dump.sha256"
       - run: for f in frontend/*.js; do node --check "$f" || exit 1; done
+      - name: Voice permission, recording and playback state regression
+        run: node scripts/voice_smoke.js
       - run: python scripts/supervisor_smoke.py
       - run: python scripts/crash_smoke.py
       - run: python scripts/parallel_smoke.py --tasks 24

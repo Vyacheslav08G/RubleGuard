@@ -148,3 +148,57 @@ def test_one_message_gigachat_native_to_real_mcp(backend,monkeypatch,decision):
         assert a('/api/account/agent-tasks/approve',{'id':t['id'],'seconds':60})[0]==409
     else:
         assert r['simulated'] and r['verified'] and r['critic']
+
+
+@pytest.mark.parametrize('text,expected',[
+    ('четырнадцать тысяч пятьсот',1450000),('четырнадцать тысяч',1400000),
+    ('сто двадцать три тысячи четыреста пятьдесят шесть',12345600),
+    ('две тысячи',200000),('14 тысяч 500',1450000),('14 500,75',1450075),
+    ('пятьсот четырнадцать',51400),('один миллион две тысячи три',100200300),
+    ('примерно четырнадцать тысяч',None),('пять тысяч или шесть тысяч',None),
+    ('минус пять тысяч',None),('тысяча миллион',None),('десять двадцать',None),
+])
+def test_purchase_amount_words(text,expected):
+    from ai_engine.purchase_dialogue import amount
+    assert amount(text)==expected
+
+@pytest.mark.parametrize('mode',['offline','gigachat'])
+def test_purchase_words_no_repeated_amount(backend,monkeypatch,mode):
+    a=client(backend);uid=a('/api/account/register',person('purchasewords'))[1]['user']['id']
+    monkeypatch.setattr(ai,'configured',lambda:True)
+    def unexpected(*args,**kwargs):pytest.fail('Clarification of bounded purchase must not need LLM')
+    monkeypatch.setattr(ai,'chat',unexpected)
+    t=interview.create(uid,mode);ident=t['id']
+    r=interview.update(uid,ident,0,'а подготовь безопасном покупку ноутбука за четырнадцать тысяч пятьсот рублей',auto_prepare=True)
+    assert r['purchase_draft']['amount']==1450000 and '14 500' in r['questions'][0] and 'дней' in r['questions'][0]
+    r=interview.update(uid,ident,1,'на указана точная сумма покупки ноутбука',auto_prepare=True)
+    assert r['purchase_draft']['amount']==1450000
+    r=interview.update(uid,ident,2,'про на четырнадцать тысяч рублей за ноутбук',auto_prepare=True)
+    assert r['purchase_draft']['amount']==1400000 and 'Обновил' in r['questions'][0]
+    r=interview.update(uid,ident,3,'четырнадцать дней',auto_prepare=True)
+    assert r['status']=='interviewing' and 'Подтверждаете' in r['questions'][0]
+    assert not rt.run_once()
+    r=interview.update(uid,ident,4,'Да',auto_prepare=True)
+    assert r['status']=='queued' and r['terms']=={'kind':'delivery','amount':1400000,'deadline':14}
+    assert r['monitor'] is None and r['interview']['purchase_confirmed']
+    assert r['require_llm_review']==(mode=='gigachat')
+    if mode=='offline':
+        for _ in range(12):
+            if not rt.run_once():break
+        assert rt.listing(uid)[0]['status']=='ready'
+
+def test_purchase_does_not_ignore_extra_conditions():
+    from ai_engine.purchase_dialogue import step
+    assert step([],'Купить ноутбук за 14500 рублей без возврата') is None
+    assert step([],'Купить ноутбук за 14500 рублей или 15000 рублей') is None
+    history=[{'user':'Купить ноутбук за 14500 рублей','questions':['Укажите срок']}]
+    assert step(history,'14 дней, продавец подтверждает получение') is None
+    draft,proposal,questions=step(history,'Да')
+    assert proposal is None and 'deadline' not in draft
+
+def test_purchase_recovers_old_dialogue():
+    from ai_engine.purchase_dialogue import step
+    history=[{'user':'а подготовь безопасном покупку ноутбука за четырнадцать тысяч пятьсот рублей','questions':['Укажите точную сумму в копейках.']},
+             {'user':'на указана точная сумма покупки ноутбука','questions':['Уточните сумму.']}]
+    draft,proposal,questions=step(history,'про на четырнадцать тысяч рублей за ноутбук')
+    assert draft['amount']==1400000 and proposal is None and 'дней' in questions[0]
