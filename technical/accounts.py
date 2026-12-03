@@ -246,7 +246,9 @@ def delete_deal(uid,ident):
 
 
 def authenticate(purpose,d):
-    ident,_=credentials(d)
+    ident,password=credentials(d)
+    if purpose=='register':
+        validate_new_password(ident,password,d.get('password_confirmation'))
     stamp=int(time.time())
     with connection() as db:
         lock(db,'login_attempts')
@@ -432,4 +434,7 @@ def authenticate(purpose,d):
         if (db.execute('SELECT count(*) AS n FROM login_attempts WHERE login=?',(ident,)).fetchone()['n']>=8):
             raise AccountError('Слишком много попыток. Повторите через 15 минут.',429)
         db.execute('INSERT INTO login_attempts VALUES(?,?)',(ident,stamp))
-    return register(d) if purpose=='register' else login(d)
+    result=register(d) if purpose=='register' else login(d)
+    with connection() as db:
+        db.execute('DELETE FROM login_attempts WHERE login=?',(ident,))
+    return result
