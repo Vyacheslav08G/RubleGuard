@@ -5,6 +5,7 @@ from technical import accounts
 from technical.engine import valid_terms,schema_ok
 from ai_engine import ai,agent_runtime as rt,proactive
 from ai_engine.experiment import parse
+from ai_engine import document_evidence
 
 MAX_FILE=512*1024
 MAX_TEXT=8000
@@ -14,6 +15,8 @@ TERMS=('kind','amount','deadline')
 
 def extract(ext,raw):
     if ext in ('.txt','.md','.json','.csv'):
+        if ext!='.json' and raw.startswith((b'\xff\xfe',b'\xfe\xff')):
+            return raw.decode('utf-16')
         return raw.decode('utf-8-sig')
     if ext=='.docx':
         from xml.etree import ElementTree as ET
@@ -30,15 +33,18 @@ def extract(ext,raw):
                 raise ValueError('Unsupported XML')
             root=ET.fromstring(xml)
             w='{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
-            for tag in ('ins','del','drawing','pict','object','altChunk','fldSimple','instrText'):
+            for tag in ('ins','del','drawing','pict','object','altChunk','fldSimple','instrText','vanish','webHidden','txbxContent'):
                 if next(root.iter(w+tag),None) is not None:raise ValueError('Complex DOCX')
-            return '\n'.join(''.join(n.text or '' for n in p.iter(w+'t')) for p in root.iter(w+'p'))
+            def paragraph(p):
+                return ''.join((n.text or '') if n.tag==w+'t' else ' ' if n.tag==w+'tab' else '\n' if n.tag in (w+'br',w+'cr') else '' for n in p.iter())
+            return '\n'.join(paragraph(p) for p in root.iter(w+'p'))
     if ext=='.pdf':
         from pypdf import PdfReader
         reader=PdfReader(io.BytesIO(raw),strict=True)
         if reader.is_encrypted or not 1<=len(reader.pages)<=10:raise ValueError('Unsupported PDF')
         pages=[]
         for page in reader.pages:
+            if page.get('/Annots'):raise ValueError('PDF annotations require manual review')
             text=page.extract_text() or ''
             if not text.strip():raise ValueError('Scanned or empty page')
             pages.append(text)
@@ -75,6 +81,9 @@ def submit(uid,data):
     except (ValueError,TypeError,UnicodeError,binascii.Error,OSError,subprocess.SubprocessError,zipfile.BadZipFile):
         raise accounts.AccountError('Не удалось прочитать файл. Используйте UTF-8, простой DOCX или текстовый PDF до 10 страниц.',422) from None
     if not text:raise accounts.AccountError('Документ не содержит текста.',422)
+    if ext!='.json':
+        try:text=document_evidence.normalize(text)
+        except ValueError:raise accounts.AccountError('В документе нечитаемые или скрытые символы. Сохраните его как текстовый PDF или UTF-8 TXT.',422) from None
     meta={'name':name,'format':ext,'request':request.strip(),'scope':'sandbox_model','sha256':hashlib.sha256(raw).hexdigest()}
     if ext=='.json':
         try:
@@ -105,26 +114,34 @@ def submit(uid,data):
     if len(text)>MAX_TEXT:
         raise accounts.AccountError('Текст длиннее 8000 символов. Загрузите только раздел с условиями платежа.',422)
     meta['source_text']=text
+    meta['evidence']=document_evidence.inspect(text)
     state=rt.new_state(None,mode,None,None)
     state.update(document=meta,document_pending=True)
     return rt.enqueue_state(uid,state)
 
 def prepare(state):
-    from ai_engine.consensus import live_cycle,text_guard
+    from ai_engine.consensus import live_cycle,text_guard,explicit_template,numeric_evidence
     from ai_engine.deal_risks import assess_risk
     from ai_engine.local_interview import interpret
     source=state['document']['source_text']
-    if state['mode']=='gigachat':
+    evidence=state['document'].get('evidence') or document_evidence.inspect(source)
+    state['document']['evidence']=evidence
+    risk=text_guard(source) or assess_risk(source)
+    if risk or evidence['issues']:
+        proposal=None
+        questions=(['В исходном тексте есть спорное или небезопасное условие. Уточните его.'] if risk else [])+evidence['issues']
+    elif state['mode']=='gigachat':
         result=live_cycle(source)
         state['document']['consensus']=result['consensus']
         proposal=result.get('proposal')
         questions=result.get('questions',[])
     else:
-        risk=text_guard(source) or assess_risk(source)
-        if risk:
-            proposal=None;questions=['В исходном тексте есть спорное или небезопасное условие. Уточните его.']
-        else:
-            _,proposal,questions=interpret(source,None)
+        _,proposal,questions=interpret(source,None)
+        if proposal is None:
+            proposal=explicit_template(source,numeric_evidence(source))
+            if proposal:questions=[]
+    if valid_terms(proposal) and not document_evidence.matches(proposal,evidence):
+        proposal=None;questions=['Извлечённые моделью сумма или срок не совпадают с однозначными значениями в исходном документе. Проверьте цитаты.']
     state.pop('document_pending',None)
     if not valid_terms(proposal) or questions:
         state['document']['questions']=questions or ['Уточните тип, сумму и срок сделки.']

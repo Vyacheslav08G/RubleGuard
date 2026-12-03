@@ -133,7 +133,10 @@ class Handler(BaseHTTPRequestHandler):
                 if p=='/api/account/interview/message':return self.send_json(interview.update(u['id'],d['id'],d['revision'],d.get('message'),d.get('terms'),d.get('replace_conditions',False),d.get('auto_prepare',False)))
                 if p=='/api/account/interview/confirm':return self.send_json(interview.confirm(u['id'],d['id'],d['revision'],d.get('trap')))
                 if p=='/api/account/agent-tasks/archive':return self.send_json(agent_runtime.archive(u['id'],d.get('id')))
-                if p in ('/api/account/agent-tasks/document','/api/account/agent-tasks/watch') and not api_limit.allow(u['id']):raise accounts.AccountError('Слишком много запросов. Повторите позже.',429)
+                if p in ('/api/account/agent-tasks/document','/api/account/agent-tasks/watch','/api/account/agent-tasks/question') and not api_limit.allow(u['id']):raise accounts.AccountError('Слишком много запросов. Повторите позже.',429)
+                if p=='/api/account/agent-tasks/question':
+                    from technical import agent_answers
+                    return self.send_json(agent_answers.answer(u['id'],d.get('id'),d.get('question')))
                 if p=='/api/account/agent-tasks/document':
                     from ai_engine import document_input
                     return self.send_json(document_input.submit(u['id'],d),201)

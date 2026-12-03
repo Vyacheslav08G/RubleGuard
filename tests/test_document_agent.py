@@ -122,3 +122,51 @@ def test_microphone_permissions(backend):
         assert 'microphone=(self)' in r.headers['Permissions-Policy']
     with urlopen(backend+'/advanced') as r:
         assert 'microphone=()' in r.headers['Permissions-Policy']
+
+
+@pytest.mark.parametrize('text,expected',[
+    ('Поставка оборудования за 38 500 рублей. Если за 21 день товар не получен, вернуть деньги.',(3850000,21)),
+    ('Услуга на 15 480,75 рублей, возврат через 2 недели',(1548075,14)),
+    ('Поставка на 12\u202f500 рублей, возврат через 14 дней',(1250000,14)),
+])
+def test_numeric_source_evidence(text,expected):
+    from ai_engine import document_evidence as e
+    result=e.inspect(e.normalize(text))
+    assert not result['issues']
+    assert e.matches({'kind':'delivery','amount':expected[0],'deadline':expected[1]},result)
+    assert not e.matches({'kind':'delivery','amount':expected[0]+1,'deadline':expected[1]},result)
+
+@pytest.mark.parametrize('text',[
+    'Поставка на 100 рублей или 200 рублей, возврат через 7 дней',
+    'Поставка на 1 00 рублей, возврат через 7 дней',
+    'Поставка на 100 рублей, возврат через 7 или 14 дней',
+    'Поставка на 100 рублей, аванс 10 рублей, возврат через 7 дней',
+    'Поставка на 100 евро, возврат через 7 дней',
+    'Поставка на 100 рублей, возврат через 7 рабочих дней',
+])
+def test_ambiguous_evidence_is_blocked(text):
+    from ai_engine import document_evidence as e
+    assert e.inspect(e.normalize(text))['issues']
+
+def test_model_numeric_mismatch_is_not_admitted(monkeypatch):
+    from ai_engine import consensus,document_evidence
+    source='Поставка на 12500 рублей, возврат через 14 дней'
+    state=rt.new_state(None,'gigachat',None,None)
+    state.update(document={'source_text':source,'evidence':document_evidence.inspect(source)},document_pending=True)
+    monkeypatch.setattr(consensus,'live_cycle',lambda _: {'proposal':compose('delivery',125000,14),'consensus':{}})
+    assert document_input.prepare(state)=='needs_review'
+    assert state['candidate'] is None and state['monitor'] is None
+    assert 'не совпадают' in state['document']['questions'][0]
+
+def test_utf16_document_and_read_only_questions(backend):
+    a=client(backend);uid=a('/api/account/register',person('followupowner'))[1]['user']['id']
+    source='Поставка на 12500 рублей, возврат через 14 дней'
+    code,t,_=a('/api/account/agent-tasks/document',upload('payment.txt',source.encode('utf-16')))
+    assert code==201
+    r=drain(uid);assert r['status']=='ready'
+    before=rt.listing(uid)[0]
+    code,result,_=a('/api/account/agent-tasks/question',{'id':r['id'],'question':'Что будет при просрочке и двойной выплате?'})
+    assert code==200 and result['read_only'] and 'заблокирована' in result['answer'] and '12 500,00' in result['answer']
+    assert rt.listing(uid)[0]==before
+    b=client(backend);b('/api/account/register',person('followupother'))
+    assert b('/api/account/agent-tasks/question',{'id':r['id'],'question':'Сумма?'})[0]==404

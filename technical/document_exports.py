@@ -44,6 +44,13 @@ def summary(state,status):
     if doc.get('sha256'):lines.append(('SHA-256 исходного файла: '+doc['sha256'],False))
     if state.get('terms'):
         t=state['terms'];lines.extend([(f"Сумма: {money(t)}. Срок: {t['deadline']} дней.",False),('Условие: '+KINDS[t['kind']],False)])
+    evidence=doc.get('evidence')
+    if evidence:
+        lines.append(('Сверка с исходным текстом',True))
+        for key,label in [('amount','Сумма'),('deadline','Срок')]:
+            for item in evidence.get(key,[]):
+                lines.append((f"{label}: строка {item['line']} — «{item['quote']}».",False))
+        lines.extend((x,False) for x in evidence.get('issues',[]))
     original=doc.get('original')
     if original is None:
         repairs=[x['observation'] for x in state.get('steps',[]) if x.get('tool')=='repair_contract' and x.get('observation',{}).get('repaired')]
