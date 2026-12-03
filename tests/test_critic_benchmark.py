@@ -84,3 +84,37 @@ def test_ablation_separates_deterministic_repair(monkeypatch):
     monkeypatch.setattr(cb.orchestration,'call',lambda *a,**kw:{'contract':good})
     r=cb.live_row({'id':'case','intent':'public','expected':True,'contract':good},0)
     assert r['cycle_ok'] and not r['llm_only_ok'] and not r['baseline_ok']
+
+
+def test_strict_prompt_has_schema_and_no_case_reference(monkeypatch):
+    good=compose('delivery',12345,7)
+    bad=json.dumps(good).replace('"amount": 12345', '"amount": 12345, "confirmations": {}')
+    responses=iter([bad,'лишнее поле confirmations',json.dumps(good)])
+    requests=[]
+    def chat(prompt,*a,**kw):
+        requests.append((prompt,kw['system']))
+        return {'mode':'gigachat','answer':next(responses)}
+    monkeypatch.setattr(ai,'chat',chat)
+    r=cb.live_row({'id':'hidden-case-id','intent':'public intent','expected':True,'contract':good},0)
+    assert not r['baseline_ok'] and r['cycle_ok']
+    assert r['raw_revision']==json.dumps(good)
+    assert r['baseline_verifier_errors'] and not r['revision_verifier_errors']
+    for prompt,system in requests:
+        assert 'hidden-case-id' not in prompt+system
+        assert '12345' not in system
+        assert 'window' in system and '"before"' in system and '"after"' in system
+    assert 'комментариев //' in requests[0][1]
+    assert 'paired-v22.1' in cb.PROTOCOL
+
+
+def test_competition_live_target_cannot_pass_without_uplift(monkeypatch,tmp_path):
+    import competition
+    import sys
+    monkeypatch.setattr(competition,'evaluate_file',lambda path: ({}, {'targets':{'accuracy_90':True}}))
+    monkeypatch.setattr(competition,'live',lambda doc: {'complete':True,'target_relative_25':False})
+    p=tmp_path/'report.json'
+    monkeypatch.setattr(sys,'argv',['competition.py','--live','--require-targets','--out',str(p)])
+    with pytest.raises(SystemExit) as exc:
+        competition.main()
+    assert exc.value.code==1
+    assert not json.loads(p.read_text())['targets']['live_relative_uplift_25']

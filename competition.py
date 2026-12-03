@@ -116,7 +116,9 @@ def live(doc):
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--dataset',default='benchmarks/synthetic.json');p.add_argument('--out',default='artifacts/benchmark.json');p.add_argument('--live',action='store_true');p.add_argument('--require-targets',action='store_true');a=p.parse_args();doc,r=evaluate_file(a.dataset)
-    if a.live:r['live_ab']=live(doc)
+    if a.live:
+        r['live_ab']=live(doc)
+        r['targets']['live_relative_uplift_25'] = r['live_ab']['target_relative_25']
     out=Path(a.out);out.parent.mkdir(parents=True,exist_ok=True);out.write_text(json.dumps(r,ensure_ascii=False,indent=2),encoding="utf-8");print(json.dumps({k:v for k,v in r.items() if k not in ('rows','live_ab')},ensure_ascii=False,indent=2))
     if a.live and not r['live_ab']['complete']:raise SystemExit(2)
     if a.require_targets and not all(r['targets'].values()):raise SystemExit(1)

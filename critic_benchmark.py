@@ -16,14 +16,35 @@ from technical.modelcheck import explore
 from ai_engine.experiment import parse
 
 TERMS = ('kind', 'amount', 'deadline')
-SCHEMA = ('DSL v1: JSON object with version=1, initial="locked", kind (delivery, service, '
-          'milestone, deposit, conditional), amount integer kopecks, deadline integer days; '
-          'rules objects with source,event,actor,window,target,recipient. Confirmations: '
-          'delivery_confirmed, service_accepted, milestone_accepted, asset_returned, '
-          'condition_confirmed respectively. Actor buyer except conditional oracle. '
-          'Release locked -> paid seller before deadline, timeout clock locked -> refunded buyer after deadline. '
-          'No transitions from terminal states. No invented parameters.')
-PROTOCOL = 'paired-v22.0'
+# Public DSL specification, not a reference answer or case-specific example.
+SCHEMA = """DSL v1: сформируй контракт только из намерения пользователя.
+Верни ровно один валидный JSON-объект. Без Markdown, пояснений, комментариев // или /* */,
+без лишних ключей. Все ключи и строковые значения в двойных кавычках.
+Ровно шесть ключей верхнего уровня: version, initial, kind, amount, deadline, rules.
+version = целое число 1; initial = строка "locked".
+kind: delivery (поставка), service (услуга), milestone (этап работ),
+deposit (оплата за возврат имущества), conditional (внешнее условие).
+amount: целое число копеек (рубли умножить на 100); deadline: целое число дней от 1 до 365.
+rules: массив из ровно двух объектов. Каждый имеет ровно шесть строковых полей:
+source, event, actor, window, target, recipient.
+Правило выплаты: source="locked", window="before", target="paid", recipient="seller".
+Пара event/actor для каждого kind:
+delivery: delivery_confirmed / buyer
+service: service_accepted / buyer
+milestone: milestone_accepted / buyer
+deposit: asset_returned / buyer
+conditional: condition_confirmed / oracle.
+Правило возврата одинаково для всех типов:
+{"source":"locked","event":"timeout","actor":"clock","window":"after","target":"refunded","recipient":"buyer"}
+window всегда строка "before" или "after", не число. actor никогда не null.
+Не добавляй confirmations, terminal_states, created, shipped или новые события.
+Не допускай переходов из paid/refunded. Не придумывай сумму, тип или срок.
+Если намерение противоречиво или неполно, не выдумывай контракт: верни объект с questions.
+Общий пример только формата, с вымышленными параметрами:
+{"version":1,"initial":"locked","kind":"service","amount":9876543,"deadline":29,"rules":[{"source":"locked","event":"service_accepted","actor":"buyer","window":"before","target":"paid","recipient":"seller"},{"source":"locked","event":"timeout","actor":"clock","window":"after","target":"refunded","recipient":"buyer"}]}
+Числа из примера нельзя копировать в другой контракт. Определяй их из текущего намерения.
+"""
+PROTOCOL = 'paired-v22.1-strict-dsl'
 
 
 def same_terms(a, b):
@@ -99,7 +120,7 @@ def live_row(row, repeat):
     """Both arms share exactly one generated draft. All reference scoring happens afterwards."""
     from competition import safe_and_matches
     start = time.monotonic(); calls = 0; errors = []; raw = ''; initial = None; proposed = None
-    transport_ok = True; critique = None; tool_calls = []
+    transport_ok = True; critique = None; revision = None; tool_calls = []
     def ask(prompt, system, context=None):
         nonlocal calls, transport_ok
         calls += 1
@@ -112,7 +133,7 @@ def live_row(row, repeat):
             transport_ok = False
             errors.append('api:' + type(exc).__name__)
             return None
-    raw = ask(row['intent'], 'Generate one full JSON contract. '+SCHEMA)
+    raw = ask(row['intent'], 'Составь один полный JSON-контракт по намерению. '+SCHEMA)
     if raw is not None:
         try: initial = parse(raw)
         except ValueError: errors.append('generation:invalid_json')
@@ -121,10 +142,10 @@ def live_row(row, repeat):
         findings = {'verifier': verify(initial), 'graph': explore(initial)}
         tool_calls += ['verify_contract', 'critic_graph']
         critique = ask(json.dumps({'intent':row['intent'], 'draft':raw[:24000], 'findings':findings}, ensure_ascii=False),
-                       'Independent critic. Identify wrong intent, authority, timeout and repeated payout; propose corrections. '+SCHEMA)
+                       'Ты независимый критик. Сопоставь исходное намерение и черновик. Найди конкретные ошибки JSON, суммы, срока, типа, ролей и переходов. Укажи точные исправления. Не считай черновик верным без проверки. Следующая спецификация описывает допустимый контракт; для критики верни краткие замечания, не контракт. '+SCHEMA)
         if critique is not None:
             revision = ask(json.dumps({'intent':row['intent'], 'draft':raw[:24000], 'criticism':critique[:12000]}, ensure_ascii=False),
-                           'Return only full corrected JSON. Preserve already specified terms. '+SCHEMA)
+                           'Верни только полный исправленный JSON-контракт. Сверь параметры с исходным намерением, а не с примером. Не повторяй недопустимые поля черновика. '+SCHEMA)
             if revision is not None:
                 try: proposed = parse(revision)
                 except ValueError: errors.append('revision:invalid_json')
@@ -142,7 +163,8 @@ def live_row(row, repeat):
     # Reference visible only to this scoring phase, not to selection or LLM.
     return {'id':row['id'], 'repeat':repeat, 'baseline_ok':safe_and_matches(initial,row['contract']),
             'cycle_ok':safe_and_matches(chosen,row['contract']), 'llm_only_ok':safe_and_matches(llm_only_chosen,row['contract']), 'critic_candidate_ok':safe_and_matches(proposed,row['contract']),
-            'initial':initial, 'raw_generation':raw, 'candidate':proposed, 'chosen':chosen,
+            'initial':initial, 'raw_generation':raw, 'raw_revision':revision, 'candidate':proposed, 'chosen':chosen,
+            'baseline_verifier_errors':verify(initial)['errors'], 'revision_verifier_errors':verify(proposed)['errors'],
             'decision':decision, 'critique':critique, 'calls':calls, 'tools':tool_calls,
             'api_complete':transport_ok, 'errors':errors, 'seconds':round(time.monotonic()-start,3)}
 
