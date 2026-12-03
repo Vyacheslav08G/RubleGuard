@@ -119,7 +119,7 @@ def test_csv_roundtrip_and_detailed_summary(backend):
 def test_microphone_permissions(backend):
     from urllib.request import urlopen
     with urlopen(backend+'/') as r:
-        assert 'microphone=()' in r.headers['Permissions-Policy']
+        assert 'microphone=(self)' in r.headers['Permissions-Policy']
     with urlopen(backend+'/advanced') as r:
         assert 'microphone=()' in r.headers['Permissions-Policy']
 

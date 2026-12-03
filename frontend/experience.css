@@ -318,3 +318,5 @@
 .rg-home #fileStatus{overflow-wrap:anywhere;margin:5px 0}.rg-home #clearFile{margin-bottom:8px}.rg-home .rg-agent-reply{white-space:pre-wrap;overflow-wrap:anywhere}
 
 
+
+.rg-home .rg-voice{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 12px}.rg-home .rg-voice small{flex:1 1 200px;line-height:1.45;overflow-wrap:anywhere}.rg-home .rg-mic-button{min-height:44px;border:1px solid var(--emerald);border-radius:12px;font-weight:650;white-space:normal}.rg-home #startVoice{margin:8px 0 12px}.rg-home .rg-mic-button:disabled{opacity:.7}.rg-home .rg-mic-button[aria-pressed=true]{border:2px solid currentColor}

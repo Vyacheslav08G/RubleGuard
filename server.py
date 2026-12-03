@@ -31,7 +31,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('X-Frame-Options','DENY')
         self.send_header('Referrer-Policy','no-referrer')
         self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
-        self.send_header('Permissions-Policy','camera=(), geolocation=(), microphone=()')
+        microphone='(self)' if self.command=='GET' and urlsplit(self.path).path in ('/','/index.html') else '()'
+        self.send_header('Permissions-Policy','camera=(), geolocation=(), microphone='+microphone)
         if os.getenv('RG_PUBLIC_ORIGIN','').startswith('https://'):
             self.send_header('Strict-Transport-Security','max-age=31536000')
         super().end_headers()
@@ -107,7 +108,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             validate_request(self,post=True)
             p=urlsplit(self.path).path
-            d=read_json(self,maximum=750000 if p=='/api/account/agent-tasks/document' else 100000)
+            d=read_json(self,maximum=900000 if p=='/api/account/speech' else 750000 if p=='/api/account/agent-tasks/document' else 100000)
             if p=='/api/sandbox/event':
                 if not event_limit.allow(self.client_address[0]):raise accounts.AccountError('Слишком много событий.',429)
                 key=self.headers.get('Authorization','')
@@ -123,6 +124,10 @@ class Handler(BaseHTTPRequestHandler):
                     accounts.revoke(self.token());return self.send_json({'ok':True},cookie=self.account_cookie())
                 u=self.user()
                 if d.get('owner_id') is not None and d.get('owner_id')!=u['id']:raise accounts.AccountError('Аккаунт изменился. Обновите страницу.',409)
+                if p=='/api/account/speech':
+                    from technical import speech_input
+                    if not api_limit.allow(u['id']):raise accounts.AccountError('Слишком много запросов. Повторите позже.',429)
+                    return self.send_json(speech_input.transcribe(d))
                 if p=='/api/account/watch/settings':return self.send_json(proactive.settings(u['id'],d.get('enabled'),d.get('mode','offline')))
                 if p=='/api/account/watch/import':return self.send_json({'deal':proactive.import_draft(u['id'],d)},201)
                 if p=='/api/account/agent-tasks/source-key':return self.send_json(agent_runtime.issue_source_key(u['id'],d.get('id')))
