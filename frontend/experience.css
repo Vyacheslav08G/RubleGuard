@@ -320,3 +320,5 @@
 
 /* Microphone stays visible in the composer, including unsupported browsers. */
 .rg-home .rg-mic-button{min-height:44px;border:1px solid var(--emerald);border-radius:12px;font-weight:650;white-space:normal;line-height:1.35}.rg-home #startVoice{margin:8px 0 12px}.rg-home .rg-mic-button:disabled{opacity:.7;cursor:not-allowed}.rg-home #quickVoiceStatus{overflow-wrap:anywhere}
+
+.rg-home .rg-voice .rg-mic-button{flex:0 1 auto}.rg-home .rg-voice small{flex:1 1 100%}

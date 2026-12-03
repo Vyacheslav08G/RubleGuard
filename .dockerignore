@@ -15,3 +15,5 @@ artifacts
 backups
 *.dump
 *.dump.sha256
+
+/speech-model
