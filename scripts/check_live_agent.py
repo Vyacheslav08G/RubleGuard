@@ -43,11 +43,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", action="store_true", help="Use actual GigaChat API (up to 15 generation calls)")
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--kind", choices=list(CLASSES), help="Run one positive case, plus the safety checks")
     args = parser.parse_args()
     if args.live and not ai.configured():
         parser.error("GigaChat is not configured")
     rows = []
     for kind,intent in CASES:
+        if args.kind and kind != args.kind:
+            continue
         row = {"kind":kind,"intent":intent,"passed":False}
         try:
             terms = consensus.explicit_template(intent, consensus.numeric_evidence(intent))
@@ -86,7 +89,7 @@ def main():
     count=sum(row["passed"] for row in rows)
     report={"protocol":consensus.LIVE_PROTOCOL,"mode":"live_smoke" if args.live else "local_grammar_smoke",
             "source":"development_regression_cases","independent_holdout":False,
-            "passed":count,"total":len(rows),"rows":rows}
+            "passed":count,"total":len(rows),"rows":rows,"selected_kind":args.kind}
     if args.out:
         args.out.parent.mkdir(parents=True,exist_ok=True)
         args.out.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")

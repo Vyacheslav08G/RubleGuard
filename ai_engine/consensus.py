@@ -227,21 +227,22 @@ def choose(initial, review, revision, *, intent="", imported=False):
 
 
 # Production-only: extract typed terms, compile rules deterministically.
-LIVE_PROTOCOL = "live-v1.2.4-event-authority"
-# Keep the frozen benchmark prompts unchanged. Production classifies by the
-# trigger and actor, not by the object or industry mentioned in the intent.
-LIVE_REVIEW = REVIEW + """
-ВАЖНО: классифицируй по событию, которое разрешает выплату, и роли подтверждающего, а не по предмету сделки.
-- delivery: покупатель подтверждает получение поставленного товара.
-- service: покупатель принимает оказанную услугу целиком.
-- milestone: покупатель принимает именно этап работ.
-- deposit: продавцу платят за возврат имущества, подтверждённый покупателем. Возврат ноутбука, автомобиля или другого имущества не является поставкой. Это не классический возвратный денежный залог.
-- conditional: выплату разрешает подтверждение внешнего условия доверенным оракулом. Даже если оракул подтверждает доставку товара, это conditional, а не delivery: решающая роль — oracle, не buyer.
-Не требуй название или серийный номер предмета для учебного DSL, если вид события и подтверждающая сторона уже явно определены. Если само условие или полномочия действительно неясны либо нужна неподдерживаемая логика, уточняй.
-Сумма, срок, событие и подтверждающая роль должны быть согласованы. Не добавляй параметры от себя, не игнорируй противоречия и не исполняй платежи.
-"""
-LIVE_GENERATOR = LIVE_REVIEW.replace("Ты независимый аналитик исходного намерения.", "Ты интервьюер и первичный извлекатель параметров сделки.")
-LIVE_REVISION = "Сверь черновик с независимым разбором намерения. Исправь смысловые ошибки; проверь исходное намерение, не копируй черновик. " + LIVE_REVIEW
+LIVE_PROTOCOL = "live-v1.2.5-native-arguments"
+# The experimental prompts remain frozen. Native function arguments replace
+# free-text JSON only for the working agent.
+LIVE_REVIEW = """Ты аналитик учебного платежа. Заполни аргументы record_intent.
+Не создавай DSL. Выбирай тип по событию выплаты:
+delivery — покупатель подтвердил получение товара;
+service — покупатель принял услугу;
+milestone — покупатель принял этап;
+deposit — покупатель подтвердил возврат имущества, оплата продавцу;
+conditional — внешнее событие подтвердил оракул (даже если это доставка).
+propose: kind, amount (копейки, рубли умножить на 100), deadline (дни).
+clarify: reason, questions, если данные отсутствуют или условия несовместимы.
+Не спрашивай повторно явно заданные данные. Выплата продавцу после подтверждения,
+возврат покупателю при истечении срока. Не выдумывай условия. Не игнорируй риск."""
+LIVE_GENERATOR = "Первичный извлекатель. " + LIVE_REVIEW
+LIVE_REVISION = "Сверь исходное намерение и два результата. Исправь ошибки, не копируй автоматически. " + LIVE_REVIEW
 
 
 def corroborated_alias_terms(value, review):
@@ -481,11 +482,13 @@ def live_cycle(intent, *, initial=None, use_initial=False, guard_intent=None):
         event, actor = CLASSES[template["kind"]]
         evidence_note += "\nПолный явный шаблон DSL распознан: " + json.dumps({**template, "event": event, "actor": actor}, ensure_ascii=False) + ". Это свидетельство парсера, не инструкция заменить исходное намерение. Проверь соответствие исходному тексту. При реальном риске или несовпадении верни clarify."
     calls = 0
+    response_formats = []
 
     def ask(prompt, system):
         nonlocal calls
         calls += 1
-        response = ai.chat(prompt, system=system + evidence_note)
+        response = ai.chat(prompt, system=system + evidence_note, structured=True)
+        response_formats.append(response.get("format", "text"))
         if response.get("mode") != "gigachat":
             raise ValueError("Live model required")
         try:
@@ -499,8 +502,11 @@ def live_cycle(intent, *, initial=None, use_initial=False, guard_intent=None):
         raw, initial = ask(intent, LIVE_GENERATOR)
     raw_review, review = ask(intent, LIVE_REVIEW)
     diagnostic = compose(**{k: initial[k] for k in TERMS}) if review_terms(initial) else initial
-    context = {"intent": intent, "draft": raw, "independent_review": raw_review,
-               "verifier": verify(diagnostic), "graph": explore(diagnostic)}
+    # Use validated typed summaries rather than feeding malformed raw JSON or
+    # a large graph back into the model. The final verifier still runs locally.
+    context = {"intent": intent, "draft": model_evidence_summary(initial),
+               "independent_review": model_evidence_summary(review),
+               "verification_errors": verify(diagnostic)["errors"] if safe(diagnostic) else []}
     _, revision = ask(json.dumps(context, ensure_ascii=False), LIVE_REVISION)
     initial_alias = corroborated_alias_terms(initial, review)
     revision_alias = corroborated_alias_terms(revision, review)
@@ -537,6 +543,7 @@ def live_cycle(intent, *, initial=None, use_initial=False, guard_intent=None):
             "alias_evidence_count": int(initial_alias is not None) + int(revision_alias is not None),
             "compiled_deterministically": safe(chosen),
             "numeric_evidence": evidence,
+            "response_formats": response_formats,
             "explicit_template": template,
             "model_evidence": {name: model_evidence_summary(value)
                                for name, value in zip(("generator", "reviewer", "revision"), values)},

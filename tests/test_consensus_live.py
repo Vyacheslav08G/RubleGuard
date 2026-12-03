@@ -238,3 +238,59 @@ def test_concrete_grammar_never_discards_mismatched_asset_or_role():
         oracle+' После этого выплатить повторно.',
     ]:
         assert consensus.explicit_template(intent,consensus.numeric_evidence(intent)) is None
+
+
+def test_native_intent_uses_forced_function_and_preserves_numbers(monkeypatch):
+    from ai_engine import ai
+    monkeypatch.setattr(ai,'configured',lambda:True)
+    calls=[]
+    def complete(payload):
+        calls.append(payload)
+        assert payload['function_call']=={'name':'record_intent'}
+        assert payload['functions'][0]['name']=='record_intent'
+        assert payload['functions'][0]['parameters']['properties']['amount']['type']=='integer'
+        assert payload['messages'][1]['content']=='Поставка товара за 500 рублей.'
+        return {'choices':[{'message':{'function_call':{'name':'record_intent',
+            'arguments':{'action':'propose','kind':'delivery','amount':50000,'deadline':7,'reason':None,'questions':[]}}}}]}
+    monkeypatch.setattr(ai,'completion',complete)
+    reply=ai.chat('Поставка товара за 500 рублей.',system='Тест',structured=True)
+    assert reply['format']=='function_call'
+    assert json.loads(reply['answer'])=={'action':'propose','kind':'delivery','amount':50000,'deadline':7}
+    assert len(calls)==1
+
+
+@pytest.mark.parametrize('message',[
+    {'content':'произвольный текст'},
+    {'function_call':{'name':'execute_payment','arguments':{}}},
+    {'function_call':{'name':'record_intent','arguments':'{"amount":1,"amount":2}'}},
+])
+def test_native_intent_invalid_function_fails_closed(monkeypatch,message):
+    monkeypatch.setattr(ai,'configured',lambda:True)
+    monkeypatch.setattr(ai,'completion',lambda payload:{'choices':[{'message':message}]})
+    reply=ai.chat('test',structured=True)
+    assert reply['format']=='invalid_function_call'
+    assert json.loads(reply['answer'])=={}
+
+
+def test_native_cycle_requires_valid_real_model_evidence(monkeypatch):
+    from scripts.check_live_agent import CASES
+    monkeypatch.setattr(ai,'configured',lambda:True)
+    for kind,intent in CASES:
+        reply={'action':'propose','kind':kind,'amount':1500000,'deadline':10}
+        monkeypatch.setattr(ai,'completion',lambda payload:{'choices':[{'message':{'function_call':{'name':'record_intent','arguments':reply}}}]})
+        result=ai.generate(intent)
+        assert result['proposal']==compose(kind,1500000,10)
+        assert result['consensus']['response_formats']==['function_call']*3
+        assert result['consensus']['requires_confirmation']
+    monkeypatch.setattr(ai,'completion',lambda payload:{'choices':[{'message':{'content':'bad'}}]})
+    result=ai.generate(CASES[0][1])
+    assert 'proposal' not in result
+    assert result['consensus']['response_formats']==['invalid_function_call']*3
+
+
+def test_native_conflicting_inactive_fields_not_silently_removed(monkeypatch):
+    monkeypatch.setattr(ai,'configured',lambda:True)
+    args={'action':'propose','kind':'delivery','amount':1500000,'deadline':10,'reason':'unsafe_payout','questions':['Уточните подтверждение.']}
+    monkeypatch.setattr(ai,'completion',lambda payload:{'choices':[{'message':{'function_call':{'name':'record_intent','arguments':args}}}]})
+    from scripts.check_live_agent import CASES
+    assert 'proposal' not in ai.generate(CASES[0][1])
