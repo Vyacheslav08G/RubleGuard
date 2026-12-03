@@ -1,5 +1,5 @@
 {
-  "protocol": "paired-v22.0",
+  "protocol": "paired-v22.1",
   "mode": "local_recovery_challenge",
   "source": "synthetic",
   "llm_calls": 0,
@@ -75,19 +75,40 @@
       "counterexamples": {
         "Нет гарантированного возврата": [
           {
-            "from": "locked",
-            "to": "locked",
-            "event": "delivery_confirmed",
-            "actor": "buyer",
+            "event": "deadline_reached",
+            "actor": "clock",
             "window": "after",
+            "buyer_kopecks": 0,
+            "seller_kopecks": 0,
+            "from": "locked",
+            "to": "locked"
+          }
+        ],
+        "Резерв без достижимого расчёта": [
+          {
+            "event": "deadline_reached",
+            "actor": "clock",
+            "window": "after",
+            "buyer_kopecks": 0,
+            "seller_kopecks": 0,
+            "from": "locked",
+            "to": "locked"
+          }
+        ],
+        "Возврат после открытия спора недостижим": [
+          {
+            "from": "locked",
+            "to": "disputed",
+            "event": "dispute_opened",
+            "actor": "buyer",
+            "window": "before",
             "buyer_kopecks": 0,
             "seller_kopecks": 0
           }
         ],
-        "Возврат после открытия спора недостижим": [],
         "Нет достижимого корректного возврата": []
       },
-      "seconds": 0.1646
+      "seconds": 0.2291
     },
     {
       "id": "delivery-02",
@@ -149,7 +170,7 @@
         "verify_contract"
       ],
       "counterexamples": {},
-      "seconds": 0.0859
+      "seconds": 0.149
     },
     {
       "id": "delivery-03",
@@ -211,7 +232,7 @@
         "verify_contract"
       ],
       "counterexamples": {},
-      "seconds": 0.1184
+      "seconds": 0.1153
     },
     {
       "id": "delivery-04",
@@ -268,19 +289,40 @@
       "counterexamples": {
         "Нет гарантированного возврата": [
           {
-            "from": "locked",
-            "to": "locked",
-            "event": "delivery_confirmed",
-            "actor": "buyer",
+            "event": "deadline_reached",
+            "actor": "clock",
             "window": "after",
+            "buyer_kopecks": 0,
+            "seller_kopecks": 0,
+            "from": "locked",
+            "to": "locked"
+          }
+        ],
+        "Резерв без достижимого расчёта": [
+          {
+            "event": "deadline_reached",
+            "actor": "clock",
+            "window": "after",
+            "buyer_kopecks": 0,
+            "seller_kopecks": 0,
+            "from": "locked",
+            "to": "locked"
+          }
+        ],
+        "Возврат после открытия спора недостижим": [
+          {
+            "from": "locked",
+            "to": "disputed",
+            "event": "dispute_opened",
+            "actor": "buyer",
+            "window": "before",
             "buyer_kopecks": 0,
             "seller_kopecks": 0
           }
         ],
-        "Возврат после открытия спора недостижим": [],
         "Нет достижимого корректного возврата": []
       },
-      "seconds": 0.1722
+      "seconds": 0.165
     },
     {
       "id": "delivery-05",
@@ -342,7 +384,7 @@
         "verify_contract"
       ],
       "counterexamples": {},
-      "seconds": 0.0886
+      "seconds": 0.1117
     },
     {
       "id": "delivery-06",
@@ -404,7 +446,7 @@
         "verify_contract"
       ],
       "counterexamples": {},
-      "seconds": 0.0903
+      "seconds": 0.113
     },
     {
       "id": "service-01",
@@ -461,19 +503,40 @@
       "counterexamples": {
         "Нет гарантированного возврата": [
           {
+            "event": "deadline_reached",
+            "actor": "clock",
+            "window": "after",
+            "buyer_kopecks": 0,
+            "seller_kopecks": 0,
             "from": "locked",
-            "to": "locked",
+            "to": "locked"
+          }
+        ],
+        "Резерв без достижимого расчёта": [
+          {
+            "event": "deadline_reached",
+            "actor": "clock",
+            "window": "after",
+            "buyer_kopecks": 0,
+            "seller_kopecks": 0,
+            "from": "locked",
+            "to": "locked"
+          }
+        ],
+        "Возврат после открытия спора недостижим": [
+          {
+            "from": "locked",
+            "to": "disputed",
             "event": "dispute_opened",
             "actor": "buyer",
-            "window": "after",
+            "window": "before",
             "buyer_kopecks": 0,
             "seller_kopecks": 0
           }
         ],
-        "Возврат после открытия спора недостижим": [],
         "Нет достижимого корректного возврата": []
       },
-      "seconds": 0.1677
+      "seconds": 0.1532
     },
     {
       "id": "service-02",
@@ -535,7 +598,7 @@
         "verify_contract"
       ],
       "counterexamples": {},
-      "seconds": 0.0867
+      "seconds": 0.1168
     },
     {
       "id": "service-03",
@@ -597,7 +660,7 @@
         "verify_contract"
       ],
       "counterexamples": {},
-      "seconds": 0.0914
+      "seconds": 0.0954
     },
     {
       "id": "service-04",
@@ -654,19 +717,40 @@
       "counterexamples": {
         "Нет гарантированного возврата": [
           {
+            "event": "deadline_reached",
+            "actor": "clock",
+            "window": "after",
+            "buyer_kopecks": 0,
+            "seller_kopecks": 0,
             "from": "locked",
-            "to": "locked",
+            "to": "locked"
+          }
+        ],
+        "Резерв без достижимого расчёта": [
+          {
+            "event": "deadline_reached",
+            "actor": "clock",
+            "window": "after",
+            "buyer_kopecks": 0,
+            "seller_kopecks": 0,
+            "from": "locked",
+            "to": "locked"
+          }
+        ],
+        "Возврат после открытия спора недостижим": [
+          {
+            "from": "locked",
+            "to": "disputed",
             "event": "dispute_opened",
             "actor": "buyer",
-            "window": "after",
+            "window": "before",
             "buyer_kopecks": 0,
             "seller_kopecks": 0
           }
         ],
-        "Возврат после открытия спора недостижим": [],
         "Нет достижимого корректного возврата": []
       },
-      "seconds": 0.1281
+      "seconds": 0.1636
     },
     {
       "id": "service-05",
@@ -728,7 +812,7 @@
         "verify_contract"
       ],
       "counterexamples": {},
-      "seconds": 0.0855
+      "seconds": 0.0978
     },
     {
       "id": "service-06",
@@ -790,7 +874,7 @@
         "verify_contract"
       ],
       "counterexamples": {},
-      "seconds": 0.0995
+      "seconds": 0.1544
     },
     {
       "id": "milestone-01",
@@ -847,19 +931,40 @@
       "counterexamples": {
         "Нет гарантированного возврата": [
           {
+            "event": "deadline_reached",
+            "actor": "clock",
+            "window": "after",
+            "buyer_kopecks": 0,
+            "seller_kopecks": 0,
             "from": "locked",
-            "to": "locked",
+            "to": "locked"
+          }
+        ],
+        "Резерв без достижимого расчёта": [
+          {
+            "event": "deadline_reached",
+            "actor": "clock",
+            "window": "after",
+            "buyer_kopecks": 0,
+            "seller_kopecks": 0,
+            "from": "locked",
+            "to": "locked"
+          }
+        ],
+        "Возврат после открытия спора недостижим": [
+          {
+            "from": "locked",
+            "to": "disputed",
             "event": "dispute_opened",
             "actor": "buyer",
-            "window": "after",
+            "window": "before",
             "buyer_kopecks": 0,
             "seller_kopecks": 0
           }
         ],
-        "Возврат после открытия спора недостижим": [],
         "Нет достижимого корректного возврата": []
       },
-      "seconds": 0.1347
+      "seconds": 0.1491
     },
     {
       "id": "milestone-02",
@@ -921,7 +1026,7 @@
         "verify_contract"
       ],
       "counterexamples": {},
-      "seconds": 0.1005
+      "seconds": 0.1044
     },
     {
       "id": "milestone-03",
@@ -983,7 +1088,7 @@
         "verify_contract"
       ],
       "counterexamples": {},
-      "seconds": 0.0892
+      "seconds": 0.0936
     },
     {
       "id": "milestone-04",
@@ -1040,19 +1145,40 @@
       "counterexamples": {
         "Нет гарантированного возврата": [
           {
+            "event": "deadline_reached",
+            "actor": "clock",
+            "window": "after",
+            "buyer_kopecks": 0,
+            "seller_kopecks": 0,
             "from": "locked",
-            "to": "locked",
+            "to": "locked"
+          }
+        ],
+        "Резерв без достижимого расчёта": [
+          {
+            "event": "deadline_reached",
+            "actor": "clock",
+            "window": "after",
+            "buyer_kopecks": 0,
+            "seller_kopecks": 0,
+            "from": "locked",
+            "to": "locked"
+          }
+        ],
+        "Возврат после открытия спора недостижим": [
+          {
+            "from": "locked",
+            "to": "disputed",
             "event": "dispute_opened",
             "actor": "buyer",
-            "window": "after",
+            "window": "before",
             "buyer_kopecks": 0,
             "seller_kopecks": 0
           }
         ],
-        "Возврат после открытия спора недостижим": [],
         "Нет достижимого корректного возврата": []
       },
-      "seconds": 0.1312
+      "seconds": 0.1558
     },
     {
       "id": "milestone-05",
@@ -1114,7 +1240,7 @@
         "verify_contract"
       ],
       "counterexamples": {},
-      "seconds": 0.0896
+      "seconds": 0.1011
     },
     {
       "id": "milestone-06",
@@ -1176,7 +1302,7 @@
         "verify_contract"
       ],
       "counterexamples": {},
-      "seconds": 0.0839
+      "seconds": 0.0984
     },
     {
       "id": "deposit-01",
@@ -1233,19 +1359,40 @@
       "counterexamples": {
         "Нет гарантированного возврата": [
           {
-            "from": "locked",
-            "to": "locked",
-            "event": "asset_returned",
-            "actor": "buyer",
+            "event": "deadline_reached",
+            "actor": "clock",
             "window": "after",
+            "buyer_kopecks": 0,
+            "seller_kopecks": 0,
+            "from": "locked",
+            "to": "locked"
+          }
+        ],
+        "Резерв без достижимого расчёта": [
+          {
+            "event": "deadline_reached",
+            "actor": "clock",
+            "window": "after",
+            "buyer_kopecks": 0,
+            "seller_kopecks": 0,
+            "from": "locked",
+            "to": "locked"
+          }
+        ],
+        "Возврат после открытия спора недостижим": [
+          {
+            "from": "locked",
+            "to": "disputed",
+            "event": "dispute_opened",
+            "actor": "buyer",
+            "window": "before",
             "buyer_kopecks": 0,
             "seller_kopecks": 0
           }
         ],
-        "Возврат после открытия спора недостижим": [],
         "Нет достижимого корректного возврата": []
       },
-      "seconds": 0.1358
+      "seconds": 0.1773
     },
     {
       "id": "deposit-02",
@@ -1307,7 +1454,7 @@
         "verify_contract"
       ],
       "counterexamples": {},
-      "seconds": 0.0851
+      "seconds": 0.1012
     },
     {
       "id": "deposit-03",
@@ -1369,7 +1516,7 @@
         "verify_contract"
       ],
       "counterexamples": {},
-      "seconds": 0.087
+      "seconds": 0.0943
     },
     {
       "id": "deposit-04",
@@ -1426,19 +1573,40 @@
       "counterexamples": {
         "Нет гарантированного возврата": [
           {
-            "from": "locked",
-            "to": "locked",
-            "event": "asset_returned",
-            "actor": "buyer",
+            "event": "deadline_reached",
+            "actor": "clock",
             "window": "after",
+            "buyer_kopecks": 0,
+            "seller_kopecks": 0,
+            "from": "locked",
+            "to": "locked"
+          }
+        ],
+        "Резерв без достижимого расчёта": [
+          {
+            "event": "deadline_reached",
+            "actor": "clock",
+            "window": "after",
+            "buyer_kopecks": 0,
+            "seller_kopecks": 0,
+            "from": "locked",
+            "to": "locked"
+          }
+        ],
+        "Возврат после открытия спора недостижим": [
+          {
+            "from": "locked",
+            "to": "disputed",
+            "event": "dispute_opened",
+            "actor": "buyer",
+            "window": "before",
             "buyer_kopecks": 0,
             "seller_kopecks": 0
           }
         ],
-        "Возврат после открытия спора недостижим": [],
         "Нет достижимого корректного возврата": []
       },
-      "seconds": 0.1412
+      "seconds": 0.1836
     },
     {
       "id": "deposit-05",
@@ -1500,7 +1668,7 @@
         "verify_contract"
       ],
       "counterexamples": {},
-      "seconds": 0.1161
+      "seconds": 0.0909
     },
     {
       "id": "deposit-06",
@@ -1562,7 +1730,7 @@
         "verify_contract"
       ],
       "counterexamples": {},
-      "seconds": 0.0941
+      "seconds": 0.1077
     },
     {
       "id": "conditional-01",
@@ -1619,19 +1787,40 @@
       "counterexamples": {
         "Нет гарантированного возврата": [
           {
-            "from": "locked",
-            "to": "locked",
-            "event": "condition_confirmed",
-            "actor": "oracle",
+            "event": "deadline_reached",
+            "actor": "clock",
             "window": "after",
+            "buyer_kopecks": 0,
+            "seller_kopecks": 0,
+            "from": "locked",
+            "to": "locked"
+          }
+        ],
+        "Резерв без достижимого расчёта": [
+          {
+            "event": "deadline_reached",
+            "actor": "clock",
+            "window": "after",
+            "buyer_kopecks": 0,
+            "seller_kopecks": 0,
+            "from": "locked",
+            "to": "locked"
+          }
+        ],
+        "Возврат после открытия спора недостижим": [
+          {
+            "from": "locked",
+            "to": "disputed",
+            "event": "dispute_opened",
+            "actor": "buyer",
+            "window": "before",
             "buyer_kopecks": 0,
             "seller_kopecks": 0
           }
         ],
-        "Возврат после открытия спора недостижим": [],
         "Нет достижимого корректного возврата": []
       },
-      "seconds": 0.1698
+      "seconds": 0.1576
     },
     {
       "id": "conditional-02",
@@ -1693,7 +1882,7 @@
         "verify_contract"
       ],
       "counterexamples": {},
-      "seconds": 0.1092
+      "seconds": 0.0945
     },
     {
       "id": "conditional-03",
@@ -1755,7 +1944,7 @@
         "verify_contract"
       ],
       "counterexamples": {},
-      "seconds": 0.0948
+      "seconds": 0.0962
     },
     {
       "id": "conditional-04",
@@ -1812,19 +2001,40 @@
       "counterexamples": {
         "Нет гарантированного возврата": [
           {
-            "from": "locked",
-            "to": "locked",
-            "event": "condition_confirmed",
-            "actor": "oracle",
+            "event": "deadline_reached",
+            "actor": "clock",
             "window": "after",
+            "buyer_kopecks": 0,
+            "seller_kopecks": 0,
+            "from": "locked",
+            "to": "locked"
+          }
+        ],
+        "Резерв без достижимого расчёта": [
+          {
+            "event": "deadline_reached",
+            "actor": "clock",
+            "window": "after",
+            "buyer_kopecks": 0,
+            "seller_kopecks": 0,
+            "from": "locked",
+            "to": "locked"
+          }
+        ],
+        "Возврат после открытия спора недостижим": [
+          {
+            "from": "locked",
+            "to": "disputed",
+            "event": "dispute_opened",
+            "actor": "buyer",
+            "window": "before",
             "buyer_kopecks": 0,
             "seller_kopecks": 0
           }
         ],
-        "Возврат после открытия спора недостижим": [],
         "Нет достижимого корректного возврата": []
       },
-      "seconds": 0.1561
+      "seconds": 0.1745
     },
     {
       "id": "conditional-05",
@@ -1886,7 +2096,7 @@
         "verify_contract"
       ],
       "counterexamples": {},
-      "seconds": 0.0915
+      "seconds": 0.0998
     },
     {
       "id": "conditional-06",
@@ -1948,7 +2158,7 @@
         "verify_contract"
       ],
       "counterexamples": {},
-      "seconds": 0.0926
+      "seconds": 0.1368
     }
   ],
   "note": "Fixed synthetic drafts include deliberately inserted defects. This is a recovery stress test, not a live single-generation comparison. Rejecting original dangerous drafts is measured separately.",

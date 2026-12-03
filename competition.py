@@ -2,8 +2,7 @@
 No live metrics are produced unless --live is explicitly selected with credentials.
 """
 import argparse, hashlib, json, time
-from ai_engine.deal_risks import assess_risk
-from ai_engine.local_interview import interpret
+from ai_engine.local_interview import screen_turn
 from collections import Counter
 from pathlib import Path
 from ai_engine import ai
@@ -29,21 +28,37 @@ def properties(c):
             'no_counterexample':not explore(c)['counterexamples']}
 
 
-def load_cases(path):
+G1_PROPERTIES = {'no_circular_wait', 'consistent_outcomes', 'conditional_payout',
+                 'timeout_exit', 'dispute_refund_reachable', 'release_path'}
+G1_FAILURES = {'circular': {'no_circular_wait'}, 'contradiction': {'consistent_outcomes'},
+               'no_exit': {'timeout_exit', 'conditional_payout', 'dispute_refund_reachable'}}
+
+
+def load_cases(path, *, require_g1=False):
     doc=json.loads(Path(path).read_text(encoding='utf-8'))
-    rows=doc['cases']; ids=set()
+    if require_g1 and doc.get('protocol') != 'sber7-g1-v1':
+        raise ValueError('Contest targets require the labelled G1 protocol')
+    rows=doc['cases']; ids=set(); intents=set()
     if doc.get('source') not in ('synthetic','official-adapted') or not isinstance(rows,list) or not rows: raise ValueError('Invalid dataset')
     for r in rows:
         if not isinstance(r['id'],str) or r['id'] in ids or type(r['expected']) is not bool or not isinstance(r['contract'],dict): raise ValueError('Unique ID, contract and boolean expected required')
         if doc.get('protocol') == 'sber7-g1-v1':
             gold = r.get('expected_properties')
             if (not isinstance(r.get('intent'),str) or not r['intent'].strip() or
-                    not isinstance(gold,dict) or not gold or not all(type(v) is bool for v in gold.values()) or
+                    not isinstance(gold,dict) or not G1_PROPERTIES <= gold.keys() or not all(type(v) is bool for v in gold.values()) or
                     r.get('expected_action') != ('propose' if r['expected'] else 'clarify') or
                     (r['expected'] and (r.get('trap') is not None or not all(gold.values()))) or
-                    (not r['expected'] and (r.get('trap') not in ('circular','contradiction','no_exit') or all(gold.values())))):
+                    (not r['expected'] and (r.get('trap') not in G1_FAILURES or not any(gold[k] is False for k in G1_FAILURES[r['trap']])))):
                 raise ValueError(f"Invalid G1 oracle: {r['id']}")
+            normalized = ' '.join(r['intent'].casefold().replace('ё','е').split()).rstrip('.!?')
+            if normalized in intents:
+                raise ValueError(f"Duplicate G1 intent: {r['id']}")
+            intents.add(normalized)
         ids.add(r['id'])
+    if doc.get('protocol') == 'sber7-g1-v1':
+        labels = {row['trap'] for row in rows if not row['expected']}
+        if len(rows) != 50 or sum(row['expected'] for row in rows) != 30 or labels != set(G1_FAILURES):
+            raise ValueError('G1 requires 30 valid deals and 20 traps covering all three types')
     return doc
 
 
@@ -65,8 +80,7 @@ def evaluate(doc):
                       actual=admitted, correct=admitted == case['expected'], trap=case.get('trap'), properties=checks)
         if g1:
             gold = case['expected_properties']
-            risk = assess_risk(case['intent'])
-            _, proposal, questions = interpret(case['intent'], None) if not risk else ({}, None, [risk])
+            _, proposal, questions, risk = screen_turn(case['intent'])
             action = 'clarify' if questions and proposal is None else 'propose'
             matches = all(verdict['properties'].get(k) is expected for k, expected in gold.items())
             terms_ok = proposal == {k:contract[k] for k in ('kind','amount','deadline')}
@@ -97,9 +111,9 @@ def evaluate(doc):
     return summary
 
 
-def evaluate_file(path):
+def evaluate_file(path, *, require_g1=False):
     path = Path(path)
-    doc = load_cases(path)
+    doc = load_cases(path,require_g1=require_g1)
     result = evaluate(doc)
     result['dataset_sha256'] = hashlib.sha256(path.read_bytes()).hexdigest()
     return doc, result
@@ -115,8 +129,13 @@ def live(doc):
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--dataset',default='benchmarks/synthetic.json');p.add_argument('--out',default='artifacts/benchmark.json');p.add_argument('--live',action='store_true');p.add_argument('--require-targets',action='store_true');a=p.parse_args();doc,r=evaluate_file(a.dataset)
-    if a.live:r['live_ab']=live(doc)
+    p=argparse.ArgumentParser();p.add_argument('--dataset',default='benchmarks/synthetic.json');p.add_argument('--out',default='artifacts/benchmark.json');p.add_argument('--live',action='store_true');p.add_argument('--require-targets',action='store_true');a=p.parse_args();doc,r=evaluate_file(a.dataset,require_g1=a.require_targets)
+    if a.live:
+        try:
+            r['live_ab'] = live(doc)
+        except RuntimeError as exc:
+            p.exit(2, f'{exc}\n')
+        r['targets']['live_relative_25'] = r['live_ab']['target_relative_25']
     out=Path(a.out);out.parent.mkdir(parents=True,exist_ok=True);out.write_text(json.dumps(r,ensure_ascii=False,indent=2),encoding="utf-8");print(json.dumps({k:v for k,v in r.items() if k not in ('rows','live_ab')},ensure_ascii=False,indent=2))
     if a.live and not r['live_ab']['complete']:raise SystemExit(2)
     if a.require_targets and not all(r['targets'].values()):raise SystemExit(1)

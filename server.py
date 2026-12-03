@@ -7,9 +7,10 @@ from ai_engine import agent_runtime; from ai_engine import interview; from ai_en
 from technical import accounts; from ai_engine import agent; from ai_engine import orchestration; from technical import platform_extra; from ai_engine import knowledge; from ai_engine import labtools; from technical import reports
 import subprocess, threading, socket
 from technical.engine import compose,verify,critique,execute,balances,benchmark,simulate
-from technical.audit import audit,repair
+from technical.audit import audit
 from ai_engine.ai import chat,generate,configured
-from ai_engine.deal_risks import assess_risk, QUESTIONS
+from ai_engine.deal_risks import require_compatible_intent
+from technical.engine import ClarificationRequired
 from technical.modelcheck import explore
 from ai_engine.experiment import compare, parse
 from technical.http_hardening import validate_request, read_json, LimitedHTTPServer, RateLimit
@@ -139,30 +140,27 @@ class Handler(BaseHTTPRequestHandler):
                 try:raw=reports.pdf(d['contract'])
                 except ImportError:return self.send_json({'error':'Установите reportlab: pip install -r requirements.txt'},503)
                 self.send_response(200);self.send_header('Content-Type','application/pdf');self.send_header('Content-Disposition','attachment; filename=RubleGuard-audit.pdf');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(raw)));self.end_headers();self.wfile.write(raw);return
-            elif p=='/api/compose':
-                intent = d.get('intent', '')
-                if not isinstance(intent, str) or len(intent) > 8000:
-                    raise accounts.AccountError('Введите описание до 8000 символов.')
-                risk = assess_risk(intent)
-                if risk:
-                    raise accounts.AccountError(QUESTIONS[risk], 422)
-                r=compose(d['kind'],d['amount'],d['deadline'],d.get('trap'))
-            elif p=='/api/verify':r=critique(d['contract'])
+            elif p=='/api/compose':r=labtools.compose_tool(d)
+            elif p=='/api/verify':
+                require_compatible_intent(d.get('intent',''))
+                r=critique(d['contract'])
             elif p=='/api/audit':r=audit(d['contract'])
-            elif p=='/api/repair':r=repair(d['contract'])
+            elif p=='/api/repair':r=labtools.repair_tool(d)
             elif p=='/api/chat':r=chat(str(d['message'])[:8000],d.get('contract'),history=d.get('history'),system=('You advise on sandbox DSL contracts. Answer in English. Never claim real payments or ask for secrets. The deterministic verifier has priority.' if d.get('language')=='en' else None))
             elif p=='/api/generate':
+                require_compatible_intent(d.get('intent'))
                 if not configured():return self.send_json({'error':'Подключите GigaChat на сервере или используйте «Разобрать без AI».'},400)
-                r=generate(str(d['intent'])[:8000])
+                r=generate(d['intent'])
             elif p=='/api/execute':
                 c=d['contract'];s=execute(c,d['state'],d['event'],d['actor'],d['day']);r={'state':s,'balances':balances(c,s)}
             elif p=='/api/simulate':r=simulate(d['contract'],d['events'])
             elif p=='/api/modelcheck':r=explore(d['contract'])
-            elif p=='/api/experiment':r=compare(d['contract'])
+            elif p=='/api/experiment':r=compare(d['contract'], d.get('intent',''))
             elif p=='/api/benchmark':r=benchmark()
             elif p=='/api/compare-scenarios':r=compare_scenarios(d)
             else:return self.send_json({'error':'Unknown route'},404)
             self.send_json(r)
+        except ClarificationRequired as e:self.send_json({'error':str(e)},422)
         except (BrokenPipeError,ConnectionResetError):pass
         except socket.timeout:self.send_json({'error':'Превышено время ожидания.'},408)
         except accounts.AccountError as e:self.send_json({'error':str(e)},e.status)

@@ -1,6 +1,7 @@
 """Shared bounded tools for MCP and the web laboratory."""
 import json; from ai_engine import ai; from ai_engine import agent; from ai_engine import knowledge
-from technical.engine import compose,verify,CLASSES
+from technical.engine import compose,verify,CLASSES,TRAPS
+from ai_engine.deal_risks import require_compatible_intent
 from technical.modelcheck import explore
 from technical.audit import audit,repair
 from ai_engine.insights import compare_scenarios
@@ -28,7 +29,14 @@ def critic(d):
 def graph(d):
  c=d['contract'];return {'contract':c,'verdict':verify(c),'graph':explore(c)}
 
-def compose_tool(d):return compose(d['kind'],d['amount'],d['deadline'],d.get('trap'))
-TOOLS={'compose_contract':(compose_tool,{'kind':{'type':'string'},'amount':{'type':'integer'},'deadline':{'type':'integer'}},['kind','amount','deadline']), 'verify_contract':(graph,{'contract':{'type':'object'}},['contract']), 'repair_contract':(lambda d:repair(d['contract']),{'contract':{'type':'object'}},['contract']), 'run_agent':(agent.run,{'source':{'type':'string'},'kind':{'type':'string'},'amount':{'type':'integer'},'deadline':{'type':'integer'},'trap':{'type':['string','null']},'intent':{'type':'string'},'recommend':{'type':'boolean'}},['source']), 'critic':(critic,{'contract':{'type':'object'},'ai':{'type':'boolean'}},['contract']), 'search_knowledge':(lambda d:knowledge.retrieve(d['query']),{'query':{'type':'string'}},['query']), 'compare_variants':(multi,{'amount':{'type':'integer'},'variants':{'type':'array'},'ai':{'type':'boolean'}},['amount','variants'])}
+def compose_tool(d):
+    require_compatible_intent(d.get('intent', ''))
+    return compose(d['kind'],d['amount'],d['deadline'],d.get('trap'))
+
+def repair_tool(d):
+    require_compatible_intent(d.get('intent', ''))
+    return repair(d['contract'])
+
+TOOLS={'compose_contract':(compose_tool,{'intent':{'type':'string','maxLength':8000},'trap':{'enum':[None,'',*TRAPS]},'kind':{'type':'string'},'amount':{'type':'integer'},'deadline':{'type':'integer'}},['kind','amount','deadline']), 'verify_contract':(graph,{'contract':{'type':'object'}},['contract']), 'repair_contract':(repair_tool,{'contract':{'type':'object'},'intent':{'type':'string','maxLength':8000}},['contract']), 'run_agent':(agent.run,{'source':{'type':'string'},'kind':{'type':'string'},'amount':{'type':'integer'},'deadline':{'type':'integer'},'trap':{'type':['string','null']},'intent':{'type':'string'},'recommend':{'type':'boolean'}},['source']), 'critic':(critic,{'contract':{'type':'object'},'ai':{'type':'boolean'}},['contract']), 'search_knowledge':(lambda d:knowledge.retrieve(d['query']),{'query':{'type':'string'}},['query']), 'compare_variants':(multi,{'amount':{'type':'integer'},'variants':{'type':'array'},'ai':{'type':'boolean'}},['amount','variants'])}
 
 TOOLS["simulate_contract"]=(lambda d:audit(d["contract"]),{"contract":{"type":"object"}},["contract"])
