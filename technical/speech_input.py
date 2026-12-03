@@ -8,7 +8,7 @@ from pathlib import Path
 from technical.accounts import AccountError
 
 SAMPLE_RATE=16000
-MAX_SECONDS=20
+MAX_SECONDS=60
 MAX_BYTES=SAMPLE_RATE*2*MAX_SECONDS
 _lock=threading.Lock()
 _model=None
@@ -16,7 +16,7 @@ _model=None
 def decode_audio(data):
     encoded=data.get('pcm')
     if not isinstance(encoded,str) or len(encoded)>((MAX_BYTES+2)//3)*4:
-        raise AccountError('Запись должна быть не длиннее 20 секунд.',413)
+        raise AccountError('Запись должна быть не длиннее 60 секунд.',413)
     try:raw=base64.b64decode(encoded,validate=True)
     except (ValueError,binascii.Error):raise AccountError('Некорректная запись.',422) from None
     if len(raw)<SAMPLE_RATE//2 or len(raw)>MAX_BYTES or len(raw)%2:

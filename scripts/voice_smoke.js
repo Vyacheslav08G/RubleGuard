@@ -2,7 +2,7 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const src=fs.readFileSync(require('node:path').join(__dirname,'../frontend/site.js'),'utf8');
-const block=src.slice(src.indexOf('let activeSpeech=null'),src.indexOf('function followup'));
+const block=src.slice(src.indexOf('const VOICE_SECONDS=60'),src.indexOf('function followup'));
 const tick=()=>new Promise(r=>setImmediate(r));
 function deferred(){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return {promise,resolve,reject}}
 class Elem{
@@ -31,7 +31,8 @@ class Elem{
  const pending=mic.onclick();assert.equal(mic.disabled,true);assert.equal(cancel.hidden,false);assert.equal(vm.runInContext('voiceBusy()',context),true);
  permission.resolve({getTracks:()=>[track]});await pending;assert.match(mic.textContent,/Завершить/);assert.equal(mic.disabled,false);
  assert.equal(vm.runInContext('voiceBusy()',context),true);
- processor.onaudioprocess({inputBuffer:{getChannelData:()=>new Float32Array(8000).fill(.2)}});
+ for(let i=0;i<80;i++)processor.onaudioprocess({inputBuffer:{getChannelData:()=>new Float32Array(8000).fill(.2)}});
+ assert.equal(vm.runInContext('voiceBusy()',context),true);assert.match(host.children[2].textContent,/40 \/ 60/);
  await mic.onclick();assert.equal(track.stopped,true);assert.equal(vm.runInContext('voiceBusy()',context),true);
  response.resolve({ok:true,json:async()=>({text:'четырнадцать тысяч рублей'})});await tick();await tick();
  assert.equal(input.value,'четырнадцать тысяч рублей');assert.equal(vm.runInContext('voiceBusy()',context),false);assert.equal(mic.disabled,false);

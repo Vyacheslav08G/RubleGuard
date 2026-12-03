@@ -40,6 +40,7 @@ async function uploadDocument(file,message,mode){
  newConversation=false;$('taskView').value='active';archiveOffset=0;selected=result.id;await refresh(true);
 }
 function downloadLocal(name,text,type='application/json'){const url=URL.createObjectURL(new Blob([text],{type}));const a=E('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+const VOICE_SECONDS=60;
 let activeSpeech=null,activeRecording=null,voiceEpoch=0;
 let renderedTaskId=null;
 const summaryCache=new Map();
@@ -52,7 +53,7 @@ function stopVoice(){
  if(window.speechSynthesis)window.speechSynthesis.cancel();
 }
 function serverVoice(host,input){
- const notice=host.querySelector('small')||E('small','Нажимая «Диктовать (Vosk)», вы разрешаете отправить до 20 секунд аудио на RubleGuard для локального распознавания. Не диктуйте секреты.');
+ const notice=host.querySelector('small')||E('small','Нажимая «Диктовать (Vosk)», вы разрешаете отправить до 60 секунд аудио на RubleGuard для локального распознавания. Не диктуйте секреты.');
  notice.setAttribute('role','status');
  const button=host.querySelector('button')||E('button','🎙 Диктовать (Vosk)','quiet rg-mic-button');
  const cancel=E('button','Отменить','quiet');cancel.type='button';cancel.hidden=true;
@@ -64,14 +65,14 @@ function serverVoice(host,input){
   if(!user||busy)return;
   stopVoice();
   const owner=user.id,epoch=voiceEpoch;
-  let context=null,stream=null,source=null,processor=null,mute=null,timer=null,permissionTimer=null,requestTimer=null,chunks=[],length=0,ended=false,requestController=null;
+  let context=null,stream=null,source=null,processor=null,mute=null,timer=null,permissionTimer=null,requestTimer=null,chunks=[],length=0,ended=false,requestController=null,interrupted=false,transport='legacy';
   const session={button,phase:'permission',cancel:()=>abort(),finish:()=>finish()};
   activeRecording=session;
-  const current=()=>activeRecording===session&&voiceEpoch===epoch&&user?.id===owner&&input.isConnected&&!input.closest('[hidden]');
+  const current=()=>activeRecording===session&&voiceEpoch===epoch&&user?.id===owner&&input.isConnected;
   const reset=()=>{button.textContent='🎙 Диктовать (Vosk)';button.setAttribute('aria-pressed','false');button.disabled=false;cancel.hidden=true;cancel.onclick=null;};
   function cleanup(){
    clearTimeout(timer);clearTimeout(permissionTimer);
-   if(processor){processor.onaudioprocess=null;try{processor.disconnect()}catch{}}
+   if(processor){if(processor.port){processor.port.onmessage=null;try{processor.port.close()}catch{}}else processor.onaudioprocess=null;try{processor.disconnect()}catch{}}
    if(source)try{source.disconnect()}catch{}
    if(mute)try{mute.disconnect()}catch{}
    if(stream)stream.getTracks().forEach(t=>{t.onended=null;t.stop()});
@@ -89,14 +90,14 @@ function serverVoice(host,input){
    if(length<rate/4){release();notice.textContent='Запись слишком короткая. Говорите не менее секунды.';return}
    try{
     const samples=new Float32Array(length);let off=0;for(const chunk of chunks){samples.set(chunk,off);off+=chunk.length}
-    const n=Math.min(320000,Math.floor(length*16000/rate)),pcm=new Uint8Array(n*2),view=new DataView(pcm.buffer);
+    const n=Math.min(VOICE_SECONDS*16000,Math.floor(length*16000/rate)),pcm=new Uint8Array(n*2),view=new DataView(pcm.buffer);
     for(let i=0;i<n;i++){const start=Math.floor(i*rate/16000),end=Math.max(start+1,Math.floor((i+1)*rate/16000));let sum=0,count=0;for(let j=start;j<Math.min(end,length);j++){sum+=samples[j];count++}const v=Math.max(-1,Math.min(1,count?sum/count:0));view.setInt16(i*2,Math.round(v<0?v*32768:v*32767),true)}
     let binary='';for(let i=0;i<pcm.length;i+=8192)binary+=String.fromCharCode(...pcm.subarray(i,i+8192));
-    requestController=new AbortController();requestTimer=setTimeout(()=>requestController.abort(),45000);
+    requestController=new AbortController();requestTimer=setTimeout(()=>requestController.abort(),120000);
     const response=await fetch('/api/account/speech',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({pcm:btoa(binary),owner_id:owner}),signal:requestController.signal});
     let r;try{r=await response.json()}catch{throw Error('Сервер распознавания недоступен (HTTP '+response.status+').')}
     if(!response.ok)throw Error(r.error||'Ошибка распознавания.');
-    if(current()){input.value=(input.value.trim()+' '+r.text).trim().slice(0,input.maxLength>0?input.maxLength:2000);notice.textContent='Речь распознана. Проверьте сумму и срок перед отправкой.';input.focus()}
+    if(current()){input.value=(input.value.trim()+' '+r.text).trim().slice(0,input.maxLength>0?input.maxLength:2000);notice.textContent=(interrupted?'Микрофон отключился; сохранена записанная часть. ':'Речь распознана. ')+'Проверьте текст перед отправкой.';input.focus()}
    }catch(e){if(current())notice.textContent=e.name==='AbortError'?'Превышено время ожидания распознавания. Попробуйте короткую запись.':e.message}
    finally{if(activeRecording===session)release()}
   }
@@ -111,14 +112,34 @@ function serverVoice(host,input){
    if(!current()){stream.getTracks().forEach(t=>t.stop());cleanup();return}
    await resumed;
    if(!current()){cleanup();return}
-   clearTimeout(permissionTimer);
+   if(context.state!=='running')await context.resume();
+   if(!current()){cleanup();return}
    if(context.state!=='running')throw Error('AudioContext suspended');
-   source=context.createMediaStreamSource(stream);processor=context.createScriptProcessor(4096,1,1);mute=context.createGain();mute.gain.value=0;
-   processor.onaudioprocess=e=>{if(ended||session.phase!=='recording')return;const data=e.inputBuffer.getChannelData(0),remaining=Math.max(0,Math.floor(context.sampleRate*20)-length);if(remaining){const copy=new Float32Array(data.subarray(0,remaining));chunks.push(copy);length+=copy.length}if(length>=context.sampleRate*20)session.finish()};
-   stream.getTracks().forEach(t=>{t.onended=()=>abort('Микрофон отключён. Проверьте устройство.')});
+   source=context.createMediaStreamSource(stream);mute=context.createGain();mute.gain.value=0;
+   const capture=data=>{
+    if(ended||session.phase!=='recording'||!data?.length)return;
+    const remaining=Math.max(0,Math.floor(context.sampleRate*VOICE_SECONDS)-length);
+    if(remaining){const copy=new Float32Array(data.subarray(0,remaining));chunks.push(copy);length+=copy.length}
+    const seconds=Math.floor(length/context.sampleRate);
+    if(seconds!==session.seconds){session.seconds=seconds;notice.textContent='Слушаю… '+seconds+' / '+VOICE_SECONDS+' сек. Нажмите «Завершить запись». '}
+    if(length>=context.sampleRate*VOICE_SECONDS)session.finish()
+   };
+   // AudioWorklet keeps capture off the busy UI thread. Older browsers retain PCM fallback.
+   if(context.audioWorklet&&window.AudioWorkletNode){
+    try{
+     await context.audioWorklet.addModule('/voice-capture.js?v=47');
+     if(!current()){cleanup();return}
+     processor=new window.AudioWorkletNode(context,'rg-voice-capture',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});
+     processor.port.onmessage=e=>capture(e.data);transport='worklet';
+    }catch(e){if(!current()){cleanup();return}processor=null}
+   }
+   if(!processor){processor=context.createScriptProcessor(4096,1,1);processor.onaudioprocess=e=>capture(e.inputBuffer.getChannelData(0))}
+   if(!current()){cleanup();return}
+   clearTimeout(permissionTimer);
+   stream.getTracks().forEach(t=>{t.onended=()=>{if(ended)return;if(length>=context.sampleRate/4){interrupted=true;session.finish()}else abort('Микрофон отключён до записи. Проверьте устройство и разрешения.')}});
    source.connect(processor);processor.connect(mute);mute.connect(context.destination);
-   session.phase='recording';button.disabled=false;button.textContent='■ Завершить запись';button.setAttribute('aria-pressed','true');notice.textContent='Слушаю… Нажмите «Завершить запись», когда закончите.';
-   timer=setTimeout(()=>session.finish(),20000);
+   session.phase='recording';session.seconds=0;button.disabled=false;button.textContent='■ Завершить запись';button.setAttribute('aria-pressed','true');notice.textContent='Слушаю… 0 / '+VOICE_SECONDS+' сек.';
+   timer=setTimeout(()=>{if(length<context.sampleRate/4)abort('Микрофон не передал звук. Проверьте выбранное устройство.');else session.finish()},VOICE_SECONDS*1000);
   }catch(e){if(activeRecording!==session)return;const errors={NotAllowedError:'Доступ к микрофону запрещён. Разрешите его в настройках сайта и операционной системы.',NotFoundError:'Микрофон не найден.',NotReadableError:'Микрофон занят другим приложением.',SecurityError:'Браузер заблокировал микрофон.'};abort(errors[e.name]||'Не удалось открыть микрофон: '+e.name)}
  };
  host.append(button,cancel,notice)
@@ -134,7 +155,7 @@ function voiceOutput(host,getText){
  const status=E('small');status.setAttribute('role','status');
  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){play.disabled=true;status.textContent='Озвучивание не поддерживается браузером.'}
  play.onclick=()=>{
-  const text=getText();if(!text.trim()){status.textContent='Ответ ещё не готов.';return}
+  if(activeRecording){status.textContent='Сначала завершите запись.';return}const text=getText();if(!text.trim()){status.textContent='Ответ ещё не готов.';return}
   stopVoice();const chunks=speechChunks(text);let index=0,watchdog=null;
   const synth=window.speechSynthesis;
   const session={cancel:()=>{clearTimeout(watchdog);play.disabled=false;stop.disabled=true;status.textContent='Озвучивание остановлено.'}};
@@ -153,7 +174,7 @@ function voiceOutput(host,getText){
   };
   next()
  };
- stop.onclick=()=>stopVoice();controls.append(play,stop);host.append(controls,status)
+ stop.onclick=()=>{if(activeSpeech)stopVoice()};controls.append(play,stop);host.append(controls,status)
 }
 serverVoice($('quickVoice'),$('quickIntent'));
 window.addEventListener('pagehide',stopVoice);

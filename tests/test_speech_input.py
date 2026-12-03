@@ -7,7 +7,7 @@ from test_accounts import backend
 def test_pcm_validation():
     raw=b'\x00\x00'*16000
     assert speech_input.decode_audio({'pcm':base64.b64encode(raw).decode()})==raw
-    for value in ('!','',base64.b64encode(b'a'*9001).decode(), 'a'*900000,None):
+    for value in ('!','',base64.b64encode(b'a'*9001).decode(), 'a'*2600001,None):
         with pytest.raises(AccountError):speech_input.decode_audio({'pcm':value})
 
 def test_missing_model(monkeypatch,tmp_path):
@@ -41,3 +41,10 @@ def test_speech_endpoint_authentication(backend,monkeypatch):
     assert a('/api/account/speech',dict(payload,owner_id=uid),{'Origin':'https://other.test'})[0]==403
     code,result,_=a('/api/account/speech',dict(payload,owner_id=uid))
     assert code==200 and result['text']=='четырнадцать тысяч рублей'
+
+
+def test_one_minute_pcm_bound():
+    raw=b'\x00\x00'*(speech_input.SAMPLE_RATE*60)
+    assert speech_input.decode_audio({'pcm':base64.b64encode(raw).decode()})==raw
+    with pytest.raises(AccountError):
+        speech_input.decode_audio({'pcm':base64.b64encode(raw+b'\x00\x00').decode()})
