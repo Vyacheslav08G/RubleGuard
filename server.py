@@ -65,6 +65,17 @@ class Handler(BaseHTTPRequestHandler):
                 u=self.user();return self.send_json({'notifications':platform_extra.notifications(u['id'])} if path.endswith('notifications') else platform_extra.admin(u))
             except accounts.AccountError as e:return self.send_json({'error':str(e)},e.status)
         if path=='/api/account/watch':return self.send_json(proactive.status(self.user()['id']))
+        if path=='/api/account/agent-tasks/export':
+            from urllib.parse import parse_qs
+            from technical import document_exports
+            u=self.user()
+            if not api_limit.allow(u['id']):raise accounts.AccountError('Слишком много запросов. Повторите позже.',429)
+            query=parse_qs(urlsplit(self.path).query)
+            raw,mime,name=document_exports.export(u['id'],query.get('id',[''])[0],query.get('format',[''])[0])
+            self.send_response(200);self.send_header('Content-Type',mime)
+            self.send_header('Content-Disposition','attachment; filename="'+name+'"')
+            self.send_header('Content-Length',str(len(raw)));self.send_header('Cache-Control','no-store')
+            self.send_header('X-Content-Type-Options','nosniff');self.end_headers();self.wfile.write(raw);return
         if path=='/api/account/agent-tasks/archive':
             from urllib.parse import parse_qs
             try: offset=int(parse_qs(urlsplit(self.path).query).get('offset',['0'])[0])

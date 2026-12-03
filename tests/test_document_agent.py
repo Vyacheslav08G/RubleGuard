@@ -68,3 +68,31 @@ def test_pdf_extract():
     from reportlab.pdfgen import canvas
     raw=io.BytesIO();c=canvas.Canvas(raw);c.drawString(40,700,'Contract amount 12500 RUB');c.save()
     assert 'Contract amount 12500 RUB' in document_input.extract_bounded('.pdf',raw.getvalue())
+
+
+def test_export_formats_and_owner(backend):
+    from technical import document_exports
+    from technical.accounts import AccountError
+    from docx import Document
+    from pypdf import PdfReader
+    from pathlib import Path
+    a=client(backend);uid=a('/api/account/register',person('exportowner'))[1]['user']['id']
+    b=client(backend);b('/api/account/register',person('exportother'))
+    original=compose('delivery',1250000,14,'deadlock')
+    t=a('/api/account/agent-tasks/document',upload('contract.json',json.dumps(original).encode()))[1]
+    with pytest.raises(AccountError):document_exports.export(uid,t['id'],'json')
+    r=drain(uid);assert r['status']=='ready'
+    assert b('/api/account/agent-tasks/export?id='+r['id']+'&format=json')[0]==404
+    raw,_,_=document_exports.export(uid,r['id'],'json')
+    assert json.loads(raw)==compose('delivery',1250000,14)
+    raw,_,_=document_exports.export(uid,r['id'],'docx')
+    content='\n'.join(p.text for p in Document(io.BytesIO(raw)).paragraphs)
+    assert 'Исходная проверка: отклонена' in content and 'Повторное событие' in content
+    raw,_,_=document_exports.export(uid,r['id'],'csv')
+    assert raw.decode('utf-8-sig').splitlines()[1]=='delivery,1250000,14'
+    if any(Path(p).is_file() for p in document_exports.FONT_PATHS):
+        raw,_,_=document_exports.export(uid,r['id'],'zip')
+        with zipfile.ZipFile(io.BytesIO(raw)) as z:
+            assert len(z.namelist())==7
+            pdf=PdfReader(io.BytesIO(z.read('RubleGuard-report.pdf')))
+            assert 'RubleGuard' in ''.join(page.extract_text() for page in pdf.pages)
