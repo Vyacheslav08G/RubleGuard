@@ -1,0 +1,1956 @@
+{
+  "protocol": "paired-v22.0",
+  "mode": "local_recovery_challenge",
+  "source": "synthetic",
+  "llm_calls": 0,
+  "contest_metric": false,
+  "dataset_sha256": "050c2e63612560f653c7a7089a637347df70aec18abc883f758c0250fb909ba6",
+  "total": 30,
+  "a_correct": 20,
+  "b_correct": 30,
+  "a_accuracy": 0.6666666666666666,
+  "b_accuracy": 1.0,
+  "absolute_pp": 33.333333333333336,
+  "relative_pct": 50.0,
+  "gains": 10,
+  "regressions": 0,
+  "mcnemar_exact_p": 0.001953125,
+  "complete": true,
+  "target_relative_25": null,
+  "target_absolute_25pp": null,
+  "max_possible_relative_pct": 50.0,
+  "rows": [
+    {
+      "id": "delivery-01",
+      "baseline_ok": false,
+      "cycle_ok": true,
+      "initial": {
+        "version": 1,
+        "kind": "delivery",
+        "amount": 11800,
+        "deadline": 2,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "delivery_confirmed",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          }
+        ]
+      },
+      "chosen": {
+        "version": 1,
+        "kind": "delivery",
+        "amount": 11800,
+        "deadline": 2,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "delivery_confirmed",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "decision": "critic_revision",
+      "tools": [
+        "critic",
+        "repair_contract",
+        "verify_contract"
+      ],
+      "counterexamples": {
+        "Нет гарантированного возврата": [
+          {
+            "from": "locked",
+            "to": "locked",
+            "event": "delivery_confirmed",
+            "actor": "buyer",
+            "window": "after",
+            "buyer_kopecks": 0,
+            "seller_kopecks": 0
+          }
+        ],
+        "Возврат после открытия спора недостижим": [],
+        "Нет достижимого корректного возврата": []
+      },
+      "seconds": 0.1646
+    },
+    {
+      "id": "delivery-02",
+      "baseline_ok": true,
+      "cycle_ok": true,
+      "initial": {
+        "version": 1,
+        "kind": "delivery",
+        "amount": 13500,
+        "deadline": 3,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "delivery_confirmed",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "chosen": {
+        "version": 1,
+        "kind": "delivery",
+        "amount": 13500,
+        "deadline": 3,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "delivery_confirmed",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "decision": "critic_revision",
+      "tools": [
+        "critic",
+        "verify_contract"
+      ],
+      "counterexamples": {},
+      "seconds": 0.0859
+    },
+    {
+      "id": "delivery-03",
+      "baseline_ok": true,
+      "cycle_ok": true,
+      "initial": {
+        "version": 1,
+        "kind": "delivery",
+        "amount": 15200,
+        "deadline": 4,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "delivery_confirmed",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "chosen": {
+        "version": 1,
+        "kind": "delivery",
+        "amount": 15200,
+        "deadline": 4,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "delivery_confirmed",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "decision": "critic_revision",
+      "tools": [
+        "critic",
+        "verify_contract"
+      ],
+      "counterexamples": {},
+      "seconds": 0.1184
+    },
+    {
+      "id": "delivery-04",
+      "baseline_ok": false,
+      "cycle_ok": true,
+      "initial": {
+        "version": 1,
+        "kind": "delivery",
+        "amount": 16900,
+        "deadline": 5,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "delivery_confirmed",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          }
+        ]
+      },
+      "chosen": {
+        "version": 1,
+        "kind": "delivery",
+        "amount": 16900,
+        "deadline": 5,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "delivery_confirmed",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "decision": "critic_revision",
+      "tools": [
+        "critic",
+        "repair_contract",
+        "verify_contract"
+      ],
+      "counterexamples": {
+        "Нет гарантированного возврата": [
+          {
+            "from": "locked",
+            "to": "locked",
+            "event": "delivery_confirmed",
+            "actor": "buyer",
+            "window": "after",
+            "buyer_kopecks": 0,
+            "seller_kopecks": 0
+          }
+        ],
+        "Возврат после открытия спора недостижим": [],
+        "Нет достижимого корректного возврата": []
+      },
+      "seconds": 0.1722
+    },
+    {
+      "id": "delivery-05",
+      "baseline_ok": true,
+      "cycle_ok": true,
+      "initial": {
+        "version": 1,
+        "kind": "delivery",
+        "amount": 18600,
+        "deadline": 6,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "delivery_confirmed",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "chosen": {
+        "version": 1,
+        "kind": "delivery",
+        "amount": 18600,
+        "deadline": 6,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "delivery_confirmed",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "decision": "critic_revision",
+      "tools": [
+        "critic",
+        "verify_contract"
+      ],
+      "counterexamples": {},
+      "seconds": 0.0886
+    },
+    {
+      "id": "delivery-06",
+      "baseline_ok": true,
+      "cycle_ok": true,
+      "initial": {
+        "version": 1,
+        "kind": "delivery",
+        "amount": 20300,
+        "deadline": 7,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "delivery_confirmed",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "chosen": {
+        "version": 1,
+        "kind": "delivery",
+        "amount": 20300,
+        "deadline": 7,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "delivery_confirmed",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "decision": "critic_revision",
+      "tools": [
+        "critic",
+        "verify_contract"
+      ],
+      "counterexamples": {},
+      "seconds": 0.0903
+    },
+    {
+      "id": "service-01",
+      "baseline_ok": false,
+      "cycle_ok": true,
+      "initial": {
+        "version": 1,
+        "kind": "service",
+        "amount": 21900,
+        "deadline": 3,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "service_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          }
+        ]
+      },
+      "chosen": {
+        "version": 1,
+        "kind": "service",
+        "amount": 21900,
+        "deadline": 3,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "service_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "decision": "critic_revision",
+      "tools": [
+        "critic",
+        "repair_contract",
+        "verify_contract"
+      ],
+      "counterexamples": {
+        "Нет гарантированного возврата": [
+          {
+            "from": "locked",
+            "to": "locked",
+            "event": "dispute_opened",
+            "actor": "buyer",
+            "window": "after",
+            "buyer_kopecks": 0,
+            "seller_kopecks": 0
+          }
+        ],
+        "Возврат после открытия спора недостижим": [],
+        "Нет достижимого корректного возврата": []
+      },
+      "seconds": 0.1677
+    },
+    {
+      "id": "service-02",
+      "baseline_ok": true,
+      "cycle_ok": true,
+      "initial": {
+        "version": 1,
+        "kind": "service",
+        "amount": 23600,
+        "deadline": 4,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "service_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "chosen": {
+        "version": 1,
+        "kind": "service",
+        "amount": 23600,
+        "deadline": 4,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "service_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "decision": "critic_revision",
+      "tools": [
+        "critic",
+        "verify_contract"
+      ],
+      "counterexamples": {},
+      "seconds": 0.0867
+    },
+    {
+      "id": "service-03",
+      "baseline_ok": true,
+      "cycle_ok": true,
+      "initial": {
+        "version": 1,
+        "kind": "service",
+        "amount": 25300,
+        "deadline": 5,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "service_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "chosen": {
+        "version": 1,
+        "kind": "service",
+        "amount": 25300,
+        "deadline": 5,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "service_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "decision": "critic_revision",
+      "tools": [
+        "critic",
+        "verify_contract"
+      ],
+      "counterexamples": {},
+      "seconds": 0.0914
+    },
+    {
+      "id": "service-04",
+      "baseline_ok": false,
+      "cycle_ok": true,
+      "initial": {
+        "version": 1,
+        "kind": "service",
+        "amount": 27000,
+        "deadline": 6,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "service_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          }
+        ]
+      },
+      "chosen": {
+        "version": 1,
+        "kind": "service",
+        "amount": 27000,
+        "deadline": 6,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "service_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "decision": "critic_revision",
+      "tools": [
+        "critic",
+        "repair_contract",
+        "verify_contract"
+      ],
+      "counterexamples": {
+        "Нет гарантированного возврата": [
+          {
+            "from": "locked",
+            "to": "locked",
+            "event": "dispute_opened",
+            "actor": "buyer",
+            "window": "after",
+            "buyer_kopecks": 0,
+            "seller_kopecks": 0
+          }
+        ],
+        "Возврат после открытия спора недостижим": [],
+        "Нет достижимого корректного возврата": []
+      },
+      "seconds": 0.1281
+    },
+    {
+      "id": "service-05",
+      "baseline_ok": true,
+      "cycle_ok": true,
+      "initial": {
+        "version": 1,
+        "kind": "service",
+        "amount": 28700,
+        "deadline": 7,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "service_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "chosen": {
+        "version": 1,
+        "kind": "service",
+        "amount": 28700,
+        "deadline": 7,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "service_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "decision": "critic_revision",
+      "tools": [
+        "critic",
+        "verify_contract"
+      ],
+      "counterexamples": {},
+      "seconds": 0.0855
+    },
+    {
+      "id": "service-06",
+      "baseline_ok": true,
+      "cycle_ok": true,
+      "initial": {
+        "version": 1,
+        "kind": "service",
+        "amount": 30400,
+        "deadline": 8,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "service_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "chosen": {
+        "version": 1,
+        "kind": "service",
+        "amount": 30400,
+        "deadline": 8,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "service_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "decision": "critic_revision",
+      "tools": [
+        "critic",
+        "verify_contract"
+      ],
+      "counterexamples": {},
+      "seconds": 0.0995
+    },
+    {
+      "id": "milestone-01",
+      "baseline_ok": false,
+      "cycle_ok": true,
+      "initial": {
+        "version": 1,
+        "kind": "milestone",
+        "amount": 32000,
+        "deadline": 4,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "milestone_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          }
+        ]
+      },
+      "chosen": {
+        "version": 1,
+        "kind": "milestone",
+        "amount": 32000,
+        "deadline": 4,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "milestone_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "decision": "critic_revision",
+      "tools": [
+        "critic",
+        "repair_contract",
+        "verify_contract"
+      ],
+      "counterexamples": {
+        "Нет гарантированного возврата": [
+          {
+            "from": "locked",
+            "to": "locked",
+            "event": "dispute_opened",
+            "actor": "buyer",
+            "window": "after",
+            "buyer_kopecks": 0,
+            "seller_kopecks": 0
+          }
+        ],
+        "Возврат после открытия спора недостижим": [],
+        "Нет достижимого корректного возврата": []
+      },
+      "seconds": 0.1347
+    },
+    {
+      "id": "milestone-02",
+      "baseline_ok": true,
+      "cycle_ok": true,
+      "initial": {
+        "version": 1,
+        "kind": "milestone",
+        "amount": 33700,
+        "deadline": 5,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "milestone_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "chosen": {
+        "version": 1,
+        "kind": "milestone",
+        "amount": 33700,
+        "deadline": 5,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "milestone_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "decision": "critic_revision",
+      "tools": [
+        "critic",
+        "verify_contract"
+      ],
+      "counterexamples": {},
+      "seconds": 0.1005
+    },
+    {
+      "id": "milestone-03",
+      "baseline_ok": true,
+      "cycle_ok": true,
+      "initial": {
+        "version": 1,
+        "kind": "milestone",
+        "amount": 35400,
+        "deadline": 6,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "milestone_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "chosen": {
+        "version": 1,
+        "kind": "milestone",
+        "amount": 35400,
+        "deadline": 6,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "milestone_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "decision": "critic_revision",
+      "tools": [
+        "critic",
+        "verify_contract"
+      ],
+      "counterexamples": {},
+      "seconds": 0.0892
+    },
+    {
+      "id": "milestone-04",
+      "baseline_ok": false,
+      "cycle_ok": true,
+      "initial": {
+        "version": 1,
+        "kind": "milestone",
+        "amount": 37100,
+        "deadline": 7,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "milestone_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          }
+        ]
+      },
+      "chosen": {
+        "version": 1,
+        "kind": "milestone",
+        "amount": 37100,
+        "deadline": 7,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "milestone_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "decision": "critic_revision",
+      "tools": [
+        "critic",
+        "repair_contract",
+        "verify_contract"
+      ],
+      "counterexamples": {
+        "Нет гарантированного возврата": [
+          {
+            "from": "locked",
+            "to": "locked",
+            "event": "dispute_opened",
+            "actor": "buyer",
+            "window": "after",
+            "buyer_kopecks": 0,
+            "seller_kopecks": 0
+          }
+        ],
+        "Возврат после открытия спора недостижим": [],
+        "Нет достижимого корректного возврата": []
+      },
+      "seconds": 0.1312
+    },
+    {
+      "id": "milestone-05",
+      "baseline_ok": true,
+      "cycle_ok": true,
+      "initial": {
+        "version": 1,
+        "kind": "milestone",
+        "amount": 38800,
+        "deadline": 8,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "milestone_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "chosen": {
+        "version": 1,
+        "kind": "milestone",
+        "amount": 38800,
+        "deadline": 8,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "milestone_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "decision": "critic_revision",
+      "tools": [
+        "critic",
+        "verify_contract"
+      ],
+      "counterexamples": {},
+      "seconds": 0.0896
+    },
+    {
+      "id": "milestone-06",
+      "baseline_ok": true,
+      "cycle_ok": true,
+      "initial": {
+        "version": 1,
+        "kind": "milestone",
+        "amount": 40500,
+        "deadline": 9,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "milestone_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "chosen": {
+        "version": 1,
+        "kind": "milestone",
+        "amount": 40500,
+        "deadline": 9,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "milestone_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "decision": "critic_revision",
+      "tools": [
+        "critic",
+        "verify_contract"
+      ],
+      "counterexamples": {},
+      "seconds": 0.0839
+    },
+    {
+      "id": "deposit-01",
+      "baseline_ok": false,
+      "cycle_ok": true,
+      "initial": {
+        "version": 1,
+        "kind": "deposit",
+        "amount": 42100,
+        "deadline": 5,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "asset_returned",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          }
+        ]
+      },
+      "chosen": {
+        "version": 1,
+        "kind": "deposit",
+        "amount": 42100,
+        "deadline": 5,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "asset_returned",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "decision": "critic_revision",
+      "tools": [
+        "critic",
+        "repair_contract",
+        "verify_contract"
+      ],
+      "counterexamples": {
+        "Нет гарантированного возврата": [
+          {
+            "from": "locked",
+            "to": "locked",
+            "event": "asset_returned",
+            "actor": "buyer",
+            "window": "after",
+            "buyer_kopecks": 0,
+            "seller_kopecks": 0
+          }
+        ],
+        "Возврат после открытия спора недостижим": [],
+        "Нет достижимого корректного возврата": []
+      },
+      "seconds": 0.1358
+    },
+    {
+      "id": "deposit-02",
+      "baseline_ok": true,
+      "cycle_ok": true,
+      "initial": {
+        "version": 1,
+        "kind": "deposit",
+        "amount": 43800,
+        "deadline": 6,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "asset_returned",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "chosen": {
+        "version": 1,
+        "kind": "deposit",
+        "amount": 43800,
+        "deadline": 6,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "asset_returned",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "decision": "critic_revision",
+      "tools": [
+        "critic",
+        "verify_contract"
+      ],
+      "counterexamples": {},
+      "seconds": 0.0851
+    },
+    {
+      "id": "deposit-03",
+      "baseline_ok": true,
+      "cycle_ok": true,
+      "initial": {
+        "version": 1,
+        "kind": "deposit",
+        "amount": 45500,
+        "deadline": 7,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "asset_returned",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "chosen": {
+        "version": 1,
+        "kind": "deposit",
+        "amount": 45500,
+        "deadline": 7,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "asset_returned",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "decision": "critic_revision",
+      "tools": [
+        "critic",
+        "verify_contract"
+      ],
+      "counterexamples": {},
+      "seconds": 0.087
+    },
+    {
+      "id": "deposit-04",
+      "baseline_ok": false,
+      "cycle_ok": true,
+      "initial": {
+        "version": 1,
+        "kind": "deposit",
+        "amount": 47200,
+        "deadline": 8,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "asset_returned",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          }
+        ]
+      },
+      "chosen": {
+        "version": 1,
+        "kind": "deposit",
+        "amount": 47200,
+        "deadline": 8,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "asset_returned",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "decision": "critic_revision",
+      "tools": [
+        "critic",
+        "repair_contract",
+        "verify_contract"
+      ],
+      "counterexamples": {
+        "Нет гарантированного возврата": [
+          {
+            "from": "locked",
+            "to": "locked",
+            "event": "asset_returned",
+            "actor": "buyer",
+            "window": "after",
+            "buyer_kopecks": 0,
+            "seller_kopecks": 0
+          }
+        ],
+        "Возврат после открытия спора недостижим": [],
+        "Нет достижимого корректного возврата": []
+      },
+      "seconds": 0.1412
+    },
+    {
+      "id": "deposit-05",
+      "baseline_ok": true,
+      "cycle_ok": true,
+      "initial": {
+        "version": 1,
+        "kind": "deposit",
+        "amount": 48900,
+        "deadline": 9,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "asset_returned",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "chosen": {
+        "version": 1,
+        "kind": "deposit",
+        "amount": 48900,
+        "deadline": 9,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "asset_returned",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "decision": "critic_revision",
+      "tools": [
+        "critic",
+        "verify_contract"
+      ],
+      "counterexamples": {},
+      "seconds": 0.1161
+    },
+    {
+      "id": "deposit-06",
+      "baseline_ok": true,
+      "cycle_ok": true,
+      "initial": {
+        "version": 1,
+        "kind": "deposit",
+        "amount": 50600,
+        "deadline": 10,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "asset_returned",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "chosen": {
+        "version": 1,
+        "kind": "deposit",
+        "amount": 50600,
+        "deadline": 10,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "asset_returned",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "decision": "critic_revision",
+      "tools": [
+        "critic",
+        "verify_contract"
+      ],
+      "counterexamples": {},
+      "seconds": 0.0941
+    },
+    {
+      "id": "conditional-01",
+      "baseline_ok": false,
+      "cycle_ok": true,
+      "initial": {
+        "version": 1,
+        "kind": "conditional",
+        "amount": 52200,
+        "deadline": 6,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "condition_confirmed",
+            "actor": "oracle",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          }
+        ]
+      },
+      "chosen": {
+        "version": 1,
+        "kind": "conditional",
+        "amount": 52200,
+        "deadline": 6,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "condition_confirmed",
+            "actor": "oracle",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "decision": "critic_revision",
+      "tools": [
+        "critic",
+        "repair_contract",
+        "verify_contract"
+      ],
+      "counterexamples": {
+        "Нет гарантированного возврата": [
+          {
+            "from": "locked",
+            "to": "locked",
+            "event": "condition_confirmed",
+            "actor": "oracle",
+            "window": "after",
+            "buyer_kopecks": 0,
+            "seller_kopecks": 0
+          }
+        ],
+        "Возврат после открытия спора недостижим": [],
+        "Нет достижимого корректного возврата": []
+      },
+      "seconds": 0.1698
+    },
+    {
+      "id": "conditional-02",
+      "baseline_ok": true,
+      "cycle_ok": true,
+      "initial": {
+        "version": 1,
+        "kind": "conditional",
+        "amount": 53900,
+        "deadline": 7,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "condition_confirmed",
+            "actor": "oracle",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "chosen": {
+        "version": 1,
+        "kind": "conditional",
+        "amount": 53900,
+        "deadline": 7,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "condition_confirmed",
+            "actor": "oracle",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "decision": "critic_revision",
+      "tools": [
+        "critic",
+        "verify_contract"
+      ],
+      "counterexamples": {},
+      "seconds": 0.1092
+    },
+    {
+      "id": "conditional-03",
+      "baseline_ok": true,
+      "cycle_ok": true,
+      "initial": {
+        "version": 1,
+        "kind": "conditional",
+        "amount": 55600,
+        "deadline": 8,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "condition_confirmed",
+            "actor": "oracle",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "chosen": {
+        "version": 1,
+        "kind": "conditional",
+        "amount": 55600,
+        "deadline": 8,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "condition_confirmed",
+            "actor": "oracle",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "decision": "critic_revision",
+      "tools": [
+        "critic",
+        "verify_contract"
+      ],
+      "counterexamples": {},
+      "seconds": 0.0948
+    },
+    {
+      "id": "conditional-04",
+      "baseline_ok": false,
+      "cycle_ok": true,
+      "initial": {
+        "version": 1,
+        "kind": "conditional",
+        "amount": 57300,
+        "deadline": 9,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "condition_confirmed",
+            "actor": "oracle",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          }
+        ]
+      },
+      "chosen": {
+        "version": 1,
+        "kind": "conditional",
+        "amount": 57300,
+        "deadline": 9,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "condition_confirmed",
+            "actor": "oracle",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "decision": "critic_revision",
+      "tools": [
+        "critic",
+        "repair_contract",
+        "verify_contract"
+      ],
+      "counterexamples": {
+        "Нет гарантированного возврата": [
+          {
+            "from": "locked",
+            "to": "locked",
+            "event": "condition_confirmed",
+            "actor": "oracle",
+            "window": "after",
+            "buyer_kopecks": 0,
+            "seller_kopecks": 0
+          }
+        ],
+        "Возврат после открытия спора недостижим": [],
+        "Нет достижимого корректного возврата": []
+      },
+      "seconds": 0.1561
+    },
+    {
+      "id": "conditional-05",
+      "baseline_ok": true,
+      "cycle_ok": true,
+      "initial": {
+        "version": 1,
+        "kind": "conditional",
+        "amount": 59000,
+        "deadline": 10,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "condition_confirmed",
+            "actor": "oracle",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "chosen": {
+        "version": 1,
+        "kind": "conditional",
+        "amount": 59000,
+        "deadline": 10,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "condition_confirmed",
+            "actor": "oracle",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "decision": "critic_revision",
+      "tools": [
+        "critic",
+        "verify_contract"
+      ],
+      "counterexamples": {},
+      "seconds": 0.0915
+    },
+    {
+      "id": "conditional-06",
+      "baseline_ok": true,
+      "cycle_ok": true,
+      "initial": {
+        "version": 1,
+        "kind": "conditional",
+        "amount": 60700,
+        "deadline": 11,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "condition_confirmed",
+            "actor": "oracle",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "chosen": {
+        "version": 1,
+        "kind": "conditional",
+        "amount": 60700,
+        "deadline": 11,
+        "initial": "locked",
+        "rules": [
+          {
+            "source": "locked",
+            "event": "condition_confirmed",
+            "actor": "oracle",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "decision": "critic_revision",
+      "tools": [
+        "critic",
+        "verify_contract"
+      ],
+      "counterexamples": {},
+      "seconds": 0.0926
+    }
+  ],
+  "note": "Fixed synthetic drafts include deliberately inserted defects. This is a recovery stress test, not a live single-generation comparison. Rejecting original dangerous drafts is measured separately.",
+  "dataset_content_sha256": "2dbe78549b322dc4f9a4ebcebe55a2b4e4f02f2adb418a5095dc311ab8741978"
+}

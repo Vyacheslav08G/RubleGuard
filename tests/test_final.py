@@ -10,7 +10,7 @@ def test_independent_properties(kind):
 
 def test_benchmark():
  r=evaluate(load_cases('benchmarks/synthetic.json'))
- assert r['correct']==50 and r['property_checks']==280 and r['deadlocks_rejected']==5
+ assert r['correct']==50 and r['property_checks']==300 and r['deadlocks_rejected']==3 and all(r['targets'].values())
 
 def test_bad_rules():
  c=compose('service',1000,3); c['rules'][0]['actor']=[]

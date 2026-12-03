@@ -8,7 +8,7 @@ def test_agent_repairs_and_verifies(trap):
     assert r['before']['ok'] == (trap is None)
     assert r['candidate']['amount']==15000000 and r['candidate']['deadline']==7
     assert not r['final_graph']['counterexamples']
-    assert len(r['audit']['traces'])==5
+    assert len(r['audit']['traces'])==6
     assert {t['final'] for t in r['audit']['traces']}=={'paid','refunded'}
 
 def test_agent_offline_ai(monkeypatch):

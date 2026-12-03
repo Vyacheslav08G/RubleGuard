@@ -3,8 +3,9 @@ import json, secrets, time, urllib.error, subprocess, hashlib
 from copy import deepcopy
 from technical import db_schema
 from technical import accounts; from technical import platform_extra; from ai_engine import planner; from ai_engine import orchestration; from ai_engine import ai
-from technical.engine import valid_terms, verify, simulate, CLASSES
+from technical.engine import valid_terms, verify, simulate, CLASSES, TRAPS
 from technical.modelcheck import explore
+from technical.audit import requires_clarification
 
 MAX_STEPS=12
 MAX_FAILURES=3
@@ -47,7 +48,7 @@ def new_state(terms,mode,trap,draft):
 def create(uid,d):
     terms={k:d.get(k) for k in ('kind','amount','deadline')}
     mode=d.get('mode','gigachat'); trap=d.get('trap')
-    if not valid_terms(terms) or mode not in ('gigachat','offline') or trap not in (None,'','deadlock','unauthorized','double'):
+    if not valid_terms(terms) or mode not in ('gigachat','offline') or trap not in (None,'',*TRAPS):
         raise accounts.AccountError('Проверьте параметры задачи.')
     if mode=='gigachat' and not ai.configured(): raise accounts.AccountError('GigaChat не настроен.',503)
     draft=d.get('draft')
@@ -81,7 +82,7 @@ def archive(uid,ident):
         row=db.execute('SELECT status,payload FROM agent_tasks WHERE id=? AND user_id=?',(ident,uid)).fetchone()
         if not row:raise accounts.AccountError('Задача не найдена.',404)
         state=json.loads(row['payload'])
-        if row['status'] not in ARCHIVABLE or (state.get('monitor') and state['monitor'].get('state')=='locked'):
+        if row['status'] not in ARCHIVABLE or (state.get('monitor') and state['monitor'].get('state') in ('locked','disputed')):
             raise accounts.AccountError('Архивировать можно только завершённую задачу без заблокированного резерва.',409)
         db.execute('INSERT INTO agent_archive VALUES(?,?) ON CONFLICT(task_id) DO NOTHING',(ident,stamp()))
     return {'ok':True}
@@ -181,7 +182,10 @@ def step(s,choose=None,call=None):
             if deterministic_ok and not review_ok(s):
                 s['error']='Независимый критик запросил ручную проверку'; status='needs_review'
     elif name=='repair_contract':
-        if s['verified'] is not False and s['critic'] is not False: observation={'error':'Сначала подтвердите ошибку проверкой или критиком'}
+        if requires_clarification(c):
+            s['error'] = 'До исполнения нужно согласовать спорные условия. Создайте новое интервью с исправленными условиями.'
+            observation = {'clarification_required': True}; status = 'needs_review'
+        elif s['verified'] is not False and s['critic'] is not False: observation={'error':'Сначала подтвердите ошибку проверкой или критиком'}
         else:
             r=call(name,{'contract':c}); fixed=r['contract']
             if not same_terms(fixed,terms):raise planner.PlanError('Исправление меняет условия')
@@ -189,7 +193,7 @@ def step(s,choose=None,call=None):
     elif name=='simulate_contract':
         if not safe(c,terms): observation={'error':'Небезопасный контракт не допускается к симуляции'}
         else:
-            r=call(name,{'contract':c}); s['simulated']=r['verdict']['ok'] is True and [t['final'] for t in r['traces']]==['paid','refunded','refunded','paid','refunded'];observation=r['traces']
+            r=call(name,{'contract':c}); s['simulated']=r['verdict']['ok'] is True and [t['final'] for t in r['traces']]==['paid','refunded','refunded','paid','refunded','refunded'];observation=r['traces']
     s['steps'].append({'tool':name,'observation':observation,'at':stamp(),'elapsed_ms':round((time.monotonic()-started)*1000),'before_sha256':before,'after_sha256':fingerprint(s['candidate'])})
     if status!='needs_review':s['error']=None
     if status not in ('ready','needs_review') and len(s['steps'])>=MAX_STEPS:s['error']='Лимит шагов';status='failed'
@@ -215,7 +219,7 @@ def retry_monitor(uid, ident):
         row=db.execute('SELECT * FROM agent_tasks WHERE id=? AND user_id=?',(ident,uid)).fetchone()
         if not row:raise accounts.AccountError('Задача не найдена.',404)
         s=json.loads(row['payload']); m=s.get('monitor') or {}
-        if (row['status']!='needs_review' or m.get('state')!='locked'
+        if (row['status']!='needs_review' or m.get('state') not in ('locked','disputed')
                 or not safe(s['candidate'],s['terms']) or not review_ok(s)):
             raise accounts.AccountError('Возобновление недоступно: требуется корректный допущенный контракт с резервом.',409)
         now=stamp()
@@ -231,6 +235,29 @@ def confirm_event(uid,ident):
     """Legacy route uses the same durable queue as the main website."""
     return enqueue_event(uid,ident,'confirm-'+ident)
 
+def open_dispute(uid, ident):
+    """The first recorded buyer decision wins against a confirmation or deadline."""
+    with accounts.connection() as db:
+        accounts.lock(db, 'agent_tasks')
+        row = db.execute('SELECT status,payload FROM agent_tasks WHERE id=? AND user_id=?', (ident,uid)).fetchone()
+        if not row:
+            raise accounts.AccountError('Задача не найдена.', 404)
+        s = json.loads(row['payload'])
+        m = s.get('monitor') or {}
+        if m.get('dispute_at') is not None:
+            return {'state': m['state'], 'duplicate': True}
+        now = stamp()
+        if (row['status'] not in ('monitoring','running') or m.get('state') != 'locked' or
+                m.get('pending_event') or now >= m['due'] or not safe(s['candidate'],s['terms']) or not review_ok(s)):
+            raise accounts.AccountError('Спор можно открыть до принятия подтверждения и срока возврата.', 409)
+        m.update(simulate(s['candidate'], [dict(event='dispute_opened',actor='buyer',day=0)]), dispute_at=now)
+        db.execute("UPDATE agent_tasks SET payload=?,status='monitoring',lease_token='',lease_until=0,available_at=?,updated_at=? WHERE id=?",
+                   (encode(s), now, now, ident))
+        db.execute('DELETE FROM agent_leases WHERE task_id=?', (ident,))
+        db.execute('INSERT INTO activity(user_id,title,created_at) VALUES(?,?,?)', (uid,'Песочница: покупатель открыл спор.',accounts.now()))
+    return {'state': 'disputed', 'duplicate': False}
+
+
 def issue_source_key(uid,ident):
     """Explicit owner opt-in: one scoped sandbox oracle capability, rotatable."""
     with accounts.connection() as db:
@@ -238,7 +265,7 @@ def issue_source_key(uid,ident):
         row=db.execute('SELECT * FROM agent_tasks WHERE id=? AND user_id=?',(ident,uid)).fetchone()
         if not row:raise accounts.AccountError('Задача не найдена.',404)
         s=json.loads(row['payload']);m=s.get('monitor') or {}
-        if row['status']!='monitoring' or s['terms']['kind']!='conditional' or m.get('pending_event') or stamp()>=m['due']:
+        if row['status']!='monitoring' or s['terms']['kind']!='conditional' or m.get('state')!='locked' or m.get('pending_event') or stamp()>=m['due']:
             raise accounts.AccountError('Ключ доступен только для активного внешнего условия.',409)
         token=secrets.token_urlsafe(32);m['source_key_hash']=hashlib.sha256(token.encode()).hexdigest()
         db.execute('UPDATE agent_tasks SET payload=?,updated_at=? WHERE id=?',(encode(s),stamp(),ident))
@@ -291,7 +318,11 @@ def monitor(s):
         if stamp()<m['due']:
             m['last_audit_at']=stamp();m['audit_count']=m.get('audit_count',0)+1
             return 'monitoring'
-        result=simulate(c,[{'event':'timeout','actor':'clock','day':c['deadline']}]);expected='refunded'
+        events = []
+        if m.get('state') == 'disputed':
+            events.append(dict(event='dispute_opened', actor='buyer', day=0))
+        events.append(dict(event='timeout', actor='clock', day=c['deadline']))
+        result = simulate(c, events); expected = 'refunded'
     if result['state']!=expected:raise planner.PlanError('Неверный результат исполнения')
     s['monitor'].update(result);s['monitor']['processed_at']=stamp()
     return 'completed'

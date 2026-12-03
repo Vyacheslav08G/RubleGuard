@@ -11,7 +11,7 @@ from pathlib import Path
 
 from ai_engine import ai
 from ai_engine import orchestration
-from technical.engine import verify, valid_terms
+from technical.engine import compose, verify, valid_terms
 from technical.modelcheck import explore
 from ai_engine.experiment import parse
 
@@ -66,8 +66,12 @@ def measure(rows, *, complete=True):
 def recovery(doc):
     """Measure correcting fixed synthetic drafts, NOT generation quality or verdict accuracy."""
     rows = []
-    for r in doc['cases']:
+    fixture = doc.get('protocol') == 'sber7-g1-v1'
+    eligible = [r for r in doc['cases'] if r['expected']] if fixture else doc['cases']
+    for index, r in enumerate(eligible):
         initial = r['contract']
+        if fixture and index % 3 == 0:
+            initial = compose(**{k:initial[k] for k in TERMS}, trap='deadlock')
         start = time.monotonic()
         base = safe(initial)
         critic = orchestration.call('critic', {'contract': initial, 'ai': False})
@@ -87,7 +91,7 @@ def recovery(doc):
     return {'protocol': PROTOCOL, 'mode': 'local_recovery_challenge', 'source': doc['source'],
             'llm_calls': 0, 'contest_metric': False,
             'dataset_sha256': hashlib.sha256(json.dumps(doc,sort_keys=True,ensure_ascii=False).encode()).hexdigest(),
-            **measure(rows), 'rows': rows,
+            **measure(rows), 'target_relative_25': None, 'target_absolute_25pp': None, 'rows': rows,
             'note': 'Fixed synthetic drafts include deliberately inserted defects. This is a recovery stress test, not a live single-generation comparison. Rejecting original dangerous drafts is measured separately.'}
 
 
@@ -188,7 +192,7 @@ def live(doc, *, limit=None, repeats=1, checkpoint=None, resume=False):
     return {**meta, **measure(rows,complete=complete), 'calls':sum(r['calls'] for r in rows),
             'llm_only_ablation':measure([{'baseline_ok':r['baseline_ok'],'cycle_ok':r['llm_only_ok']} for r in rows],complete=complete),
             'rows':rows,'official_dataset_full_run':doc['source']=='official-adapted' and limit is None and complete,
-            'note':'Paired positive intents, shared initial generation, critic plus bounded repair. Reference used only for scoring. Repeated samples are not independent; exact McNemar p is descriptive when repeats >1. Confirm official metric definition.'}
+            'note':'Paired positive intents, shared initial generation, critic plus bounded repair. Reference used only for scoring. Repeated samples are not independent; exact McNemar p is descriptive when repeats >1. Primary target: relative improvement >=25%.'}
 
 
 def main():
@@ -199,9 +203,13 @@ def main():
     p.add_argument('--out',default='artifacts/critic-recovery.json');p.add_argument('--require-uplift',choices=['relative','absolute'])
     a=p.parse_args();doc=load_cases(a.dataset)
     if a.limit is not None and a.limit<1:p.error('--limit must be positive')
-    if not a.live and (a.limit or a.resume or a.repeats!=1):p.error('Live options require --live')
+    if not a.live and (a.require_uplift or a.limit or a.resume or a.repeats!=1):p.error('Live options require --live')
+    if a.require_uplift and a.limit is not None:p.error('A target requires a full live run without --limit')
     if a.live and not ai.configured():p.exit(2,'GigaChat credentials missing; no live measurement made.\n')
     result=live(doc,limit=a.limit,repeats=a.repeats,checkpoint=a.out+'.checkpoint.json',resume=a.resume) if a.live else recovery(doc)
+    # Checkpoints use canonical JSON. The published file hash matches competition.py.
+    result['dataset_content_sha256'] = result['dataset_sha256']
+    result['dataset_sha256'] = hashlib.sha256(Path(a.dataset).read_bytes()).hexdigest()
     write_atomic(a.out,result)
     print(json.dumps({k:v for k,v in result.items() if k!='rows'},ensure_ascii=False,indent=2))
     if not result['complete']:raise SystemExit(2)

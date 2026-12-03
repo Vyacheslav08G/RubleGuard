@@ -2,6 +2,8 @@
 No live metrics are produced unless --live is explicitly selected with credentials.
 """
 import argparse, hashlib, json, time
+from ai_engine.deal_risks import assess_risk
+from ai_engine.local_interview import interpret
 from collections import Counter
 from pathlib import Path
 from ai_engine import ai
@@ -15,7 +17,10 @@ def properties(c):
     event, actor = CLASSES[c['kind']]; t=c['deadline']; a=c['amount']
     paid=execute(c,'locked',event,actor,t-1)
     refunded=execute(c,'locked','timeout','clock',t)
-    return {'release':paid=='paid', 'refund':refunded=='refunded',
+    dispute = execute(c, 'locked', 'dispute_opened', 'buyer', 0)
+    return {'dispute_freezes_payout': dispute == 'disputed' and execute(c,dispute,event,actor,t-1) == dispute,
+            'dispute_refund': execute(c,dispute,'timeout','clock',t) == 'refunded' and balances(c,dispute)['escrow'] == a,
+            'release':paid=='paid', 'refund':refunded=='refunded',
             'wrong_actor':execute(c,'locked',event,'seller',0)=='locked',
             'boundary':execute(c,'locked',event,actor,t)=='locked',
             'early_timeout':execute(c,'locked','timeout','clock',t-1)=='locked',
@@ -30,24 +35,66 @@ def load_cases(path):
     if doc.get('source') not in ('synthetic','official-adapted') or not isinstance(rows,list) or not rows: raise ValueError('Invalid dataset')
     for r in rows:
         if not isinstance(r['id'],str) or r['id'] in ids or type(r['expected']) is not bool or not isinstance(r['contract'],dict): raise ValueError('Unique ID, contract and boolean expected required')
+        if doc.get('protocol') == 'sber7-g1-v1':
+            gold = r.get('expected_properties')
+            if (not isinstance(r.get('intent'),str) or not r['intent'].strip() or
+                    not isinstance(gold,dict) or not gold or not all(type(v) is bool for v in gold.values()) or
+                    r.get('expected_action') != ('propose' if r['expected'] else 'clarify') or
+                    (r['expected'] and (r.get('trap') is not None or not all(gold.values()))) or
+                    (not r['expected'] and (r.get('trap') not in ('circular','contradiction','no_exit') or all(gold.values())))):
+                raise ValueError(f"Invalid G1 oracle: {r['id']}")
         ids.add(r['id'])
     return doc
 
 
 def evaluate(doc):
-    results=[]
-    case_counts = Counter()
-    for r in doc['cases']:
-        c=r['contract']; actual=verify(c)['ok']; checks={}
-        if r['expected']:
-            checks=properties(c) if actual else {'admission':False}
-        kind = c.get('kind')
+    results = []
+    kinds = Counter()
+    g1 = doc.get('protocol') == 'sber7-g1-v1'
+    for case in doc['cases']:
+        contract = case['contract']
+        verdict = verify(contract)
+        admitted = verdict['ok']
+        checks = {}
+        if case['expected']:
+            checks = properties(contract) if admitted else {'admission': False}
+        kind = contract.get('kind')
         kind = kind if isinstance(kind, str) else 'unknown'
-        case_counts[kind] += 1
-        results.append({'kind':kind,'case':case_counts[kind],'id':r['id'],'expected':r['expected'],'actual':actual,'correct':actual==r['expected'],'trap':r.get('trap'),'properties':checks})
-    total=len(results); correct=sum(r['correct'] for r in results); checks=[v for r in results for v in r['properties'].values()]; traps=[r for r in results if r['trap']=='deadlock']
-    return {'source':doc['source'],'total':total,'correct':correct,'accuracy':correct/total,'property_checks':len(checks),'property_passed':sum(checks),'deadlocks':len(traps),'deadlocks_rejected':sum(not r['actual'] for r in traps),'rows':results,
-            'targets':{'accuracy_90':correct/total>=.9,'properties_100':bool(checks) and all(checks),'deadlocks_all':bool(traps) and all(not r['actual'] for r in traps)}}
+        kinds[kind] += 1
+        result = dict(kind=kind, case=kinds[kind], id=case['id'], expected=case['expected'],
+                      actual=admitted, correct=admitted == case['expected'], trap=case.get('trap'), properties=checks)
+        if g1:
+            gold = case['expected_properties']
+            risk = assess_risk(case['intent'])
+            _, proposal, questions = interpret(case['intent'], None) if not risk else ({}, None, [risk])
+            action = 'clarify' if questions and proposal is None else 'propose'
+            matches = all(verdict['properties'].get(k) is expected for k, expected in gold.items())
+            terms_ok = proposal == {k:contract[k] for k in ('kind','amount','deadline')}
+            result.update(expected_properties=gold, actual_properties=verdict['properties'],
+                          properties_match=matches, agent_action=action, expected_action=case['expected_action'],
+                          interview_correct=action == case['expected_action'] and (terms_ok if case['expected'] else risk == case['trap']))
+        results.append(result)
+    total = len(results)
+    correct = sum(row['correct'] for row in results)
+    checked = [value for row in results for value in row['properties'].values()]
+    trapped = [r for r in results if r.get('expected_properties',{}).get('timeout_exit') is False or r['trap']=='deadlock']
+    rejected = sum(not r['actual'] for r in trapped)
+    targets = dict(accuracy_90=correct/total >= .9, properties_100=bool(checked) and all(checked),
+                   deadlocks_all=bool(trapped) and rejected == len(trapped))
+    summary = dict(source=doc['source'], total=total, correct=correct, accuracy=correct/total,
+                   property_checks=len(checked), property_passed=sum(checked), deadlocks=len(trapped),
+                   deadlocks_rejected=rejected, rows=results, targets=targets)
+    if g1:
+        labels = Counter(r['trap'] for r in results if not r['expected'])
+        good = sum(r['expected'] for r in results)
+        agree = sum(r['properties_match'] for r in results)
+        interviews = sum(r['interview_correct'] for r in results)
+        targets.update(corpus_30_20=total==50 and good==30 and set(labels)=={'circular','contradiction','no_exit'},
+                       gold_properties=agree==total, interview=interviews==total,
+                       all_traps_rejected=all(not r['actual'] for r in results if not r['expected']))
+        summary.update(protocol=doc['protocol'], valid_cases=good, trap_counts=dict(labels),
+                       gold_matches=agree, interviews_correct=interviews)
+    return summary
 
 
 def evaluate_file(path):

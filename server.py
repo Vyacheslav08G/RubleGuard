@@ -9,6 +9,7 @@ import subprocess, threading, socket
 from technical.engine import compose,verify,critique,execute,balances,benchmark,simulate
 from technical.audit import audit,repair
 from ai_engine.ai import chat,generate,configured
+from ai_engine.deal_risks import assess_risk, QUESTIONS
 from technical.modelcheck import explore
 from ai_engine.experiment import compare, parse
 from technical.http_hardening import validate_request, read_json, LimitedHTTPServer, RateLimit
@@ -108,10 +109,11 @@ class Handler(BaseHTTPRequestHandler):
                 if p=='/api/account/agent-tasks/source-key':return self.send_json(agent_runtime.issue_source_key(u['id'],d.get('id')))
                 if p=='/api/account/interview/start':return self.send_json(interview.create(u['id'],d.get('mode')),201)
                 if p=='/api/account/interview/message' and not api_limit.allow(u['id']):raise accounts.AccountError('Слишком много запросов. Повторите позже.',429)
-                if p=='/api/account/interview/message':return self.send_json(interview.update(u['id'],d['id'],d['revision'],d.get('message'),d.get('terms')))
+                if p=='/api/account/interview/message':return self.send_json(interview.update(u['id'],d['id'],d['revision'],d.get('message'),d.get('terms'),d.get('replace_conditions',False)))
                 if p=='/api/account/interview/confirm':return self.send_json(interview.confirm(u['id'],d['id'],d['revision'],d.get('trap')))
                 if p=='/api/account/agent-tasks/archive':return self.send_json(agent_runtime.archive(u['id'],d.get('id')))
                 if p=='/api/account/agent-tasks/create':return self.send_json(agent_runtime.create(u['id'],d),201)
+                if p=='/api/account/agent-tasks/dispute':return self.send_json(agent_runtime.open_dispute(u['id'],d['id']))
                 if p=='/api/account/agent-tasks/enqueue-event':return self.send_json(agent_runtime.enqueue_event(u['id'],d['id'],d['event_id']))
                 if p=='/api/account/agent-tasks/confirm-event':return self.send_json(agent_runtime.confirm_event(u['id'],d['id']))
                 if p=='/api/account/agent-tasks/cancel':return self.send_json(agent_runtime.cancel(u['id'],d['id']))
@@ -137,7 +139,14 @@ class Handler(BaseHTTPRequestHandler):
                 try:raw=reports.pdf(d['contract'])
                 except ImportError:return self.send_json({'error':'Установите reportlab: pip install -r requirements.txt'},503)
                 self.send_response(200);self.send_header('Content-Type','application/pdf');self.send_header('Content-Disposition','attachment; filename=RubleGuard-audit.pdf');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(raw)));self.end_headers();self.wfile.write(raw);return
-            elif p=='/api/compose':r=compose(d['kind'],d['amount'],d['deadline'],d.get('trap'))
+            elif p=='/api/compose':
+                intent = d.get('intent', '')
+                if not isinstance(intent, str) or len(intent) > 8000:
+                    raise accounts.AccountError('Введите описание до 8000 символов.')
+                risk = assess_risk(intent)
+                if risk:
+                    raise accounts.AccountError(QUESTIONS[risk], 422)
+                r=compose(d['kind'],d['amount'],d['deadline'],d.get('trap'))
             elif p=='/api/verify':r=critique(d['contract'])
             elif p=='/api/audit':r=audit(d['contract'])
             elif p=='/api/repair':r=repair(d['contract'])
