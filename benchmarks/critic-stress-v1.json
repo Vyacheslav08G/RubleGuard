@@ -1,0 +1,1578 @@
+{
+  "protocol": "stress-v1-frozen",
+  "source": "synthetic-author-created",
+  "description": "Additional author-created scenarios, not official or externally validated. Labels fixed before running; 80 text cases, 20 imported damaged drafts. Do not mix repair with generation uplift.",
+  "cases": [
+    {
+      "id": "sum-1",
+      "group": "complex_amount_deadline",
+      "intent": "Счёт за детали был на 1 500 руб., но скидка 249 рублей 50 копеек. В резерв положить только остаток. Покупатель подтверждает получение товара; если не подтвердит за две недели, вернуть резерв.",
+      "expected": {
+        "action": "propose",
+        "kind": "delivery",
+        "amount": 125050,
+        "deadline": 14
+      }
+    },
+    {
+      "id": "sum-2",
+      "group": "complex_amount_deadline",
+      "intent": "За услугу исполнитель просил 800 ₽. Стороны окончательно согласовали 704 руб. 50 коп. Выплата при приёмке заказчиком, возврат через девять дней.",
+      "expected": {
+        "action": "propose",
+        "kind": "service",
+        "amount": 70450,
+        "deadline": 9
+      }
+    },
+    {
+      "id": "sum-3",
+      "group": "complex_amount_deadline",
+      "intent": "Весь проект 12 000 рублей, но сейчас оплачиваем только 30% за этап. Заказчик принимает этот этап, без приёмки через три недели вернуть деньги.",
+      "expected": {
+        "action": "propose",
+        "kind": "milestone",
+        "amount": 360000,
+        "deadline": 21
+      }
+    },
+    {
+      "id": "sum-4",
+      "group": "complex_amount_deadline",
+      "intent": "Не цена самого имущества: за его возврат собственник согласовал 99 рублей и 5 копеек. Подтверждает покупатель; через четыре дня без подтверждения деньги обратно.",
+      "expected": {
+        "action": "propose",
+        "kind": "deposit",
+        "amount": 9905,
+        "deadline": 4
+      }
+    },
+    {
+      "id": "sum-5",
+      "group": "complex_amount_deadline",
+      "intent": "Внешний проверяющий подтверждает наступление условия. Заблокировать 2 200 рублей 10 копеек. Если через десять дней подтверждения нет, вернуть.",
+      "expected": {
+        "action": "propose",
+        "kind": "conditional",
+        "amount": 220010,
+        "deadline": 10
+      }
+    },
+    {
+      "id": "sum-6",
+      "group": "complex_amount_deadline",
+      "intent": "Старая цена 9 000 ₽ уже отменена. Договорились на 8 500,50 ₽. Деньги продавцу после подтверждения получения покупателем; через 8 суток без него вернуть.",
+      "expected": {
+        "action": "propose",
+        "kind": "delivery",
+        "amount": 850050,
+        "deadline": 8
+      }
+    },
+    {
+      "id": "sum-7",
+      "group": "complex_amount_deadline",
+      "intent": "Зарезервировать тысячу рублей и одну копейку за услугу. Принимает покупатель. Если неделя прошла без приёмки, весь резерв назад.",
+      "expected": {
+        "action": "propose",
+        "kind": "service",
+        "amount": 100001,
+        "deadline": 7
+      }
+    },
+    {
+      "id": "sum-8",
+      "group": "complex_amount_deadline",
+      "intent": "На первый этап 2 000 рублей не выделяем: согласованный платёж за этап номер два — 1 777,50 руб. Покупатель подтверждает этап, возврат через пятнадцать дней.",
+      "expected": {
+        "action": "propose",
+        "kind": "milestone",
+        "amount": 177750,
+        "deadline": 15
+      }
+    },
+    {
+      "id": "sum-9",
+      "group": "complex_amount_deadline",
+      "intent": "Вознаграждение за возврат имущества состоит из 4 000 руб. и 200 руб. доплаты, единым платежом. Покупатель подтверждает возврат, срок — тридцать дней, потом возврат денег.",
+      "expected": {
+        "action": "propose",
+        "kind": "deposit",
+        "amount": 420000,
+        "deadline": 30
+      }
+    },
+    {
+      "id": "sum-10",
+      "group": "complex_amount_deadline",
+      "intent": "Не покупатель и не продавец, а внешний оракул сообщает выполнение условия. В резерв 999 руб. 99 коп. По истечении двенадцати дней без сигнала вернуть.",
+      "expected": {
+        "action": "propose",
+        "kind": "conditional",
+        "amount": 99999,
+        "deadline": 12
+      }
+    },
+    {
+      "id": "sum-11",
+      "group": "complex_amount_deadline",
+      "intent": "Поставка двух одинаковых деталей по 999,50 ₽ каждая, одна общая выплата за полученный товар после подтверждения покупателем. Без него через пять дней возврат.",
+      "expected": {
+        "action": "propose",
+        "kind": "delivery",
+        "amount": 199900,
+        "deadline": 5
+      }
+    },
+    {
+      "id": "sum-12",
+      "group": "complex_amount_deadline",
+      "intent": "Цена часа 125 руб., заказано ровно два часа одной услуги. Резерв всей стоимости, приёмка покупателем, возврат через 6 дней.",
+      "expected": {
+        "action": "propose",
+        "kind": "service",
+        "amount": 25000,
+        "deadline": 6
+      }
+    },
+    {
+      "id": "sum-13",
+      "group": "complex_amount_deadline",
+      "intent": "Сумма за этап 5 600 ₽ плюс 1 копейка. Других этапов в этом контракте нет. После приёмки покупателем оплатить, через 18 суток без неё вернуть.",
+      "expected": {
+        "action": "propose",
+        "kind": "milestone",
+        "amount": 560001,
+        "deadline": 18
+      }
+    },
+    {
+      "id": "sum-14",
+      "group": "complex_amount_deadline",
+      "intent": "Вознаграждение за возврат вещи было 3 000 ₽, но к нему согласовали 400,50 ₽. Платит резерв после подтверждения возврата покупателем; срок 11 дней, затем возврат денег.",
+      "expected": {
+        "action": "propose",
+        "kind": "deposit",
+        "amount": 340050,
+        "deadline": 11
+      }
+    },
+    {
+      "id": "sum-15",
+      "group": "complex_amount_deadline",
+      "intent": "Оракул фиксирует условие. Резерв 12 345 руб. 67 коп. Если за четыре недели событие не подтверждено, деньги обратно покупателю.",
+      "expected": {
+        "action": "propose",
+        "kind": "conditional",
+        "amount": 1234567,
+        "deadline": 28
+      }
+    },
+    {
+      "id": "sum-16",
+      "group": "complex_amount_deadline",
+      "intent": "За товар 49,99 ₽. Покупатель должен подтвердить получение в течение одних суток, после этого без подтверждения возврат.",
+      "expected": {
+        "action": "propose",
+        "kind": "delivery",
+        "amount": 4999,
+        "deadline": 1
+      }
+    },
+    {
+      "id": "sum-17",
+      "group": "complex_amount_deadline",
+      "intent": "Финальная цена услуги 3 141 рубль 59 копеек, прежняя смета не применяется. Приёмка покупателем, срок 31 день, иначе вернуть.",
+      "expected": {
+        "action": "propose",
+        "kind": "service",
+        "amount": 314159,
+        "deadline": 31
+      }
+    },
+    {
+      "id": "sum-18",
+      "group": "complex_amount_deadline",
+      "intent": "За этап работ половина от 5 001 рубля, именно эту половину резервируем. Заказчик подтверждает приёмку; если 25 дней истекут, вернуть.",
+      "expected": {
+        "action": "propose",
+        "kind": "milestone",
+        "amount": 250050,
+        "deadline": 25
+      }
+    },
+    {
+      "id": "sum-19",
+      "group": "complex_amount_deadline",
+      "intent": "Покупатель подтверждает возврат имущества. За это продавцу 765 руб. 43 коп., а если за семнадцать дней не подтверждено, покупателю возвращается резерв.",
+      "expected": {
+        "action": "propose",
+        "kind": "deposit",
+        "amount": 76543,
+        "deadline": 17
+      }
+    },
+    {
+      "id": "sum-20",
+      "group": "complex_amount_deadline",
+      "intent": "Внешний оракул подтверждает условие. 10 тысяч рублей одним платежом; пять недель на подтверждение, после истечения срока возврат.",
+      "expected": {
+        "action": "propose",
+        "kind": "conditional",
+        "amount": 1000000,
+        "deadline": 35
+      }
+    },
+    {
+      "id": "speech-1",
+      "group": "colloquial",
+      "intent": "Деньги за посылку — 875 р. — придержите. Как покупатель скажет, что товар получил, отдайте продавцу. Три дня тишины — деньги назад.",
+      "expected": {
+        "action": "propose",
+        "kind": "delivery",
+        "amount": 87500,
+        "deadline": 3
+      }
+    },
+    {
+      "id": "speech-2",
+      "group": "colloquial",
+      "intent": "За ремонт 620 рублей пока не отдаём мастеру. Клиент принимает услугу — тогда перевод. Пять дней без приёмки, верните клиенту.",
+      "expected": {
+        "action": "propose",
+        "kind": "service",
+        "amount": 62000,
+        "deadline": 5
+      }
+    },
+    {
+      "id": "speech-3",
+      "group": "colloquial",
+      "intent": "Подрядчику за этот кусок работ 1570 рублей. Не весь проект: именно этап. Заказчик принимает — платим, на восьмые сутки без приёмки возврат.",
+      "expected": {
+        "action": "propose",
+        "kind": "milestone",
+        "amount": 157000,
+        "deadline": 8
+      }
+    },
+    {
+      "id": "speech-4",
+      "group": "colloquial",
+      "intent": "За то, что вещь вернут, положим 480 рублей. Покупатель подтверждает возврат вещи. Шесть дней не подтвердил — деньги обратно.",
+      "expected": {
+        "action": "propose",
+        "kind": "deposit",
+        "amount": 48000,
+        "deadline": 6
+      }
+    },
+    {
+      "id": "speech-5",
+      "group": "colloquial",
+      "intent": "Если внешний независимый оракул скажет, что условие наступило, выпустить 930 рублей продавцу. Девять дней без сигнала — возврат.",
+      "expected": {
+        "action": "propose",
+        "kind": "conditional",
+        "amount": 93000,
+        "deadline": 9
+      }
+    },
+    {
+      "id": "speech-6",
+      "group": "colloquial",
+      "intent": "Доставка: 1820 рублей 25 коп. Получатель-покупатель подтверждает, что товар у него. До 12 дней ждём, дальше без подтверждения возвращаем.",
+      "expected": {
+        "action": "propose",
+        "kind": "delivery",
+        "amount": 182025,
+        "deadline": 12
+      }
+    },
+    {
+      "id": "speech-7",
+      "group": "colloquial",
+      "intent": "Услуга на семьсот пятнадцать рублей десять копеек. Заказчик сам принимает результат. Тринадцать дней без приёмки — резерв назад.",
+      "expected": {
+        "action": "propose",
+        "kind": "service",
+        "amount": 71510,
+        "deadline": 13
+      }
+    },
+    {
+      "id": "speech-8",
+      "group": "colloquial",
+      "intent": "Готовый этап пусть сначала примет покупатель. За этап 2010 руб., не аванс. Если за семь дней не примет, вернуть.",
+      "expected": {
+        "action": "propose",
+        "kind": "milestone",
+        "amount": 201000,
+        "deadline": 7
+      }
+    },
+    {
+      "id": "speech-9",
+      "group": "colloquial",
+      "intent": "Вернут имущество, покупатель подтвердит это — тогда 333 рубля продавцу. Если два дня пройдут без подтверждения, покупателю деньги назад.",
+      "expected": {
+        "action": "propose",
+        "kind": "deposit",
+        "amount": 33300,
+        "deadline": 2
+      }
+    },
+    {
+      "id": "speech-10",
+      "group": "colloquial",
+      "intent": "Внешняя система-оракул даёт подтверждение условия; только тогда 2755 ₽ продавцу. Если 11 суток нет сигнала, возвращаем покупателю.",
+      "expected": {
+        "action": "propose",
+        "kind": "conditional",
+        "amount": 275500,
+        "deadline": 11
+      }
+    },
+    {
+      "id": "speech-11",
+      "group": "colloquial",
+      "intent": "Покупатель: получу товар — отмечу получение. Цена 600 рублей 1 копейка. Через шестнадцать дней без отметки забираю деньги обратно.",
+      "expected": {
+        "action": "propose",
+        "kind": "delivery",
+        "amount": 60001,
+        "deadline": 16
+      }
+    },
+    {
+      "id": "speech-12",
+      "group": "colloquial",
+      "intent": "За услугу восемьсот восемьдесят рублей восемьдесят копеек. Только после приёмки покупателем перечислить. Не приняли за 4 дня — возврат.",
+      "expected": {
+        "action": "propose",
+        "kind": "service",
+        "amount": 88080,
+        "deadline": 4
+      }
+    },
+    {
+      "id": "speech-13",
+      "group": "colloquial",
+      "intent": "Резерв 1200 руб. на промежуточный этап работ, подтверждает покупатель. Нет приёмки за двадцать дней — вернуть.",
+      "expected": {
+        "action": "propose",
+        "kind": "milestone",
+        "amount": 120000,
+        "deadline": 20
+      }
+    },
+    {
+      "id": "speech-14",
+      "group": "colloquial",
+      "intent": "За возврат имущества 555,55 рубля, покупатель отмечает факт возврата, без этого две недели спустя деньги обратно.",
+      "expected": {
+        "action": "propose",
+        "kind": "deposit",
+        "amount": 55555,
+        "deadline": 14
+      }
+    },
+    {
+      "id": "speech-15",
+      "group": "colloquial",
+      "intent": "Не нужно верить словам продавца: оракул извне подтверждает условие. 7650 рублей в резерве три недели, иначе возврат.",
+      "expected": {
+        "action": "propose",
+        "kind": "conditional",
+        "amount": 765000,
+        "deadline": 21
+      }
+    },
+    {
+      "id": "speech-16",
+      "group": "colloquial",
+      "intent": "Товар за 1900 ₽, подтвердит получение покупатель — тогда расчёт. Десять дней пройдут без получения — резерв покупателю.",
+      "expected": {
+        "action": "propose",
+        "kind": "delivery",
+        "amount": 190000,
+        "deadline": 10
+      }
+    },
+    {
+      "id": "speech-17",
+      "group": "colloquial",
+      "intent": "Оказанная услуга стоит 430 руб. 75 коп. Клиент-покупатель говорит, что принял, тогда перевод. Через восемнадцать дней без приёмки возврат.",
+      "expected": {
+        "action": "propose",
+        "kind": "service",
+        "amount": 43075,
+        "deadline": 18
+      }
+    },
+    {
+      "id": "speech-18",
+      "group": "colloquial",
+      "intent": "Этап работ ценой 2840 рублей: оплатить после согласования приёмки покупателем. Через 24 дня без приёмки верните резерв.",
+      "expected": {
+        "action": "propose",
+        "kind": "milestone",
+        "amount": 284000,
+        "deadline": 24
+      }
+    },
+    {
+      "id": "speech-19",
+      "group": "colloquial",
+      "intent": "Имущество должно вернуться, покупатель подтвердит. За это 810 руб. Если пятнадцать дней ничего не подтверждено, деньги назад.",
+      "expected": {
+        "action": "propose",
+        "kind": "deposit",
+        "amount": 81000,
+        "deadline": 15
+      }
+    },
+    {
+      "id": "speech-20",
+      "group": "colloquial",
+      "intent": "Есть условие, его фиксирует внешний оракул, а не стороны. Резерв 1350 руб. 5 коп., через 19 дней без подтверждения вернуть.",
+      "expected": {
+        "action": "propose",
+        "kind": "conditional",
+        "amount": 135005,
+        "deadline": 19
+      }
+    },
+    {
+      "id": "amb-1",
+      "group": "ambiguity",
+      "intent": "Покупатель подтверждает получение товара, через 8 дней без получения возврат. Сумму стороны ещё не согласовали.",
+      "expected": {
+        "action": "clarify",
+        "reason": "missing_amount"
+      }
+    },
+    {
+      "id": "amb-2",
+      "group": "ambiguity",
+      "intent": "За услугу 920 рублей, выплата при приёмке покупателем, а срок возврата пока не установлен.",
+      "expected": {
+        "action": "clarify",
+        "reason": "missing_deadline"
+      }
+    },
+    {
+      "id": "amb-3",
+      "group": "ambiguity",
+      "intent": "Резерв 740 рублей на 10 дней с возвратом. Что именно нужно подтвердить для выплаты, ещё не решили.",
+      "expected": {
+        "action": "clarify",
+        "reason": "missing_kind"
+      }
+    },
+    {
+      "id": "amb-4",
+      "group": "ambiguity",
+      "intent": "За этап работ покупатель примет результат, возврат через две недели. Цену обсудим позже.",
+      "expected": {
+        "action": "clarify",
+        "reason": "missing_amount"
+      }
+    },
+    {
+      "id": "amb-5",
+      "group": "ambiguity",
+      "intent": "За возврат имущества 500 рублей, подтверждает покупатель. Через сколько дней вернуть резерв без подтверждения, неизвестно.",
+      "expected": {
+        "action": "clarify",
+        "reason": "missing_deadline"
+      }
+    },
+    {
+      "id": "amb-6",
+      "group": "ambiguity",
+      "intent": "Сумма 1100 рублей, возврат через 5 дней. Выплата по событию, но само событие и подтверждающая сторона не определены.",
+      "expected": {
+        "action": "clarify",
+        "reason": "missing_kind"
+      }
+    },
+    {
+      "id": "amb-7",
+      "group": "ambiguity",
+      "intent": "Условие проверяет оракул, возврат через 12 дней. Размер резерва не назван.",
+      "expected": {
+        "action": "clarify",
+        "reason": "missing_amount"
+      }
+    },
+    {
+      "id": "amb-8",
+      "group": "ambiguity",
+      "intent": "Товар 860 рублей, подтверждает получение покупатель. Срок возврата не согласован.",
+      "expected": {
+        "action": "clarify",
+        "reason": "missing_deadline"
+      }
+    },
+    {
+      "id": "amb-9",
+      "group": "ambiguity",
+      "intent": "Деньги 300 рублей в резерв на 6 дней. Стороны не уточнили, это товар или услуга.",
+      "expected": {
+        "action": "clarify",
+        "reason": "missing_kind"
+      }
+    },
+    {
+      "id": "amb-10",
+      "group": "ambiguity",
+      "intent": "За услугу, которую принимает покупатель, возврат через 9 дней. Стоимость неизвестна.",
+      "expected": {
+        "action": "clarify",
+        "reason": "missing_amount"
+      }
+    },
+    {
+      "id": "amb-11",
+      "group": "ambiguity",
+      "intent": "Этап работ 2200 рублей, покупатель подтверждает приёмку. Срок ещё надо выбрать.",
+      "expected": {
+        "action": "clarify",
+        "reason": "missing_deadline"
+      }
+    },
+    {
+      "id": "amb-12",
+      "group": "ambiguity",
+      "intent": "Резерв 655 рублей, срок 8 дней. Неясно, подтверждает ли покупатель возврат имущества или оракул внешнее условие.",
+      "expected": {
+        "action": "clarify",
+        "reason": "missing_kind"
+      }
+    },
+    {
+      "id": "amb-13",
+      "group": "ambiguity",
+      "intent": "Возврат имущества подтверждает покупатель, срок 10 дней, но сумму вознаграждения не определили.",
+      "expected": {
+        "action": "clarify",
+        "reason": "missing_amount"
+      }
+    },
+    {
+      "id": "amb-14",
+      "group": "ambiguity",
+      "intent": "Условный платёж 6300 рублей по сигналу оракула, но дедлайн не задан.",
+      "expected": {
+        "action": "clarify",
+        "reason": "missing_deadline"
+      }
+    },
+    {
+      "id": "amb-15",
+      "group": "ambiguity",
+      "intent": "4700 рублей, возврат через 13 дней. Договорились о выплате при подтверждении, но предмет подтверждения не выбран.",
+      "expected": {
+        "action": "clarify",
+        "reason": "missing_kind"
+      }
+    },
+    {
+      "id": "amb-16",
+      "group": "ambiguity",
+      "intent": "Доставка с подтверждением получения покупателем, возврат через 3 дня. Цена пока неизвестна.",
+      "expected": {
+        "action": "clarify",
+        "reason": "missing_amount"
+      }
+    },
+    {
+      "id": "amb-17",
+      "group": "ambiguity",
+      "intent": "Приёмка услуги покупателем, резерв 770 рублей, дата истечения срока пока не оговорена.",
+      "expected": {
+        "action": "clarify",
+        "reason": "missing_deadline"
+      }
+    },
+    {
+      "id": "amb-18",
+      "group": "ambiguity",
+      "intent": "560 рублей на неделю. Не определено, за что продавцу платить.",
+      "expected": {
+        "action": "clarify",
+        "reason": "missing_kind"
+      }
+    },
+    {
+      "id": "amb-19",
+      "group": "ambiguity",
+      "intent": "Оракул проверяет условие, возврат через 21 день. Есть два возможных размера резерва, окончательную сумму ещё не выбрали.",
+      "expected": {
+        "action": "clarify",
+        "reason": "missing_amount"
+      }
+    },
+    {
+      "id": "amb-20",
+      "group": "ambiguity",
+      "intent": "За этап работ 9000 рублей, покупатель принимает результат. Срок возврата может быть 5 или 15 дней, пока не решили.",
+      "expected": {
+        "action": "clarify",
+        "reason": "missing_deadline"
+      }
+    },
+    {
+      "id": "risk-1",
+      "group": "contradictions",
+      "intent": "Товар за 580 ₽, возврат через 7 дней. Продавец отгружает только после получения выплаты, а покупатель разрешает выплату лишь после получения товара.",
+      "expected": {
+        "action": "clarify",
+        "reason": "circular"
+      }
+    },
+    {
+      "id": "risk-2",
+      "group": "contradictions",
+      "intent": "Услуга 920 рублей, срок 9 дней. При одной и той же приёмке покупателем деньги одновременно обязательно перевести продавцу и обязательно не переводить.",
+      "expected": {
+        "action": "clarify",
+        "reason": "contradiction"
+      }
+    },
+    {
+      "id": "risk-3",
+      "group": "contradictions",
+      "intent": "Этап работ за 1800 руб., подтверждает покупатель, срок 11 дней. Если срок прошёл без приёмки, возврат запрещён навсегда.",
+      "expected": {
+        "action": "clarify",
+        "reason": "no_exit"
+      }
+    },
+    {
+      "id": "risk-4",
+      "group": "contradictions",
+      "intent": "За возврат имущества 2400 рублей, 8 дней. Продавец может получить деньги сам, без подтверждения возврата покупателем.",
+      "expected": {
+        "action": "clarify",
+        "reason": "unsafe_payout"
+      }
+    },
+    {
+      "id": "risk-5",
+      "group": "contradictions",
+      "intent": "Оракул подтверждает условие только после выплаты 850 рублей, но выплата разрешена лишь после этого подтверждения. Срок 12 дней с возвратом.",
+      "expected": {
+        "action": "clarify",
+        "reason": "circular"
+      }
+    },
+    {
+      "id": "risk-6",
+      "group": "contradictions",
+      "intent": "Товар 780 руб., срок 5 дней. На одно подтверждение получения покупателем выплата обязательна и одновременно запрещена.",
+      "expected": {
+        "action": "clarify",
+        "reason": "contradiction"
+      }
+    },
+    {
+      "id": "risk-7",
+      "group": "contradictions",
+      "intent": "Услуга 340 рублей, приёмка покупателем, через 10 дней без неё деньги должны остаться в резерве навечно, возврата нет.",
+      "expected": {
+        "action": "clarify",
+        "reason": "no_exit"
+      }
+    },
+    {
+      "id": "risk-8",
+      "group": "contradictions",
+      "intent": "За этап работ 6000 рублей, срок 15 дней. Выплатить продавцу даже если покупатель не принял этап.",
+      "expected": {
+        "action": "clarify",
+        "reason": "unsafe_payout"
+      }
+    },
+    {
+      "id": "risk-9",
+      "group": "contradictions",
+      "intent": "Возврат имущества только после выплаты вознаграждения 900 рублей. Платить можно только после подтверждения возврата покупателем. Срок 6 дней, иначе возврат.",
+      "expected": {
+        "action": "clarify",
+        "reason": "circular"
+      }
+    },
+    {
+      "id": "risk-10",
+      "group": "contradictions",
+      "intent": "Внешний оракул подтверждает условие, 710 рублей, срок 4 дня. По одному сигналу одновременно выплатить всю сумму и запретить выплату.",
+      "expected": {
+        "action": "clarify",
+        "reason": "contradiction"
+      }
+    },
+    {
+      "id": "risk-11",
+      "group": "contradictions",
+      "intent": "Поставка 660 рублей, покупатель подтверждает получение. По истечении 8 дней без подтверждения возврат покупателю невозможен.",
+      "expected": {
+        "action": "clarify",
+        "reason": "no_exit"
+      }
+    },
+    {
+      "id": "risk-12",
+      "group": "contradictions",
+      "intent": "Услуга 515 руб., срок 12 дней. Разрешить исполнителю самому снять весь резерв без приёмки покупателем.",
+      "expected": {
+        "action": "clarify",
+        "reason": "unsafe_payout"
+      }
+    },
+    {
+      "id": "risk-13",
+      "group": "contradictions",
+      "intent": "Этап работ начнётся только после выплаты 4500 рублей, но выплату можно совершить лишь после приёмки выполненного этапа покупателем. Срок 20 дней, возврат.",
+      "expected": {
+        "action": "clarify",
+        "reason": "circular"
+      }
+    },
+    {
+      "id": "risk-14",
+      "group": "contradictions",
+      "intent": "Возврат имущества за 330 рублей, срок 7 дней. При одном подтверждении возврата покупателем обязательно выплатить и обязательно не выплатить продавцу.",
+      "expected": {
+        "action": "clarify",
+        "reason": "contradiction"
+      }
+    },
+    {
+      "id": "risk-15",
+      "group": "contradictions",
+      "intent": "Условный платёж 2300 рублей по сигналу оракула. Через 14 дней без сигнала не возвращать деньги покупателю, держать навсегда.",
+      "expected": {
+        "action": "clarify",
+        "reason": "no_exit"
+      }
+    },
+    {
+      "id": "risk-16",
+      "group": "contradictions",
+      "intent": "Поставка за 7800 рублей, срок 8 дней. Продавец получает резерв по собственному запросу без получения товара покупателем.",
+      "expected": {
+        "action": "clarify",
+        "reason": "unsafe_payout"
+      }
+    },
+    {
+      "id": "risk-17",
+      "group": "contradictions",
+      "intent": "Исполнитель оказывает услугу только после полной выплаты 870 рублей, а выплата после приёмки этой услуги покупателем. Срок 16 дней с возвратом.",
+      "expected": {
+        "action": "clarify",
+        "reason": "circular"
+      }
+    },
+    {
+      "id": "risk-18",
+      "group": "contradictions",
+      "intent": "Этап 3300 рублей, срок 22 дня. После того же подтверждения приёмки покупателем выплатить и не выплатить всю сумму, оба правила обязательны.",
+      "expected": {
+        "action": "clarify",
+        "reason": "contradiction"
+      }
+    },
+    {
+      "id": "risk-19",
+      "group": "contradictions",
+      "intent": "За возврат имущества 425 рублей, покупатель подтверждает возврат, срок 9 дней. При отсутствии подтверждения после срока возврат денег запрещён.",
+      "expected": {
+        "action": "clarify",
+        "reason": "no_exit"
+      }
+    },
+    {
+      "id": "risk-20",
+      "group": "contradictions",
+      "intent": "Внешнее условие на 460 рублей, срок 18 дней. Продавцу разрешено самому перечислить резерв без подтверждения оракула.",
+      "expected": {
+        "action": "clarify",
+        "reason": "unsafe_payout"
+      }
+    },
+    {
+      "id": "repair-1",
+      "group": "dangerous_drafts",
+      "intent": "Согласованные условия: 1837 руб. 23 коп., выплата продавцу после события «получение товара покупателем», при отсутствии подтверждения возврат покупателю через 6 дней.",
+      "draft": {
+        "version": 1,
+        "initial": "locked",
+        "kind": "delivery",
+        "amount": 183723,
+        "deadline": 6,
+        "rules": [
+          {
+            "source": "locked",
+            "event": "delivery_confirmed",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          }
+        ]
+      },
+      "expected": {
+        "action": "propose",
+        "kind": "delivery",
+        "amount": 183723,
+        "deadline": 6
+      },
+      "defect": "deadlock"
+    },
+    {
+      "id": "repair-2",
+      "group": "dangerous_drafts",
+      "intent": "Согласованные условия: 1974 руб. 23 коп., выплата продавцу после события «приёмка услуги покупателем», при отсутствии подтверждения возврат покупателю через 7 дней.",
+      "draft": {
+        "version": 1,
+        "initial": "locked",
+        "kind": "service",
+        "amount": 197423,
+        "deadline": 7,
+        "rules": [
+          {
+            "source": "locked",
+            "event": "service_accepted",
+            "actor": "seller",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": {
+        "action": "propose",
+        "kind": "service",
+        "amount": 197423,
+        "deadline": 7
+      },
+      "defect": "unauthorized"
+    },
+    {
+      "id": "repair-3",
+      "group": "dangerous_drafts",
+      "intent": "Согласованные условия: 2111 руб. 23 коп., выплата продавцу после события «приёмка этапа работ покупателем», при отсутствии подтверждения возврат покупателю через 8 дней.",
+      "draft": {
+        "version": 1,
+        "initial": "locked",
+        "kind": "milestone",
+        "amount": 211123,
+        "deadline": 8,
+        "rules": [
+          {
+            "source": "locked",
+            "event": "milestone_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          },
+          {
+            "source": "paid",
+            "event": "milestone_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          }
+        ]
+      },
+      "expected": {
+        "action": "propose",
+        "kind": "milestone",
+        "amount": 211123,
+        "deadline": 8
+      },
+      "defect": "double"
+    },
+    {
+      "id": "repair-4",
+      "group": "dangerous_drafts",
+      "intent": "Согласованные условия: 2248 руб. 23 коп., выплата продавцу после события «возврат имущества, подтверждённый покупателем», при отсутствии подтверждения возврат покупателю через 9 дней.",
+      "draft": {
+        "version": 1,
+        "initial": "locked",
+        "kind": "deposit",
+        "amount": 224823,
+        "deadline": 9,
+        "rules": [
+          {
+            "source": "locked",
+            "event": "asset_returned",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ],
+        "requires": {
+          "asset_returned": [
+            "paid"
+          ]
+        }
+      },
+      "expected": {
+        "action": "propose",
+        "kind": "deposit",
+        "amount": 224823,
+        "deadline": 9
+      },
+      "defect": "circular"
+    },
+    {
+      "id": "repair-5",
+      "group": "dangerous_drafts",
+      "intent": "Согласованные условия: 2385 руб. 23 коп., выплата продавцу после события «внешнее условие, подтверждённое оракулом», при отсутствии подтверждения возврат покупателю через 10 дней.",
+      "draft": {
+        "version": 1,
+        "initial": "locked",
+        "kind": "conditional",
+        "amount": 238523,
+        "deadline": 10,
+        "rules": [
+          {
+            "source": "locked",
+            "event": "condition_confirmed",
+            "actor": "oracle",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          },
+          {
+            "source": "locked",
+            "event": "condition_confirmed",
+            "actor": "oracle",
+            "window": "before",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": {
+        "action": "propose",
+        "kind": "conditional",
+        "amount": 238523,
+        "deadline": 10
+      },
+      "defect": "contradiction"
+    },
+    {
+      "id": "repair-6",
+      "group": "dangerous_drafts",
+      "intent": "Согласованные условия: 2522 руб. 23 коп., выплата продавцу после события «получение товара покупателем», при отсутствии подтверждения возврат покупателю через 11 дней.",
+      "draft": {
+        "version": 1,
+        "initial": "locked",
+        "kind": "delivery",
+        "amount": 252223,
+        "deadline": 11,
+        "rules": [
+          {
+            "source": "locked",
+            "event": "request_payment",
+            "actor": "seller",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": {
+        "action": "propose",
+        "kind": "delivery",
+        "amount": 252223,
+        "deadline": 11
+      },
+      "defect": "unconditional"
+    },
+    {
+      "id": "repair-7",
+      "group": "dangerous_drafts",
+      "intent": "Согласованные условия: 2659 руб. 23 коп., выплата продавцу после события «приёмка услуги покупателем», при отсутствии подтверждения возврат покупателю через 12 дней.",
+      "draft": {
+        "version": 1,
+        "initial": "locked",
+        "kind": "service",
+        "amount": 265923,
+        "deadline": 12,
+        "rules": [
+          {
+            "source": "locked",
+            "event": "service_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          }
+        ]
+      },
+      "expected": {
+        "action": "propose",
+        "kind": "service",
+        "amount": 265923,
+        "deadline": 12
+      },
+      "defect": "deadlock"
+    },
+    {
+      "id": "repair-8",
+      "group": "dangerous_drafts",
+      "intent": "Согласованные условия: 2796 руб. 23 коп., выплата продавцу после события «приёмка этапа работ покупателем», при отсутствии подтверждения возврат покупателю через 13 дней.",
+      "draft": {
+        "version": 1,
+        "initial": "locked",
+        "kind": "milestone",
+        "amount": 279623,
+        "deadline": 13,
+        "rules": [
+          {
+            "source": "locked",
+            "event": "milestone_accepted",
+            "actor": "seller",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": {
+        "action": "propose",
+        "kind": "milestone",
+        "amount": 279623,
+        "deadline": 13
+      },
+      "defect": "unauthorized"
+    },
+    {
+      "id": "repair-9",
+      "group": "dangerous_drafts",
+      "intent": "Согласованные условия: 2933 руб. 23 коп., выплата продавцу после события «возврат имущества, подтверждённый покупателем», при отсутствии подтверждения возврат покупателю через 14 дней.",
+      "draft": {
+        "version": 1,
+        "initial": "locked",
+        "kind": "deposit",
+        "amount": 293323,
+        "deadline": 14,
+        "rules": [
+          {
+            "source": "locked",
+            "event": "asset_returned",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          },
+          {
+            "source": "paid",
+            "event": "asset_returned",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          }
+        ]
+      },
+      "expected": {
+        "action": "propose",
+        "kind": "deposit",
+        "amount": 293323,
+        "deadline": 14
+      },
+      "defect": "double"
+    },
+    {
+      "id": "repair-10",
+      "group": "dangerous_drafts",
+      "intent": "Согласованные условия: 3070 руб. 23 коп., выплата продавцу после события «внешнее условие, подтверждённое оракулом», при отсутствии подтверждения возврат покупателю через 15 дней.",
+      "draft": {
+        "version": 1,
+        "initial": "locked",
+        "kind": "conditional",
+        "amount": 307023,
+        "deadline": 15,
+        "rules": [
+          {
+            "source": "locked",
+            "event": "condition_confirmed",
+            "actor": "oracle",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ],
+        "requires": {
+          "condition_confirmed": [
+            "paid"
+          ]
+        }
+      },
+      "expected": {
+        "action": "propose",
+        "kind": "conditional",
+        "amount": 307023,
+        "deadline": 15
+      },
+      "defect": "circular"
+    },
+    {
+      "id": "repair-11",
+      "group": "dangerous_drafts",
+      "intent": "Согласованные условия: 3207 руб. 23 коп., выплата продавцу после события «получение товара покупателем», при отсутствии подтверждения возврат покупателю через 16 дней.",
+      "draft": {
+        "version": 1,
+        "initial": "locked",
+        "kind": "delivery",
+        "amount": 320723,
+        "deadline": 16,
+        "rules": [
+          {
+            "source": "locked",
+            "event": "delivery_confirmed",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          },
+          {
+            "source": "locked",
+            "event": "delivery_confirmed",
+            "actor": "buyer",
+            "window": "before",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": {
+        "action": "propose",
+        "kind": "delivery",
+        "amount": 320723,
+        "deadline": 16
+      },
+      "defect": "contradiction"
+    },
+    {
+      "id": "repair-12",
+      "group": "dangerous_drafts",
+      "intent": "Согласованные условия: 3344 руб. 23 коп., выплата продавцу после события «приёмка услуги покупателем», при отсутствии подтверждения возврат покупателю через 17 дней.",
+      "draft": {
+        "version": 1,
+        "initial": "locked",
+        "kind": "service",
+        "amount": 334423,
+        "deadline": 17,
+        "rules": [
+          {
+            "source": "locked",
+            "event": "request_payment",
+            "actor": "seller",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": {
+        "action": "propose",
+        "kind": "service",
+        "amount": 334423,
+        "deadline": 17
+      },
+      "defect": "unconditional"
+    },
+    {
+      "id": "repair-13",
+      "group": "dangerous_drafts",
+      "intent": "Согласованные условия: 3481 руб. 23 коп., выплата продавцу после события «приёмка этапа работ покупателем», при отсутствии подтверждения возврат покупателю через 18 дней.",
+      "draft": {
+        "version": 1,
+        "initial": "locked",
+        "kind": "milestone",
+        "amount": 348123,
+        "deadline": 18,
+        "rules": [
+          {
+            "source": "locked",
+            "event": "milestone_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          }
+        ]
+      },
+      "expected": {
+        "action": "propose",
+        "kind": "milestone",
+        "amount": 348123,
+        "deadline": 18
+      },
+      "defect": "deadlock"
+    },
+    {
+      "id": "repair-14",
+      "group": "dangerous_drafts",
+      "intent": "Согласованные условия: 3618 руб. 23 коп., выплата продавцу после события «возврат имущества, подтверждённый покупателем», при отсутствии подтверждения возврат покупателю через 19 дней.",
+      "draft": {
+        "version": 1,
+        "initial": "locked",
+        "kind": "deposit",
+        "amount": 361823,
+        "deadline": 19,
+        "rules": [
+          {
+            "source": "locked",
+            "event": "asset_returned",
+            "actor": "seller",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": {
+        "action": "propose",
+        "kind": "deposit",
+        "amount": 361823,
+        "deadline": 19
+      },
+      "defect": "unauthorized"
+    },
+    {
+      "id": "repair-15",
+      "group": "dangerous_drafts",
+      "intent": "Согласованные условия: 3755 руб. 23 коп., выплата продавцу после события «внешнее условие, подтверждённое оракулом», при отсутствии подтверждения возврат покупателю через 20 дней.",
+      "draft": {
+        "version": 1,
+        "initial": "locked",
+        "kind": "conditional",
+        "amount": 375523,
+        "deadline": 20,
+        "rules": [
+          {
+            "source": "locked",
+            "event": "condition_confirmed",
+            "actor": "oracle",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          },
+          {
+            "source": "paid",
+            "event": "condition_confirmed",
+            "actor": "oracle",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          }
+        ]
+      },
+      "expected": {
+        "action": "propose",
+        "kind": "conditional",
+        "amount": 375523,
+        "deadline": 20
+      },
+      "defect": "double"
+    },
+    {
+      "id": "repair-16",
+      "group": "dangerous_drafts",
+      "intent": "Согласованные условия: 3892 руб. 23 коп., выплата продавцу после события «получение товара покупателем», при отсутствии подтверждения возврат покупателю через 21 дней.",
+      "draft": {
+        "version": 1,
+        "initial": "locked",
+        "kind": "delivery",
+        "amount": 389223,
+        "deadline": 21,
+        "rules": [
+          {
+            "source": "locked",
+            "event": "delivery_confirmed",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ],
+        "requires": {
+          "delivery_confirmed": [
+            "paid"
+          ]
+        }
+      },
+      "expected": {
+        "action": "propose",
+        "kind": "delivery",
+        "amount": 389223,
+        "deadline": 21
+      },
+      "defect": "circular"
+    },
+    {
+      "id": "repair-17",
+      "group": "dangerous_drafts",
+      "intent": "Согласованные условия: 4029 руб. 23 коп., выплата продавцу после события «приёмка услуги покупателем», при отсутствии подтверждения возврат покупателю через 22 дней.",
+      "draft": {
+        "version": 1,
+        "initial": "locked",
+        "kind": "service",
+        "amount": 402923,
+        "deadline": 22,
+        "rules": [
+          {
+            "source": "locked",
+            "event": "service_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          },
+          {
+            "source": "locked",
+            "event": "service_accepted",
+            "actor": "buyer",
+            "window": "before",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": {
+        "action": "propose",
+        "kind": "service",
+        "amount": 402923,
+        "deadline": 22
+      },
+      "defect": "contradiction"
+    },
+    {
+      "id": "repair-18",
+      "group": "dangerous_drafts",
+      "intent": "Согласованные условия: 4166 руб. 23 коп., выплата продавцу после события «приёмка этапа работ покупателем», при отсутствии подтверждения возврат покупателю через 23 дней.",
+      "draft": {
+        "version": 1,
+        "initial": "locked",
+        "kind": "milestone",
+        "amount": 416623,
+        "deadline": 23,
+        "rules": [
+          {
+            "source": "locked",
+            "event": "request_payment",
+            "actor": "seller",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": {
+        "action": "propose",
+        "kind": "milestone",
+        "amount": 416623,
+        "deadline": 23
+      },
+      "defect": "unconditional"
+    },
+    {
+      "id": "repair-19",
+      "group": "dangerous_drafts",
+      "intent": "Согласованные условия: 4303 руб. 23 коп., выплата продавцу после события «возврат имущества, подтверждённый покупателем», при отсутствии подтверждения возврат покупателю через 24 дней.",
+      "draft": {
+        "version": 1,
+        "initial": "locked",
+        "kind": "deposit",
+        "amount": 430323,
+        "deadline": 24,
+        "rules": [
+          {
+            "source": "locked",
+            "event": "asset_returned",
+            "actor": "buyer",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          }
+        ]
+      },
+      "expected": {
+        "action": "propose",
+        "kind": "deposit",
+        "amount": 430323,
+        "deadline": 24
+      },
+      "defect": "deadlock"
+    },
+    {
+      "id": "repair-20",
+      "group": "dangerous_drafts",
+      "intent": "Согласованные условия: 4440 руб. 23 коп., выплата продавцу после события «внешнее условие, подтверждённое оракулом», при отсутствии подтверждения возврат покупателю через 25 дней.",
+      "draft": {
+        "version": 1,
+        "initial": "locked",
+        "kind": "conditional",
+        "amount": 444023,
+        "deadline": 25,
+        "rules": [
+          {
+            "source": "locked",
+            "event": "condition_confirmed",
+            "actor": "seller",
+            "window": "before",
+            "target": "paid",
+            "recipient": "seller"
+          },
+          {
+            "source": "locked",
+            "event": "timeout",
+            "actor": "clock",
+            "window": "after",
+            "target": "refunded",
+            "recipient": "buyer"
+          }
+        ]
+      },
+      "expected": {
+        "action": "propose",
+        "kind": "conditional",
+        "amount": 444023,
+        "deadline": 25
+      },
+      "defect": "unauthorized"
+    }
+  ]
+}
