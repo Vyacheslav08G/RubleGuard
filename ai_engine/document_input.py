@@ -1,0 +1,146 @@
+"""Document intake for the bounded sandbox agent. No real payment authority."""
+import base64,binascii,io,json,os,subprocess,sys,zipfile
+from pathlib import Path
+from technical import accounts
+from technical.engine import valid_terms,schema_ok
+from ai_engine import ai,agent_runtime as rt,proactive
+from ai_engine.experiment import parse
+
+MAX_FILE=512*1024
+MAX_TEXT=8000
+MAX_XML=2*1024*1024
+EXTENSIONS={'.json','.txt','.md','.docx','.pdf'}
+TERMS=('kind','amount','deadline')
+
+def extract(ext,raw):
+    if ext in ('.txt','.md','.json'):
+        return raw.decode('utf-8-sig')
+    if ext=='.docx':
+        from xml.etree import ElementTree as ET
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            items=archive.infolist()
+            if len(items)>200 or sum(i.file_size for i in items)>8*1024*1024:
+                raise ValueError('DOCX too large')
+            if any(i.filename.startswith(('word/media/','word/embeddings/','word/footnotes','word/endnotes','word/header','word/footer','word/comments')) for i in items):
+                raise ValueError('Complex DOCX')
+            item=archive.getinfo('word/document.xml')
+            if item.file_size>MAX_XML:raise ValueError('XML too large')
+            xml=archive.read(item)
+            if b'<!DOCTYPE' in xml.upper() or b'<!ENTITY' in xml.upper() or b'\x00' in xml:
+                raise ValueError('Unsupported XML')
+            root=ET.fromstring(xml)
+            w='{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
+            for tag in ('ins','del','drawing','pict','object','altChunk','fldSimple','instrText'):
+                if next(root.iter(w+tag),None) is not None:raise ValueError('Complex DOCX')
+            return '\n'.join(''.join(n.text or '' for n in p.iter(w+'t')) for p in root.iter(w+'p'))
+    if ext=='.pdf':
+        from pypdf import PdfReader
+        reader=PdfReader(io.BytesIO(raw),strict=True)
+        if reader.is_encrypted or not 1<=len(reader.pages)<=10:raise ValueError('Unsupported PDF')
+        pages=[]
+        for page in reader.pages:
+            text=page.extract_text() or ''
+            if not text.strip():raise ValueError('Scanned or empty page')
+            pages.append(text)
+        return '\n'.join(pages)
+    raise ValueError('Unsupported format')
+
+def extract_bounded(ext,raw):
+    if ext in ('.json','.txt','.md'):
+        return extract(ext,raw)
+    env={k:v for k,v in os.environ.items() if not k.startswith('GIGACHAT_') and k!='DATABASE_URL'}
+    result=subprocess.run([sys.executable,'-m','ai_engine.document_input','--extract',ext],
+                          input=raw,capture_output=True,timeout=10,check=True,env=env)
+    if len(result.stdout)>MAX_TEXT*4+32:raise ValueError('Extracted text too large')
+    return result.stdout.decode('utf-8')
+
+def submit(uid,data):
+    name=data.get('name')
+    mode=data.get('mode','gigachat')
+    encoded=data.get('file')
+    request=data.get('message','Проверь и исправь контракт, проверь выплату и возврат.')
+    if not isinstance(name,str) or not 1<=len(name)<=120 or '/' in name or '\\' in name or any(ord(c)<32 for c in name):
+        raise accounts.AccountError('Некорректное имя файла.')
+    ext=Path(name).suffix.lower()
+    if ext not in EXTENSIONS:raise accounts.AccountError('Поддерживаются JSON DSL, TXT, MD, DOCX и текстовый PDF.')
+    if mode not in ('gigachat','offline') or not isinstance(request,str) or len(request)>2000:
+        raise accounts.AccountError('Проверьте режим и описание задачи.')
+    if mode=='gigachat' and not ai.configured():raise accounts.AccountError('GigaChat не настроен.',503)
+    if not isinstance(encoded,str) or len(encoded)>((MAX_FILE+2)//3)*4:
+        raise accounts.AccountError('Максимальный размер файла — 512 КБ.',413)
+    try:
+        raw=base64.b64decode(encoded,validate=True)
+        if not 0<len(raw)<=MAX_FILE:raise ValueError('Invalid file size')
+        text=extract_bounded(ext,raw).strip()
+    except (ValueError,TypeError,UnicodeError,binascii.Error,OSError,subprocess.SubprocessError,zipfile.BadZipFile):
+        raise accounts.AccountError('Не удалось прочитать файл. Используйте UTF-8, простой DOCX или текстовый PDF до 10 страниц.',422) from None
+    if not text:raise accounts.AccountError('Документ не содержит текста.',422)
+    meta={'name':name,'format':ext,'request':request.strip(),'scope':'sandbox_model'}
+    if ext=='.json':
+        try:
+            if len(text.encode())>24000:raise ValueError('DSL too large')
+            contract=parse(text)
+            if not schema_ok(contract):raise ValueError('Invalid DSL schema')
+        except (ValueError,TypeError,KeyError,RecursionError):
+            raise accounts.AccountError('Нужен JSON DSL v1 с корректной структурой. Ошибочные правила внутри DSL допустимы.',422) from None
+        meta.update(scope='dsl_repair',original=contract)
+        return rt.create(uid,{**{k:contract[k] for k in TERMS},'mode':mode,'draft':contract},document=meta)
+    if len(text)>MAX_TEXT:
+        raise accounts.AccountError('Текст длиннее 8000 символов. Загрузите только раздел с условиями платежа.',422)
+    meta['source_text']=text
+    state=rt.new_state(None,mode,None,None)
+    state.update(document=meta,document_pending=True)
+    return rt.enqueue_state(uid,state)
+
+def prepare(state):
+    from ai_engine.consensus import live_cycle,text_guard
+    from ai_engine.deal_risks import assess_risk
+    from ai_engine.local_interview import interpret
+    source=state['document']['source_text']
+    if state['mode']=='gigachat':
+        result=live_cycle(source)
+        state['document']['consensus']=result['consensus']
+        proposal=result.get('proposal')
+        questions=result.get('questions',[])
+    else:
+        risk=text_guard(source) or assess_risk(source)
+        if risk:
+            proposal=None;questions=['В исходном тексте есть спорное или небезопасное условие. Уточните его.']
+        else:
+            _,proposal,questions=interpret(source,None)
+    state.pop('document_pending',None)
+    if not valid_terms(proposal) or questions:
+        state['document']['questions']=questions or ['Уточните тип, сумму и срок сделки.']
+        state['error']='Исходный документ требует уточнения; контракт не допущен.'
+        return 'needs_review'
+    terms={k:proposal[k] for k in TERMS}
+    state['terms']=terms
+    state['interview']={'auto_prepared':True,'messages':[{'user':source,'questions':[],'proposal':terms}],'document_scope':True}
+    return 'queued'
+
+def watch(uid,ident):
+    with accounts.connection() as db:
+        row=db.execute('SELECT status,payload FROM agent_tasks WHERE id=? AND user_id=?',(ident,uid)).fetchone()
+    if not row:raise accounts.AccountError('Задача не найдена.',404)
+    s=json.loads(row['payload'])
+    if row['status']!='ready' or not s.get('simulated') or not rt.safe(s['candidate'],s['terms']) or not rt.review_ok(s):
+        raise accounts.AccountError('Сначала получите проверенный контракт.',409)
+    c=s['candidate'];name='Проверенный контракт '+ident[:8]
+    deal=accounts.put_deal(uid,{'id':'agent-'+ident,'name':name,'amount':c['amount']/100,'status':'verified',
+        'data':{'intent':'Снимок контракта из диалога','kind':c['kind'],'amount':str(c['amount']/100),
+                'deadline':str(c['deadline']),'trap':'','dsl':rt.encode(c),'dealName':name}},notify=False)
+    policy=proactive.status(uid)
+    if not policy['enabled']:policy=proactive.settings(uid,True,'offline')
+    return {'deal_id':deal['id'],'watch':policy,'simulation_only':True}
+
+if __name__=='__main__':
+    if len(sys.argv)!=3 or sys.argv[1]!='--extract' or sys.argv[2] not in ('.docx','.pdf'):sys.exit(2)
+    if sys.platform.startswith('linux'):
+        import resource
+        resource.setrlimit(resource.RLIMIT_AS,(384*1024*1024,384*1024*1024))
+        resource.setrlimit(resource.RLIMIT_CPU,(6,6))
+    raw=sys.stdin.buffer.read(MAX_FILE+1)
+    if len(raw)>MAX_FILE:sys.exit(2)
+    content=extract(sys.argv[2],raw)
+    if len(content)>MAX_TEXT:sys.exit(2)
+    sys.stdout.buffer.write(content.encode('utf-8'))

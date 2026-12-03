@@ -53,9 +53,9 @@ def validate_request(handler,post=False):
         if h.get('Transfer-Encoding') or len(h.get_all('Content-Length') or [])!=1:raise accounts.AccountError('Некорректная длина запроса.',400)
         if h.get_content_type()!='application/json':raise accounts.AccountError('Ожидается JSON.',415)
 
-def read_json(handler):
+def read_json(handler,maximum=100000):
     n=int(handler.headers['Content-Length'])
-    if not 0<n<=100000:raise accounts.AccountError('Некорректный размер запроса.',413 if n>100000 else 400)
+    if not 0<n<=maximum:raise accounts.AccountError('Некорректный размер запроса.',413 if n>maximum else 400)
     raw=handler.rfile.read(n)
     if len(raw)!=n:raise accounts.AccountError('Неполный запрос.',400)
     def pairs(items):

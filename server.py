@@ -88,7 +88,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         try:
             validate_request(self,post=True)
-            d=read_json(self);p=urlsplit(self.path).path
+            p=urlsplit(self.path).path
+            d=read_json(self,maximum=750000 if p=='/api/account/agent-tasks/document' else 100000)
             if p=='/api/sandbox/event':
                 if not event_limit.allow(self.client_address[0]):raise accounts.AccountError('Слишком много событий.',429)
                 key=self.headers.get('Authorization','')
@@ -112,6 +113,13 @@ class Handler(BaseHTTPRequestHandler):
                 if p=='/api/account/interview/message':return self.send_json(interview.update(u['id'],d['id'],d['revision'],d.get('message'),d.get('terms'),d.get('replace_conditions',False),d.get('auto_prepare',False)))
                 if p=='/api/account/interview/confirm':return self.send_json(interview.confirm(u['id'],d['id'],d['revision'],d.get('trap')))
                 if p=='/api/account/agent-tasks/archive':return self.send_json(agent_runtime.archive(u['id'],d.get('id')))
+                if p in ('/api/account/agent-tasks/document','/api/account/agent-tasks/watch') and not api_limit.allow(u['id']):raise accounts.AccountError('Слишком много запросов. Повторите позже.',429)
+                if p=='/api/account/agent-tasks/document':
+                    from ai_engine import document_input
+                    return self.send_json(document_input.submit(u['id'],d),201)
+                if p=='/api/account/agent-tasks/watch':
+                    from ai_engine import document_input
+                    return self.send_json(document_input.watch(u['id'],d.get('id')))
                 if p=='/api/account/agent-tasks/create':return self.send_json(agent_runtime.create(u['id'],d),201)
                 if p=='/api/account/agent-tasks/dispute':return self.send_json(agent_runtime.open_dispute(u['id'],d['id']))
                 if p=='/api/account/agent-tasks/enqueue-event':return self.send_json(agent_runtime.enqueue_event(u['id'],d['id'],d['event_id']))
