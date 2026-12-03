@@ -46,6 +46,18 @@ with tempfile.TemporaryDirectory() as td:
             expect(page.locator('#compileVerify')).to_be_visible()
             page.locator('#compileVerify').click()
             expect(page.locator('#readStatus')).not_to_contain_text('Черновик')
+            page.goto(base+'/advanced#workspace')
+            page.locator('#compileVerify').click()
+            expect(page.locator('#overviewCheck')).to_have_text('Допущен')
+            page.locator('[data-view="sim"]').click()
+            page.locator('#timeout').click()
+            expect(page.locator('#simFinal')).to_have_text('Возврат')
+            page.locator('[data-view="workspace"]').click()
+            page.locator('#amount').fill('16000')
+            expect(page.locator('#overviewCheck')).to_have_text('Не начата')
+            page.locator('#rawTab').click()
+            page.locator('#dsl').fill('[]')
+            expect(page.locator('#readStatus')).to_have_text('Ошибка формата')
             page.set_viewport_size({'width':390,'height':844})
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'mobile overflow'
             assert not errors,errors
