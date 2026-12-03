@@ -30,6 +30,13 @@ jobs:
         with:
           node-version: '22'
       - run: pip install -r requirements.txt
+      - name: Docker benchmark artifacts write and persistence
+        run: |
+          docker build -t rubleguard-ci .
+          docker volume create rg-ci-artifacts
+          docker run --rm --mount source=rg-ci-artifacts,target=/app/artifacts rubleguard-ci python -c 'import os; from pathlib import Path; assert os.getuid() == 10001; Path("artifacts/smoke.json").write_text("ok")'
+          docker run --rm --mount source=rg-ci-artifacts,target=/app/artifacts rubleguard-ci python -c 'from pathlib import Path; assert Path("artifacts/smoke.json").read_text() == "ok"'
+          docker volume rm rg-ci-artifacts
       - run: python -m compileall -q .
       - run: python -m pytest -q
       - name: PostgreSQL pool and concurrent claim smoke

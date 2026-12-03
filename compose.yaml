@@ -18,6 +18,8 @@ services:
     env_file: .env
     environment:
       DATABASE_URL: postgresql://rubleguard:${POSTGRES_PASSWORD}@db:5432/rubleguard
+    volumes:
+      - benchmark_artifacts:/app/artifacts
     depends_on:
       db:
         condition: service_healthy
@@ -47,6 +49,7 @@ services:
       - caddy_config:/config
     restart: unless-stopped
 volumes:
+  benchmark_artifacts:
   pg_data:
   caddy_data:
   caddy_config:

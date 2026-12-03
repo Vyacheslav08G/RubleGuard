@@ -148,3 +148,17 @@ DSL v1 поддерживает пять типов условий, оплату
 [Протокол приёмки и оставшиеся проверки](docs/RELIABILITY-28.md).
 
 [Оценка по восьми критериям и протокол текущей проверки](management/RUBRIC.md) · [Протокол пользовательских испытаний](research/PROTOCOL.md) · [Сравнение пяти альтернатив](research/competitors.csv).
+
+## 11. Отчёты бенчмарков в Docker
+
+В основном Compose-сценарии `/app/artifacts` принадлежит непривилегированному пользователю `rg` (UID 10001) и подключён как отдельный именованный том `benchmark_artifacts`. Отчёты и контрольные точки сохраняются при пересоздании app; не удаляйте том через `docker compose down -v`. Для применения изменений к существующему развёртыванию пересоберите app после обновления файлов проекта.
+
+```bash
+docker compose up -d --build app
+docker compose exec -T app python check_integrations.py --gigachat --agent
+docker compose exec -T app python critic_benchmark.py --live --require-uplift relative --out artifacts/critic-live.json
+mkdir -p artifacts
+docker compose cp app:/app/artifacts/critic-live.json artifacts/critic-live.json
+```
+
+При прерывании эксперимента используйте ту же команду с `--resume`, если сохранилась контрольная точка. Ненулевой код выхода при недостижении порога не отменяет сохранённый отчёт. Перед публикацией проверьте, что он не содержит конфиденциальных данных. Не запускайте бенчмарк от root.
