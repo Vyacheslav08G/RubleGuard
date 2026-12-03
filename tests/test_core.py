@@ -39,6 +39,10 @@ def test_mutated_rules(kind,event,actor,mutation):
     c=fixture(kind,event,actor);i,k,v=mutation;c['rules'][i][k]=v
     assert not verify(c)['ok'] and explore(c)['counterexamples']
     with pytest.raises(ValueError): execute(c,'locked',event,actor,0)
+    if mutation in ((0,'event','unknown'), (1,'recipient','seller')):
+        # This would pay the seller on a different trigger, including timeout.
+        with pytest.raises(ValueError, match='Уточните'):repair(c)
+        return
     fixed=repair(c)['contract']; assert verify(fixed)['ok'] and not explore(fixed)['counterexamples']
     assert all(fixed[k]==c[k] for k in ('amount','deadline','kind','initial','version'))
 
@@ -82,7 +86,7 @@ def test_live_scoring_without_gold_selection(monkeypatch):
     good=fixture(*REFERENCE[0]);wrong=dict(good,amount=999)
     answers=iter([good,{'comment':'test'},wrong]);import json
     monkeypatch.setattr(ai,'configured',lambda:True)
-    monkeypatch.setattr(ai,'chat',lambda *a,**kw:{'answer':json.dumps(next(answers))})
+    monkeypatch.setattr(ai,'chat',lambda *a,**kw:{'mode':'gigachat','answer':json.dumps(next(answers))})
     r=competition.live({'source':'synthetic','cases':[{'id':'one','contract':good,'expected':True,'intent':'test'}]})
     assert r['a_correct']==1 and r['b_correct']==1 and r['rows'][0]['chosen']==good
     assert r['rows'][0]['decision']=='retain_initial'

@@ -6,6 +6,7 @@ from technical import accounts; from technical import platform_extra; from ai_en
 from technical.engine import valid_terms, verify, simulate, CLASSES, TRAPS
 from technical.modelcheck import explore
 from technical.audit import requires_clarification
+from ai_engine.deal_risks import require_compatible_intent
 
 MAX_STEPS=12
 MAX_FAILURES=3
@@ -46,6 +47,7 @@ def new_state(terms,mode,trap,draft):
                 steps=[],failures=0,monitor=None,error=None,require_llm_review=mode=='gigachat',llm_review=None)
 
 def create(uid,d):
+    require_compatible_intent(d.get('intent', ''))
     terms={k:d.get(k) for k in ('kind','amount','deadline')}
     mode=d.get('mode','gigachat'); trap=d.get('trap')
     if not valid_terms(terms) or mode not in ('gigachat','offline') or trap not in (None,'',*TRAPS):

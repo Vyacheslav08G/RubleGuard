@@ -10,7 +10,9 @@ from technical.modelcheck import explore
 def run(d):
     steps=[]
     def step(name,status,detail): steps.append(dict(name=name,status=status,detail=detail))
-    source=d.get('source','manual'); intent=str(d.get('intent',''))[:4000]
+    source=d.get('source','manual'); intent=d.get('intent','')
+    if not isinstance(intent,str) or len(intent)>8000:
+        raise ValueError('Введите описание до 8000 символов.')
     risk = assess_risk(intent)
     if risk:
         return {'status':'needs_input','mode':'deterministic','questions':[QUESTIONS[risk]],'steps':steps}

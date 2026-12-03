@@ -11,6 +11,7 @@ from pathlib import Path
 
 from ai_engine import ai
 from ai_engine import orchestration
+from technical.audit import requires_clarification
 from technical.engine import compose, verify, valid_terms
 from technical.modelcheck import explore
 from ai_engine.experiment import parse
@@ -23,7 +24,7 @@ SCHEMA = ('DSL v1: JSON object with version=1, initial="locked", kind (delivery,
           'condition_confirmed respectively. Actor buyer except conditional oracle. '
           'Release locked -> paid seller before deadline, timeout clock locked -> refunded buyer after deadline. '
           'No transitions from terminal states. No invented parameters.')
-PROTOCOL = 'paired-v22.0'
+PROTOCOL = 'paired-v22.1'
 
 
 def same_terms(a, b):
@@ -36,6 +37,8 @@ def safe(c):
 
 def choose_revision(initial, proposed):
     """No gold data. Preserve available agreed terms, including on rejected drafts."""
+    if valid_terms(initial) and requires_clarification(initial):
+        return None, 'clarify'
     if safe(proposed) and (not valid_terms(initial) or same_terms(initial, proposed)):
         return proposed, 'critic_revision'
     if safe(initial):
@@ -105,7 +108,7 @@ def live_row(row, repeat):
         calls += 1
         try:
             response = ai.chat(prompt, context, system=system)
-            if response.get('mode', 'gigachat') != 'gigachat' or not isinstance(response['answer'], str):
+            if response.get('mode') != 'gigachat' or not isinstance(response['answer'], str):
                 raise ValueError('Non-live or malformed API reply')
             return response['answer']
         except (ValueError, KeyError, TypeError, OSError, RuntimeError, IndexError, AttributeError) as exc:
@@ -130,7 +133,7 @@ def live_row(row, repeat):
                 except ValueError: errors.append('revision:invalid_json')
     chosen, decision = choose_revision(initial, proposed)
     llm_only_chosen = chosen
-    if chosen is None and valid_terms(initial) and initial.get('version') == 1 and initial.get('initial') == 'locked':
+    if decision == 'reject' and valid_terms(initial) and initial.get('version') == 1 and initial.get('initial') == 'locked':
         # Deterministic tool is part of the treatment, never uses reference data.
         try:
             fixed = orchestration.call('repair_contract', {'contract': initial})['contract']
@@ -189,8 +192,15 @@ def live(doc, *, limit=None, repeats=1, checkpoint=None, resume=False):
                 break
         if rows and not rows[-1]['api_complete']: break
     complete = len(rows)==meta['planned_pairs'] and all(r['api_complete'] for r in rows)
-    return {**meta, **measure(rows,complete=complete), 'calls':sum(r['calls'] for r in rows),
-            'llm_only_ablation':measure([{'baseline_ok':r['baseline_ok'],'cycle_ok':r['llm_only_ok']} for r in rows],complete=complete),
+    full_sample = (limit is None and complete and doc.get('protocol') == 'sber7-g1-v1'
+                   and len(doc['cases']) == 50 and len(eligible) == 30)
+    scores = measure(rows,complete=complete)
+    ablation = measure([{'baseline_ok':r['baseline_ok'],'cycle_ok':r['llm_only_ok']} for r in rows],complete=complete)
+    if not full_sample:
+        for report in (scores,ablation):
+            report.update(target_relative_25=False, target_absolute_25pp=False)
+    return {**meta, **scores, 'full_sample':full_sample, 'calls':sum(r['calls'] for r in rows),
+            'llm_only_ablation':ablation,
             'rows':rows,'official_dataset_full_run':doc['source']=='official-adapted' and limit is None and complete,
             'note':'Paired positive intents, shared initial generation, critic plus bounded repair. Reference used only for scoring. Repeated samples are not independent; exact McNemar p is descriptive when repeats >1. Primary target: relative improvement >=25%.'}
 
@@ -200,8 +210,9 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--dataset',default='benchmarks/synthetic.json');p.add_argument('--live',action='store_true')
     p.add_argument('--limit',type=int);p.add_argument('--repeats',type=int,default=1);p.add_argument('--resume',action='store_true')
-    p.add_argument('--out',default='artifacts/critic-recovery.json');p.add_argument('--require-uplift',choices=['relative','absolute'])
-    a=p.parse_args();doc=load_cases(a.dataset)
+    p.add_argument('--out',default='artifacts/critic-recovery.json');p.add_argument('--require-uplift',choices=['relative'])
+    a=p.parse_args()
+    doc=load_cases(a.dataset, require_g1=bool(a.require_uplift))
     if a.limit is not None and a.limit<1:p.error('--limit must be positive')
     if not a.live and (a.require_uplift or a.limit or a.resume or a.repeats!=1):p.error('Live options require --live')
     if a.require_uplift and a.limit is not None:p.error('A target requires a full live run without --limit')
@@ -213,6 +224,6 @@ def main():
     write_atomic(a.out,result)
     print(json.dumps({k:v for k,v in result.items() if k!='rows'},ensure_ascii=False,indent=2))
     if not result['complete']:raise SystemExit(2)
-    if a.require_uplift and not result['target_relative_25' if a.require_uplift=='relative' else 'target_absolute_25pp']:raise SystemExit(1)
+    if a.require_uplift and not result['target_relative_25']:raise SystemExit(1)
 
 if __name__=='__main__':main()

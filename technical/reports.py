@@ -2,7 +2,6 @@
 from io import BytesIO
 from technical.engine import verify
 from technical.audit import audit
-from technical.modelcheck import explore
 
 def pdf(contract):
  from reportlab.lib import colors
@@ -14,12 +13,13 @@ def pdf(contract):
  lines=[('Verdict: '+('PASS' if v['ok'] else 'REJECTED'),True)]
  if v['ok']:
   lines.extend([(f"Type: {contract['kind']}   |   Amount: {contract['amount']/100:,.2f} RUB   |   Deadline: {contract['deadline']} days",False),('Execution traces',True)])
-  for name,t in zip(("Successful delivery", "Deadline expiry", "Wrong actor, then timeout", "Repeated payment attempt", "Deadline boundary"),audit(contract)['traces']):lines.append((f"{name}: {t['final']}",False))
-  lines.append(("SHA-256: "+audit(contract)['fingerprint'],False))
+  result=audit(contract)
+  for name,t in zip(("Successful delivery", "Deadline expiry", "Wrong actor, then timeout", "Repeated payment attempt", "Deadline boundary", "Dispute, then deadline refund"),result['traces'],strict=True):lines.append((f"{name}: {t['final']}",False))
+  lines.append(("SHA-256: "+result['fingerprint'],False))
  else:lines.append(('Invalid or unsafe DSL. Review the verifier output in Studio.',False))
  lines.extend([('Scope',True),('Finite-state sandbox model only. No real money, legal approval, regulatory certification or banking integration.',False)])
  for text,bold in lines:
   c.setFont('Helvetica-Bold' if bold else 'Helvetica',15 if bold else 11)
   for line in simpleSplit(text,'Helvetica-Bold' if bold else 'Helvetica',15 if bold else 11,w-84):c.drawString(42,y,line);y-=22
   y-=8
- c.setStrokeColor(colors.HexColor('#D5E9DD'));c.line(42,55,w-42,55);c.setFont('Helvetica',9);c.drawString(42,40,'RubleGuard 18.0 / Server-generated verification report');c.showPage();c.save();return stream.getvalue()
+ c.setStrokeColor(colors.HexColor('#D5E9DD'));c.line(42,55,w-42,55);c.setFont('Helvetica',9);c.drawString(42,40,'RubleGuard / Server-generated verification report');c.showPage();c.save();return stream.getvalue()

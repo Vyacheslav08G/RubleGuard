@@ -1,4 +1,4 @@
-from technical.engine import verify,compose,execute,balances,CLASSES,valid_terms,schema_ok
+from technical.engine import verify,compose,execute,balances,CLASSES,valid_terms,schema_ok,ClarificationRequired
 import hashlib,json
 
 def audit(c):
@@ -19,15 +19,19 @@ def requires_clarification(c):
     if not isinstance(c, dict):
         return False
     props = verify(c)['properties']
-    rules = c.get('rules')
-    return (('requires' in c and not props['supported_dependencies'])
-            or (props['schema_and_authority'] is False and isinstance(rules,list) and
-                any(isinstance(r,dict) and r.get('event')=='request_payment' for r in rules))
-            or (schema_ok(c) and not props['consistent_outcomes']))
+    if 'requires' in c and not props['supported_dependencies']:
+        return True
+    if not schema_ok(c):
+        return True
+    event, _ = CLASSES[c['kind']]
+    premature_payout = any(rule['source'] == 'locked' and rule['recipient'] == 'seller'
+                           and rule['event'] != event for rule in c['rules'])
+    return premature_payout or not props['consistent_outcomes']
+
 
 
 def repair(c):
     if not valid_terms(c) or type(c.get('version')) is not int or c['version']!=1 or c.get('initial')!='locked': raise ValueError('Невозможно восстановить условия без уточнения')
     if requires_clarification(c):
-        raise ValueError('Условия меняют порядок или исход расчёта. Уточните их у сторон.')
+        raise ClarificationRequired('Условия меняют порядок или исход расчёта. Уточните их у сторон.')
     before=audit(c); fixed=compose(c['kind'],c['amount'],c['deadline']);return {'before':before,'contract':fixed,'after':audit(fixed),'warning':'Восстановлен стандартный шаблон. Сверьте намерение и подтвердите вручную.'}

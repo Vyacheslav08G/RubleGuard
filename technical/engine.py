@@ -8,6 +8,10 @@ CLASSES = {
  'conditional': ('condition_confirmed','oracle'),
 }
 
+class ClarificationRequired(ValueError):
+    """The parties must resolve the meaning of the terms before composition or repair."""
+
+
 TRAPS = ('deadlock', 'unauthorized', 'double', 'circular', 'contradiction', 'unconditional')
 
 def compose(kind, amount, deadline, trap=None):
@@ -142,5 +146,5 @@ def benchmark():
     from competition import evaluate_file
 
     dataset = Path(__file__).resolve().parents[1] / 'benchmarks' / 'synthetic.json'
-    _, result = evaluate_file(dataset)
+    _, result = evaluate_file(dataset,require_g1=True)
     return result

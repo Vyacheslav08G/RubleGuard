@@ -1,6 +1,7 @@
 """MCP 2025-11-25 stdio subset (initialize, ping, tools/list, tools/call)."""
 import json,sys,contextlib
 from ai_engine.labtools import TOOLS
+from technical.engine import ClarificationRequired
 
 def handle(req):
  m=req['method'];p=req.get('params',{}); ident=req.get('id')
@@ -13,6 +14,7 @@ def handle(req):
   try:
    with contextlib.redirect_stdout(sys.stderr):value=TOOLS[p['name']][0](p.get('arguments',{}))
    r={'content':[{'type':'text','text':json.dumps(value,ensure_ascii=False)}]}
+  except ClarificationRequired as exc:r={'isError':True,'content':[{'type':'text','text':str(exc)}]}
   except Exception:r={'isError':True,'content':[{'type':'text','text':'Invalid tool parameters or unavailable service'}]}
  else:return {'jsonrpc':'2.0','id':ident,'error':{'code':-32601,'message':'Method not found'}}
  return {'jsonrpc':'2.0','id':ident,'result':r}

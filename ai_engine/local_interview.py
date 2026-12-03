@@ -3,6 +3,7 @@ import re
 from decimal import Decimal
 
 from technical.engine import valid_terms
+from ai_engine.deal_risks import assess_risk, QUESTIONS
 
 KINDS = {'поставка': 'delivery', 'услуга': 'service', 'этап работ': 'milestone',
          'оплата за возврат имущества': 'deposit', 'внешнее условие': 'conditional'}
@@ -37,3 +38,20 @@ def interpret(message, previous):
     if not valid_terms(terms):
         return fields, None, ['Укажите срок возврата от 1 до 365 дней.']
     return fields, terms, []
+
+
+def screen_turn(message, previous=None, unresolved=None, *, offline=True):
+    """Use the same clarification decision for the first turn, follow-ups and G1 evaluation.
+
+    Return None only when the live interviewer should continue with the model.
+    """
+    risk = assess_risk(message)
+    if risk:
+        return {}, None, [QUESTIONS[risk]], risk
+    if not offline and not unresolved:
+        return None
+    fields, proposal, questions = interpret(message, None if unresolved else previous)
+    if unresolved and proposal is None:
+        return {}, None, [QUESTIONS[unresolved],
+                          'Опишите исправленную сделку полностью или явно замените прежние условия в ручной форме.'], unresolved
+    return fields, proposal, questions, None
