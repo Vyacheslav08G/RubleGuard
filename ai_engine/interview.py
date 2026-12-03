@@ -6,7 +6,7 @@ from ai_engine.consensus import live_cycle, text_guard, numeric_evidence, explic
 from ai_engine.experiment import parse
 from ai_engine.deal_risks import assess_risk, QUESTIONS
 from ai_engine.local_interview import interpret
-from ai_engine import purchase_dialogue
+from ai_engine import purchase_dialogue, guided_dialogue
 
 QUESTIONS = {**CONSENSUS_QUESTIONS, **QUESTIONS}
 UNSAFE = {'circular','contradiction','no_exit','unsafe_payout'}
@@ -35,7 +35,7 @@ def read(uid,ident):
 def update(uid,ident,revision, message=None, terms=None, replace_conditions=False, auto_prepare=False):
     if type(auto_prepare) is not bool:raise accounts.AccountError('Некорректный режим подготовки')
     s=read(uid,ident)
-    s.pop('consensus', None)
+    previous_meta=s.pop('consensus', None)
     if type(revision) is not int or revision!=s['revision']:raise accounts.AccountError('Диалог изменился. Обновите страницу',409)
     if revision > MAX_TURNS or (revision == MAX_TURNS and terms is None):
         raise accounts.AccountError('Лимит сообщений. Завершите интервью через ручной ввод параметров.',409)
@@ -46,6 +46,7 @@ def update(uid,ident,revision, message=None, terms=None, replace_conditions=Fals
         s.pop('risk', None)
         s.pop('purchase_draft',None)
         s.pop('purchase_confirmed',None)
+        s.pop('guided_draft',None)
         proposal=terms;questions=[];msg='Параметры введены вручную.'
         s.pop('local_fields', None)
     else:
@@ -58,13 +59,18 @@ def update(uid,ident,revision, message=None, terms=None, replace_conditions=Fals
             s['risk'] = risk
             s.pop('purchase_draft',None)
             s.pop('purchase_confirmed',None)
+            s.pop('guided_draft',None)
             s.pop('local_fields', None)
             proposal, questions = None, [QUESTIONS[risk]]
         elif auto_prepare and not s.get('risk') and (purchase:=purchase_dialogue.step(s['messages'],msg)) is not None:
             s['purchase_draft'],proposal,questions=purchase
             s['consensus']={'decision':'explicit_purchase_dialogue','calls':0,'requires_confirmation':True}
             if proposal:s['purchase_confirmed']=True
+        elif auto_prepare and s['mode']=='gigachat' and not s.get('risk') and (guided:=guided_dialogue.step(s,msg,previous_meta)) is not None:
+            s['guided_draft'],proposal,questions=guided
+            s['consensus']={'decision':'explicit_guided_dialogue','calls':0,'requires_confirmation':True}
         elif auto_prepare and s['mode']=='gigachat':
+            s.pop('guided_draft',None)
             s.pop('purchase_draft',None)
             s.pop('purchase_confirmed',None)
             # Use the tested native consensus directly for a complete first request.
@@ -78,7 +84,11 @@ def update(uid,ident,revision, message=None, terms=None, replace_conditions=Fals
                 result=live_cycle(msg) if len(history)==1 or prior_risk else live_cycle(
                     json.dumps({'user_messages':history},ensure_ascii=False),guard_intent=msg)
                 s['consensus']=result['consensus']
-                if 'proposal' in result:
+                objection=guided_dialogue.safety_objection(result['consensus'])
+                if objection:
+                    s['risk']=objection
+                    proposal,questions=None,[QUESTIONS[objection]]
+                elif 'proposal' in result:
                     proposal={key:result['proposal'][key] for key in FIELDS}
                     questions=[]
                     s.pop('risk',None)

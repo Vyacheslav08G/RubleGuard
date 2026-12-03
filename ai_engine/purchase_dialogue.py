@@ -44,6 +44,7 @@ def integer(text):
 
 def amount(text):
     text=' '.join(text.split())
+    if text in {'косарь','косарик'}:return 100000
     if re.fullmatch(r'(?:[0-9]{1,3}(?: [0-9]{3})+|[0-9]{1,12})(?:[.,][0-9]{1,2})?',text):
         value=int(Decimal(text.replace(' ','').replace(',','.'))*100)
     else:
