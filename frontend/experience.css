@@ -313,3 +313,5 @@
 .rg-home .rg-attach-label{color:var(--secondary-text);margin-top:16px;}
 .rg-home #quickFile{font-size:14px;max-width:100%;}
 .rg-home .rg-chat-compose small{line-height:1.45;}
+
+.rg-home .rg-voice{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 12px}.rg-home .rg-voice small{flex:1 1 200px;line-height:1.45}.rg-home .rg-simulation-result h4{margin:18px 0 6px;font-size:15px}.rg-home .rg-simulation-result p{overflow-wrap:anywhere;line-height:1.55}.rg-home .rg-voice button[aria-pressed=true]{border:2px solid currentColor}

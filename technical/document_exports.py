@@ -55,6 +55,20 @@ def summary(state,status):
             removed=[r for r in original.get('rules',[]) if r not in c['rules']]
             added=[r for r in c['rules'] if r not in original.get('rules',[])]
             lines.append((f"Исправлено: удалено правил {len(removed)}, добавлено {len(added)}. Тип, сумма и срок сохранены.",False))
+    if original is not None:
+        reasons={
+            'timeout_exit':'Без корректного возврата резерв может остаться заблокированным после срока.',
+            'schema_and_authority':'Событие, инициатор или получатель не соответствуют разрешённому правилу платежа.',
+            'terminal_finality':'Повторный переход после завершения сделки нарушает окончательность расчёта.',
+            'conservation':'Не подтверждено сохранение всей суммы в резерве и у участников.',
+            'no_circular_wait':'Условие и оплата могут ждать друг друга.',
+            'consistent_outcomes':'Одинаковое событие приводит к конфликтующим исходам.'}
+        for key,value in before['properties'].items():
+            if not value and key in reasons:lines.append((reasons[key],False))
+        if ok and original!=c:
+            lines.append(('После исправления: выплата только при разрешённом подтверждении до срока, возврат покупателю при истечении срока. Конечные состояния не допускают повторного перехода.',False))
+    elif doc.get('source_text'):
+        lines.append(('Из текста или таблицы извлечены условия платежа. Это новая модель, а не доказательство отсутствия ошибок во всём исходном договоре.',False))
     if state.get('error'):lines.append((state['error'],False))
     lines.extend((str(q),False) for q in doc.get('questions',[]))
     review=state.get('llm_review')
@@ -67,11 +81,21 @@ def summary(state,status):
         result=audit(c);lines.append(('Проверенные свойства',True))
         lines.extend((PROPERTIES.get(k,k)+': '+('PASS' if v else 'FAIL'),False) for k,v in result['verdict']['properties'].items())
         lines.append(('Сценарии эмуляции',True))
-        lines.extend((t['name']+' — '+FINAL.get(t['final'],t['final']),False) for t in result['traces'])
+        for t in result['traces']:
+            lines.append((t['name']+' — '+FINAL.get(t['final'],t['final']),False))
+            for i,step in enumerate(t['steps'],1):
+                b=step['balances']
+                lines.append((f"Шаг {i}: {step['event']} / {step['actor']}, день {step['day']}; {step['from']} → {step['to']}. Резерв: {money({'amount':b['escrow']})}; покупатель: {money({'amount':b['buyer']})}; продавец: {money({'amount':b['seller']})}.",False))
         repeat=result['traces'][3]['steps']
         if repeat[0]['balances']==repeat[1]['balances']:
             lines.append(('Повторное событие не изменило баланс: повторной выплаты нет.',False))
         lines.append(('SHA-256 проверенной модели: '+rt.fingerprint(c),False))
+    names={'compose_contract':'Создание DSL','verify_contract':'Верификация','critic':'Критика','repair_contract':'Исправление','simulate_contract':'Симуляция','search_knowledge':'Поиск источников','finish':'Итоговый допуск'}
+    if state.get('steps'):
+        lines.append(('Журнал выполненных инструментов',True))
+        for i,step in enumerate(state['steps'],1):
+            lines.append((f"{i}. {names.get(step['tool'],step['tool'])}: {step.get('elapsed_ms',0)} мс.",False))
+    if ok:lines.append(('Следующий шаг: сверить условия с оригиналом; при желании отдельно разрешить фоновый аудит или виртуальное исполнение.',False))
     lines.append(('Ограничения',True))
     lines.append(('Учебная модель платежа. Не юридическое заключение, не отредактированный исходный договор и не реальная банковская операция. Исполнение требует отдельного согласия.',False))
     return [(clean(x),h) for x,h in lines]

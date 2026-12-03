@@ -1,5 +1,5 @@
 """Document intake for the bounded sandbox agent. No real payment authority."""
-import base64,binascii,io,json,os,subprocess,sys,zipfile
+import base64,binascii,csv,hashlib,io,json,os,subprocess,sys,zipfile
 from pathlib import Path
 from technical import accounts
 from technical.engine import valid_terms,schema_ok
@@ -9,11 +9,11 @@ from ai_engine.experiment import parse
 MAX_FILE=512*1024
 MAX_TEXT=8000
 MAX_XML=2*1024*1024
-EXTENSIONS={'.json','.txt','.md','.docx','.pdf'}
+EXTENSIONS={'.json','.txt','.md','.docx','.pdf','.csv'}
 TERMS=('kind','amount','deadline')
 
 def extract(ext,raw):
-    if ext in ('.txt','.md','.json'):
+    if ext in ('.txt','.md','.json','.csv'):
         return raw.decode('utf-8-sig')
     if ext=='.docx':
         from xml.etree import ElementTree as ET
@@ -46,7 +46,7 @@ def extract(ext,raw):
     raise ValueError('Unsupported format')
 
 def extract_bounded(ext,raw):
-    if ext in ('.json','.txt','.md'):
+    if ext in ('.json','.txt','.md','.csv'):
         return extract(ext,raw)
     env={k:v for k,v in os.environ.items() if not k.startswith('GIGACHAT_') and k!='DATABASE_URL'}
     result=subprocess.run([sys.executable,'-m','ai_engine.document_input','--extract',ext],
@@ -62,7 +62,7 @@ def submit(uid,data):
     if not isinstance(name,str) or not 1<=len(name)<=120 or '/' in name or '\\' in name or any(ord(c)<32 for c in name):
         raise accounts.AccountError('Некорректное имя файла.')
     ext=Path(name).suffix.lower()
-    if ext not in EXTENSIONS:raise accounts.AccountError('Поддерживаются JSON DSL, TXT, MD, DOCX и текстовый PDF.')
+    if ext not in EXTENSIONS:raise accounts.AccountError('Поддерживаются JSON DSL, TXT, MD, DOCX, CSV и текстовый PDF.')
     if mode not in ('gigachat','offline') or not isinstance(request,str) or len(request)>2000:
         raise accounts.AccountError('Проверьте режим и описание задачи.')
     if mode=='gigachat' and not ai.configured():raise accounts.AccountError('GigaChat не настроен.',503)
@@ -75,7 +75,7 @@ def submit(uid,data):
     except (ValueError,TypeError,UnicodeError,binascii.Error,OSError,subprocess.SubprocessError,zipfile.BadZipFile):
         raise accounts.AccountError('Не удалось прочитать файл. Используйте UTF-8, простой DOCX или текстовый PDF до 10 страниц.',422) from None
     if not text:raise accounts.AccountError('Документ не содержит текста.',422)
-    meta={'name':name,'format':ext,'request':request.strip(),'scope':'sandbox_model'}
+    meta={'name':name,'format':ext,'request':request.strip(),'scope':'sandbox_model','sha256':hashlib.sha256(raw).hexdigest()}
     if ext=='.json':
         try:
             if len(text.encode())>24000:raise ValueError('DSL too large')
@@ -85,6 +85,23 @@ def submit(uid,data):
             raise accounts.AccountError('Нужен JSON DSL v1 с корректной структурой. Ошибочные правила внутри DSL допустимы.',422) from None
         meta.update(scope='dsl_repair',original=contract)
         return rt.create(uid,{**{k:contract[k] for k in TERMS},'mode':mode,'draft':contract},document=meta)
+    if ext=='.csv':
+        # One deal, no implicit currency conversions or silently ignored rows.
+        try:
+            if len(text)>MAX_TEXT:raise ValueError('CSV too long')
+            delimiter=';' if ';' in text.splitlines()[0] else ','
+            rows=list(csv.reader(io.StringIO(text),delimiter=delimiter,strict=True))
+            if len(rows)!=2 or rows[0]!=['kind','amount_kopecks','deadline_days'] or len(rows[1])!=3:
+                raise ValueError('CSV structure')
+            kind,amount,deadline=rows[1]
+            if not (amount.isascii() and amount.isdecimal() and len(amount)<=15 and deadline.isascii() and deadline.isdecimal() and len(deadline)<=3):
+                raise ValueError('CSV terms')
+            terms={'kind':kind,'amount':int(amount),'deadline':int(deadline)}
+            if not valid_terms(terms):raise ValueError('CSV terms')
+        except (ValueError,csv.Error):
+            raise accounts.AccountError('CSV: заголовок kind,amount_kopecks,deadline_days и одна строка сделки. Сумма в целых копейках, срок в днях.',422) from None
+        meta.update(scope='structured_terms',source_text=text)
+        return rt.create(uid,{**terms,'mode':mode},document=meta)
     if len(text)>MAX_TEXT:
         raise accounts.AccountError('Текст длиннее 8000 символов. Загрузите только раздел с условиями платежа.',422)
     meta['source_text']=text

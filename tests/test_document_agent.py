@@ -96,3 +96,29 @@ def test_export_formats_and_owner(backend):
             assert len(z.namelist())==7
             pdf=PdfReader(io.BytesIO(z.read('RubleGuard-report.pdf')))
             assert 'RubleGuard' in ''.join(page.extract_text() for page in pdf.pages)
+
+
+def test_csv_roundtrip_and_detailed_summary(backend):
+    from technical import document_exports
+    a=client(backend);uid=a('/api/account/register',person('csvvoice'))[1]['user']['id']
+    code,t,_=a('/api/account/agent-tasks/document',upload('service.csv',b'kind,amount_kopecks,deadline_days\nservice,6725000,9'))
+    assert code==201 and t['terms']=={'kind':'service','amount':6725000,'deadline':9}
+    assert t['document']['sha256']
+    r=drain(uid);assert r['status']=='ready' and r['monitor'] is None
+    raw,_,_=document_exports.export(uid,r['id'],'csv')
+    assert raw.decode('utf-8-sig').splitlines()[1]=='service,6725000,9'
+    code,result,_=a('/api/account/agent-tasks/summary?id='+r['id'])
+    assert code==200
+    text='\n'.join(x['text'] for x in result['lines'])
+    assert '67 250,00' in text and 'Просрочка' in text and 'Повтор выплаты' in text and 'Резерв:' in text
+    b=client(backend);b('/api/account/register',person('csvother'))
+    assert b('/api/account/agent-tasks/summary?id='+r['id'])[0]==404
+    for bad in (b'kind,amount_kopecks,deadline_days\nservice,12.5,9',b'kind,amount_kopecks,deadline_days\nservice,100,9\nservice,100,9',b'kind,amount_kopecks,deadline_days\nservice,100,0'):
+        assert a('/api/account/agent-tasks/document',upload('bad.csv',bad))[0]==422
+
+def test_microphone_permissions(backend):
+    from urllib.request import urlopen
+    with urlopen(backend+'/') as r:
+        assert 'microphone=(self)' in r.headers['Permissions-Policy']
+    with urlopen(backend+'/advanced') as r:
+        assert 'microphone=()' in r.headers['Permissions-Policy']

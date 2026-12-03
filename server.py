@@ -31,7 +31,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('X-Frame-Options','DENY')
         self.send_header('Referrer-Policy','no-referrer')
         self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
-        self.send_header('Permissions-Policy','camera=(), geolocation=(), microphone=()')
+        # Microphone is available only on the main agent page; browsers still require consent.
+        microphone='(self)' if self.command=='GET' and urlsplit(self.path).path in ('/','/index.html') else '()'
+        self.send_header('Permissions-Policy','camera=(), geolocation=(), microphone='+microphone)
         if os.getenv('RG_PUBLIC_ORIGIN','').startswith('https://'):
             self.send_header('Strict-Transport-Security','max-age=31536000')
         super().end_headers()
@@ -65,6 +67,13 @@ class Handler(BaseHTTPRequestHandler):
                 u=self.user();return self.send_json({'notifications':platform_extra.notifications(u['id'])} if path.endswith('notifications') else platform_extra.admin(u))
             except accounts.AccountError as e:return self.send_json({'error':str(e)},e.status)
         if path=='/api/account/watch':return self.send_json(proactive.status(self.user()['id']))
+        if path=='/api/account/agent-tasks/summary':
+            from urllib.parse import parse_qs
+            from technical import document_exports
+            u=self.user()
+            if not api_limit.allow(u['id']):raise accounts.AccountError('Слишком много запросов. Повторите позже.',429)
+            state,status=document_exports.load(u['id'],parse_qs(urlsplit(self.path).query).get('id',[''])[0])
+            return self.send_json({'lines':[{'text':text,'heading':heading} for text,heading in document_exports.summary(state,status)]})
         if path=='/api/account/agent-tasks/export':
             from urllib.parse import parse_qs
             from technical import document_exports
@@ -91,11 +100,11 @@ class Handler(BaseHTTPRequestHandler):
         if path=='/api/health':
             health=agent_runtime.health();return self.send_json(health,200 if health['worker']=='active' else 503)
         if path=='/api/status':return self.send_json({'version':'28.0','auth_mode':'password','database':'postgresql' if accounts.DB is None else ('demo-sqlite' if os.getenv('RG_DEMO_DB') else 'test-sqlite'),'configured':configured(),'model':os.getenv('GIGACHAT_MODEL','GigaChat-3-Lightning'),'environment':'public' if os.getenv('RG_PUBLIC_ORIGIN') else 'local','bank_integration':False})
-        files={'/experience.css':'experience.css','/site.js':'site.js','/site.css':'site.css','/autonomous.js':'autonomous.js','/autonomous.css':'autonomous.css','/lab17.js':'lab17.js','/lab17.css':'lab17.css','/agent.js':'agent.js','/agent.css':'agent.css','/account.js':'account.js','/account.css':'account.css','/i18n.js':'i18n.js','/insights.js':'insights.js','/insights.css':'insights.css','/edition.css':'edition.css','/edition.js':'edition.js','/polish.css':'polish.css','/polish.js':'polish.js','/mint.css':'mint.css','/mint.js':'mint.js','/navigation.css':'navigation.css','/navigation.js':'navigation.js','/shared.css':'shared.css','/shared.js':'shared.js','/analytics.js':'analytics.js','/':'index.html','/index.html':'index.html','/studio':'index.html','/studio/':'index.html','/studio.html':'index.html','/advanced':'studio.html','/advanced/':'studio.html','/studio.css':'studio.css','/landing.css':'landing.css','/studio.js':'studio.js','/manifest.webmanifest':'manifest.webmanifest','/sw.js':'sw.js','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/app.js':'app.js','/pro.css':'pro.css'}
+        files={'/example-contract.csv':'example-contract.csv','/experience.css':'experience.css','/site.js':'site.js','/site.css':'site.css','/autonomous.js':'autonomous.js','/autonomous.css':'autonomous.css','/lab17.js':'lab17.js','/lab17.css':'lab17.css','/agent.js':'agent.js','/agent.css':'agent.css','/account.js':'account.js','/account.css':'account.css','/i18n.js':'i18n.js','/insights.js':'insights.js','/insights.css':'insights.css','/edition.css':'edition.css','/edition.js':'edition.js','/polish.css':'polish.css','/polish.js':'polish.js','/mint.css':'mint.css','/mint.js':'mint.js','/navigation.css':'navigation.css','/navigation.js':'navigation.js','/shared.css':'shared.css','/shared.js':'shared.js','/analytics.js':'analytics.js','/':'index.html','/index.html':'index.html','/studio':'index.html','/studio/':'index.html','/studio.html':'index.html','/advanced':'studio.html','/advanced/':'studio.html','/studio.css':'studio.css','/landing.css':'landing.css','/studio.js':'studio.js','/manifest.webmanifest':'manifest.webmanifest','/sw.js':'sw.js','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/app.js':'app.js','/pro.css':'pro.css'}
         for image in ('contract-sculpture', 'tool-interview', 'tool-contract', 'tool-simulation', 'tool-laboratory'):
             files[f'/{image}.webp'] = f'{image}.webp'
         if path not in files:return self.send_json({'error':'Not found'},404)
-        f=ROOT/'frontend'/files[path]; raw=f.read_bytes();self.send_response(200);self.send_header('Content-Type',{'html':'text/html','js':'application/javascript','css':'text/css','webmanifest':'application/manifest+json','svg':'image/svg+xml','png':'image/png','webp':'image/webp'}[f.suffix[1:]] + ('' if f.suffix in {'.png','.webp'} else '; charset=utf-8'));self.send_header('Content-Length',str(len(raw)));self.send_header('X-Content-Type-Options','nosniff');self.send_header('Cache-Control','no-store, max-age=0');self.send_header('Pragma','no-cache');self.end_headers();self.wfile.write(raw)
+        f=ROOT/'frontend'/files[path]; raw=f.read_bytes();self.send_response(200);self.send_header('Content-Type',{'html':'text/html','js':'application/javascript','css':'text/css','webmanifest':'application/manifest+json','svg':'image/svg+xml','png':'image/png','webp':'image/webp','csv':'text/csv'}[f.suffix[1:]] + ('' if f.suffix in {'.png','.webp'} else '; charset=utf-8'));self.send_header('Content-Length',str(len(raw)));self.send_header('X-Content-Type-Options','nosniff');self.send_header('Cache-Control','no-store, max-age=0');self.send_header('Pragma','no-cache');self.end_headers();self.wfile.write(raw)
     def do_POST(self):
         try:
             validate_request(self,post=True)
