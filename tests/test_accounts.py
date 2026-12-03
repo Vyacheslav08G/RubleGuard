@@ -104,3 +104,26 @@ def test_invalid_username(backend):
 def test_agent_http(backend):
     a=client(backend); st,r,_=a('/api/agent',{'kind':'service','amount':4500000,'deadline':14,'trap':'double'})
     assert st==200 and r['status']=='ready' and not r['before']['ok'] and r['after']['ok']
+
+
+def test_new_password_security_and_legacy_migration(backend):
+    a=client(backend)
+    assert a('/api/account/register',dict(person('weak'),password='123456789012'))[0]==400
+    assert a('/api/account/register',dict(person('mismatch'),password_confirmation='wrong'))[0]==400
+    assert a('/api/account/register',dict(person('strong'),password_confirmation=person('strong')['password']))[0]==201
+    assert a('/api/account/register',person('strongtwo'))[0]==201
+    with accounts.connection() as db:
+        rows=list(db.execute("SELECT salt,password_hash FROM users WHERE login IN (?,?)",('strong','strongtwo')))
+        assert len(rows)==2 and all(r['password_hash'].startswith('scrypt-v1$') for r in rows)
+        assert rows[0]['salt']!=rows[1]['salt'] and rows[0]['password_hash']!=rows[1]['password_hash']
+        salt='ab'*16
+        legacy=accounts.digest('legacy-pass-123',salt)
+        db.execute('INSERT INTO users(name,login,salt,password_hash,created_at) VALUES(?,?,?,?,?)',('Legacy','legacy',salt,legacy,accounts.now()))
+    assert a('/api/account/login',{'login':'legacy','password':'wrong-password'})[0]==401
+    with accounts.connection() as db:
+        assert db.execute('SELECT password_hash FROM users WHERE login=?',('legacy',)).fetchone()['password_hash']==legacy
+    assert a('/api/account/login',{'login':'legacy','password':'legacy-pass-123'})[0]==200
+    with accounts.connection() as db:
+        upgraded=db.execute('SELECT salt,password_hash FROM users WHERE login=?',('legacy',)).fetchone()
+        assert upgraded['salt']!=salt and upgraded['password_hash'].startswith('scrypt-v1$')
+    assert a('/api/account/login',{'login':'legacy','password':'legacy-pass-123'})[0]==200

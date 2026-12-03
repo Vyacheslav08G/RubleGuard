@@ -17,3 +17,11 @@ backups
 *.dump.sha256
 
 /speech-model
+
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+research/private
