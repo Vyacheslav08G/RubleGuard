@@ -14,7 +14,8 @@ def test_migrations_preserve_data_and_are_idempotent(backend):
     with accounts.connection() as db:
         assert db.execute('SELECT count(*) AS n FROM users').fetchone()['n'] == 1
         assert {r['component'] for r in db.execute('SELECT component FROM schema_migrations')} == {'accounts','activity','agent'}
-        assert db.execute('SELECT count(*) AS n FROM schema_migrations').fetchone()['n'] == 3
+        expected={(component,version) for component,migrations in (('accounts',db_schema.ACCOUNTS),('activity',db_schema.ACTIVITY),('agent',db_schema.AGENT)) for version,_ in migrations}
+        assert {(r['component'],r['version']) for r in db.execute('SELECT component,version FROM schema_migrations')} == expected
 
 
 def test_migration_checksum_and_rollback(tmp_path, monkeypatch):
@@ -22,7 +23,7 @@ def test_migration_checksum_and_rollback(tmp_path, monkeypatch):
     accounts.init()
     with pytest.raises(RuntimeError, match='checksum'):
         with accounts.connection() as db:
-            db_schema.migrate(db, 'accounts', ((1, ('SELECT 1',)),))
+            db_schema.migrate(db, 'accounts', ((1, ('SELECT 1',)),)+db_schema.ACCOUNTS[1:])
     with pytest.raises(sqlite3.Error):
         with accounts.connection() as db:
             db_schema.migrate(db, 'test', ((1, ('CREATE TABLE transient(id INTEGER)', 'INVALID SQL')),))
