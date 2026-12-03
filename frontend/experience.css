@@ -328,3 +328,5 @@
 .rg-home .rg-voice small[role=status]{font-variant-numeric:tabular-nums;min-height:1.6em}.rg-home .rg-mic-button[aria-pressed=true]{box-shadow:0 0 0 2px #15976a33}
 
 .rg-home #auth small{display:block;font-size:12px;line-height:1.55;opacity:.85;margin:4px 0 10px}.rg-home #auth [hidden]{display:none!important}.rg-home #auth input:not([type=checkbox]){width:100%;box-sizing:border-box}.rg-home #authError{min-height:1.5em;overflow-wrap:anywhere}.rg-home #emailCode{letter-spacing:.25em;font-variant-numeric:tabular-nums}
+
+.rg-password-rules{padding:10px 12px;border:1px solid currentColor;border-radius:10px;margin:8px 0;font-size:12px;line-height:1.55}.rg-password-rules[hidden]{display:none!important}.rg-password-rules small{display:block;margin:4px 0!important}.rg-password-rules [data-ok=true],#passwordMatch[data-ok=true],#rgPwMatch[data-ok=true]{color:#168b63;font-weight:600}.rg-password-rules [data-ok=false]{opacity:.85}

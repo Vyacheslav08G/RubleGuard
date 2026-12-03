@@ -22,6 +22,17 @@ function msg(t,err=false){$('status').textContent=t;$('status').classList.toggle
 function button(text,fn,primary=false){let b=E('button',text,primary?'primary':'quiet');b.type='button';b.onclick=()=>action(fn);return b}
 async function action(fn){if(busy)return;busy=true;msg('Выполняется…');try{await fn();msg('')}catch(e){msg(e.message,true)}finally{busy=false}}
 let emailRequired=false,emailChallenge=null,authBusy=false;
+const weakPasswords=new Set(['123456789012','123456789012345','qwerty123456','password1234','password12345','qwertyuiop123','qwertyuiopasdf','administrator','passwordpassword','1234567890qwerty','111111111111']);
+function passwordHints(){
+ const value=$('password').value,compact=value.trim().toLowerCase(),login=$('login').value.trim().toLowerCase(),n=Array.from(value).length,confirm=$('passwordConfirm').value;
+ const rule=(id,ok,label)=>{const el=$(id);el.dataset.ok=String(ok);el.textContent=(ok?'✓ ':'○ ')+label};
+ rule('pwLength',n>=12&&n<=128,'От 12 до 128 символов ('+n+' / 12 минимум)');
+ rule('pwVariety',new Set(compact).size>=4,'Не менее 4 разных символов');
+ rule('pwLogin',!!compact&&compact!==login,'Не совпадает с логином');
+ rule('pwCommon',!!compact&&!weakPasswords.has(compact),'Не входит в список распространённых слабых паролей');
+ const match=$('passwordMatch');match.dataset.ok=String(!!confirm&&value===confirm);match.textContent=!confirm?'Введите пароль повторно.':value===confirm?'✓ Пароли совпадают.':'○ Пароли пока не совпадают.';
+}
+
 function openAuth(){authMode();$('loginDialog').showModal()}
 $('account').onclick=()=>user?action(async()=>{stopVoice();await api('/api/account/logout',{});user=null;tasks=[];summaryCache.clear();selected=null;newConversation=false;await refreshUser()}):openAuth();$('guestLogin').onclick=openAuth;$('closeAuth').onclick=()=>$('loginDialog').close();function authMode(){
  const p=$('password'),verify=!!emailChallenge;
@@ -39,11 +50,13 @@ $('account').onclick=()=>user?action(async()=>{stopVoice();await api('/api/accou
  for(const id of ['login','password','passwordConfirm','displayName','emailAddress'])$(id).disabled=verify;
  $('login').required=p.required=!verify;
  $('passwordHint').textContent=registration?'12–128 символов. Допустимы буквы, цифры и спецсимволы, в том числе кириллица. Используйте уникальный пароль, не совпадающий с логином.':'При входе используйте ваш существующий пароль.';
- $('authError').textContent='';
+ $('passwordRules').hidden=!registration||verify;
+ p.placeholder=registration?'Придумайте пароль от 12 символов':'Введите пароль';
+ passwordHints();$('authError').textContent='';
 }
 $('authSwitch').onclick=()=>{if(authBusy)return;if(emailChallenge){emailChallenge=null;registration=true}else registration=!registration;$('password').value=$('passwordConfirm').value=$('emailCode').value='';authMode()};
 $('showPassword').onchange=()=>{$('password').type=$('passwordConfirm').type=$('showPassword').checked?'text':'password'};
-$('passwordConfirm').oninput=$('password').oninput=()=>{$('passwordMatch').textContent=!$('passwordConfirm').value?'Введите пароль повторно.':$('password').value===$('passwordConfirm').value?'Пароли совпадают.':'Пароли пока не совпадают.'};
+$('login').oninput=$('passwordConfirm').oninput=$('password').oninput=passwordHints;
 $('loginDialog').addEventListener('close',()=>{$('password').value=$('passwordConfirm').value=$('emailCode').value='';$('showPassword').checked=false;$('showPassword').onchange();emailChallenge=null;authMode()});
 $('auth').onsubmit=async e=>{
  e.preventDefault();if(authBusy)return;
