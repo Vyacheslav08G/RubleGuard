@@ -6,6 +6,7 @@ from ai_engine.consensus import live_cycle, text_guard, numeric_evidence, explic
 from ai_engine.experiment import parse
 from ai_engine.deal_risks import assess_risk, QUESTIONS
 from ai_engine.local_interview import interpret
+from ai_engine import purchase_dialogue
 
 QUESTIONS = {**CONSENSUS_QUESTIONS, **QUESTIONS}
 UNSAFE = {'circular','contradiction','no_exit','unsafe_payout'}
@@ -43,6 +44,8 @@ def update(uid,ident,revision, message=None, terms=None, replace_conditions=Fals
         if s.get('risk') and replace_conditions is not True:
             raise accounts.AccountError('Сначала согласуйте замену спорных условий.', 409)
         s.pop('risk', None)
+        s.pop('purchase_draft',None)
+        s.pop('purchase_confirmed',None)
         proposal=terms;questions=[];msg='Параметры введены вручную.'
         s.pop('local_fields', None)
     else:
@@ -53,9 +56,17 @@ def update(uid,ident,revision, message=None, terms=None, replace_conditions=Fals
             risk = None
         if risk:
             s['risk'] = risk
+            s.pop('purchase_draft',None)
+            s.pop('purchase_confirmed',None)
             s.pop('local_fields', None)
             proposal, questions = None, [QUESTIONS[risk]]
+        elif auto_prepare and not s.get('risk') and (purchase:=purchase_dialogue.step(s['messages'],msg)) is not None:
+            s['purchase_draft'],proposal,questions=purchase
+            s['consensus']={'decision':'explicit_purchase_dialogue','calls':0,'requires_confirmation':True}
+            if proposal:s['purchase_confirmed']=True
         elif auto_prepare and s['mode']=='gigachat':
+            s.pop('purchase_draft',None)
+            s.pop('purchase_confirmed',None)
             # Use the tested native consensus directly for a complete first request.
             # Follow-ups retain user-only history, and prior risks require a full correction.
             prior_risk=s.get('risk')
