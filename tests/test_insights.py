@@ -28,3 +28,60 @@ def test_ai_failure_preserves_comparison(monkeypatch):
     monkeypatch.setattr(insights,'chat',fail)
     r=compare_scenarios(payload(ai=True))
     assert r['ai']['mode']=='error' and r['variants'][0]['verified']
+
+
+@pytest.fixture
+def model(monkeypatch):
+    from unittest.mock import Mock
+    from ai_engine import insights
+
+    stub = Mock()
+    monkeypatch.setattr(insights, 'configured', lambda: True)
+    monkeypatch.setattr(insights, 'chat', stub)
+    return stub
+
+
+def test_russian_recommendation_by_default(model):
+    reply = {'mode': 'gigachat', 'answer': 'В варианте A доставку подтверждает покупатель.'}
+    model.return_value = reply
+    assert compare_scenarios(payload(ai=True))['ai'] == reply
+    prompt = model.call_args.args[0]
+    assert 'по-русски' in model.call_args.kwargs['system']
+    assert '7. Условие подтверждает покупатель' in prompt
+    assert '14. Условие подтверждает доверенный источник' in prompt
+    assert '15 000,00 ₽' in prompt
+    assert 'По истечении срока без подтверждения — возврат покупателю' in prompt
+
+
+@pytest.mark.parametrize('reply', [
+    'The buyer confirms delivery before the deadline.',
+    'Результаты проверки.\nThe buyer confirms delivery before the deadline.',
+    'Результаты проверки.\n1. **Delivery Variant:**\nДоставку подтверждает покупатель.',
+])
+def test_foreign_prose_uses_local_simulation(model, reply):
+    model.return_value = {'mode': 'gigachat', 'answer': reply}
+    result = compare_scenarios(payload(ai=True, language='ru'))
+    assert result['ai']['mode'] == 'offline'
+    text = result['ai']['answer']
+    assert reply not in text
+    assert 'Срок в днях — 7' in text and 'Срок в днях — 14' in text
+    assert 'При попытке подтверждения другой стороной — деньги остаются в резерве' in text
+    assert result['recommendation'] == 'authority'
+    model.assert_called_once()
+
+
+def test_russian_advice_for_rejected_variant(model):
+    model.return_value = {'mode': 'gigachat', 'answer': 'Only B passed.'}
+    data = payload(ai=True)
+    data['a']['trap'] = 'deadlock'
+    result = compare_scenarios(data)
+    a, b = result['ai']['answer'].split('Вариант B')
+    assert 'Проверка отклонила контракт' in a and 'При подтверждении в срок' not in a
+    assert 'Проверка пройдена' in b
+
+
+def test_english_preference_is_respected(model):
+    reply = {'mode': 'gigachat', 'answer': 'The buyer confirms delivery.'}
+    model.return_value = reply
+    assert compare_scenarios(payload(ai=True, language='en'))['ai'] == reply
+    assert 'Answer in English' in model.call_args.kwargs['system']

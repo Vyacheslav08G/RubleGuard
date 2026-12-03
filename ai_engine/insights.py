@@ -1,7 +1,74 @@
 """Compare two sandbox scenarios using the real deterministic engine."""
+import json
+import re
+
 from technical.engine import compose, verify, execute, CLASSES, balances
 from ai_engine.ai import configured, chat
-import json
+
+
+RU_SYSTEM = (
+    'Ты объясняешь результаты учебного эмулятора контрактов. Пиши весь ответ по-русски, '
+    'включая заголовки и вывод. Сравни сроки и тех, кто подтверждает условие. '
+    'Опирайся только на приведённые результаты. Попытка подтверждения чужой стороной '
+    'сама по себе не означает бессрочную блокировку. Не предлагай исполнять отклонённый '
+    'контракт. Не придумывай вероятности, экономию или одобрение регулятора. '
+    'Не изменяй и не исполняй контракты.'
+)
+EN_SYSTEM = (
+    'Answer in English. You are a sandbox contract analyst. Compare only the supplied '
+    'measured results. Explain trade-offs in deadlines and confirmation authority. '
+    'A wrong actor leaving funds in escrow does not by itself mean permanent lockout. '
+    'Never recommend a rejected contract for execution. Do not invent probabilities, '
+    'financial savings, or regulatory approval. Never execute or modify a contract.'
+)
+SCENARIOS_RU = {'delivery': 'поставка', 'conditional': 'внешнее условие',
+                'service': 'услуги', 'milestone': 'этап работ', 'deposit': 'залог'}
+STATES_RU = {'paid': 'выплата продавцу', 'refunded': 'возврат покупателю',
+             'locked': 'деньги остаются в резерве'}
+
+
+def describe_variant_ru(letter, variant):
+    who = {'buyer': 'покупатель', 'oracle': 'доверенный источник'}[variant['actor']]
+    summary = (f"Вариант {letter} ({SCENARIOS_RU[variant['kind']]}). "
+               f"Срок в днях — {variant['deadline']}. Условие подтверждает {who}.")
+    if not variant['verified']:
+        return summary + ' Проверка отклонила контракт. ' + '. '.join(variant['errors'])
+    outcomes = variant['outcomes']
+    observations = (('При подтверждении в срок', 'success'),
+                    ('По истечении срока без подтверждения', 'timeout'),
+                    ('При попытке подтверждения другой стороной', 'wrong_actor'))
+    return summary + ' Проверка пройдена. ' + ' '.join(
+        f"{label} — {STATES_RU[outcomes[key]['state']]}." for label, key in observations
+    )
+
+
+def is_russian_prose(answer):
+    # Check individual phrases so an English paragraph under a Russian heading is caught.
+    prose = re.sub(r'\b(?:GigaChat|DSL|MCP|API|A|B|wrong_actor)\b', '', answer,
+                   flags=re.IGNORECASE)
+    if not re.search('[А-Яа-яЁё]', prose):
+        return False
+    for phrase in re.split(r'[.!?;:\n]+', prose):
+        if len(re.findall('[A-Za-z]', phrase)) > len(re.findall('[А-Яа-яЁё]', phrase)):
+            return False
+    return True
+
+
+def comparison_advice(result, lang):
+    if lang == 'en':
+        return chat(json.dumps(result, ensure_ascii=False), system=EN_SYSTEM)
+    variants = result['variants']
+    descriptions = (describe_variant_ru(letter, variant)
+                    for letter, variant in zip(('A', 'B'), variants))
+    rubles, kopecks = divmod(variants[0]['amount'], 100)
+    amount = f'{rubles:,}'.replace(',', ' ') + f',{kopecks:02d} ₽'
+    facts = f'Сумма каждого варианта — {amount}.\n\n' + '\n\n'.join(descriptions)
+    reply = chat('Объясни по-русски, чем различаются эти варианты.\n\n' + facts,
+                 system=RU_SYSTEM)
+    if is_russian_prose(reply['answer']):
+        return reply
+    return {'mode': 'offline', 'answer': 'Модель не ответила по-русски. '
+            'Вот результаты эмулятора.\n\n' + facts}
 
 
 def compare_scenarios(data):
@@ -35,9 +102,8 @@ def compare_scenarios(data):
         if not configured():
             result['ai']={'mode':'offline','answer': 'API key is not configured. Use the deterministic comparison.' if lang=='en' else 'API-ключ не настроен. Используйте детерминированное сравнение.'}
         else:
-            system = ('Answer in English.' if lang=='en' else 'Отвечай по-русски.') + ' You are a sandbox contract analyst. Compare only the supplied measured results. Explain trade-offs in deadlines and confirmation authority. Never recommend a rejected contract for execution. Do not invent probabilities, financial savings, or regulatory approval. Never execute or modify a contract.'
             try:
-                result['ai']=chat(json.dumps(result,ensure_ascii=False),system=system)
+                result['ai'] = comparison_advice(result, lang)
             except (OSError, ValueError, KeyError, TypeError):
                 result['ai']={'mode':'error','answer':'Could not obtain GigaChat advice. The deterministic comparison is available.' if lang=='en' else 'Не удалось получить рекомендацию GigaChat. Детерминированное сравнение доступно.'}
     return result
