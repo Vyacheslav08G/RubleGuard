@@ -82,3 +82,45 @@ def test_compact_proposals_compile_canonical_rules(monkeypatch):
     assert result['consensus']['compiled_deterministically']
     assert 'Не создавай DSL' in calls[0][1]['system']
     assert 'Не создавай DSL' in calls[2][1]['system']
+
+
+@pytest.mark.parametrize('which',[0,1,2])
+def test_explicit_numeric_evidence_resolves_lone_amount_question(monkeypatch,which):
+    terms={'action':'propose','kind':'delivery','amount':1250000,'deadline':14}
+    answers=[terms,terms,terms]
+    answers[which]={'action':'clarify','reason':'missing_amount','questions':['точная сумма сделки в копейках?']}
+    calls=mock_answers(monkeypatch,answers)
+    result=ai.generate('Поставка оборудования за 12500 рублей. Оплата после подтверждения получения покупателем. Если за 14 дней товар не получен, вернуть деньги.')
+    assert result['proposal']==compose('delivery',1250000,14)
+    assert result['consensus']['decision']=='numeric_evidence_consensus'
+    assert result['consensus']['numeric_evidence']=={'amount':1250000,'deadline':14}
+    assert len(calls)==3
+
+
+@pytest.mark.parametrize('intent',[
+    'Поставка за 12500 или 13000 рублей на 14 дней.',
+    'Поставка примерно за 12500 рублей на 14 дней.',
+    'Поставка за 12500 рублей на 14-20 дней.',
+    'Поставка за 12500 рублей за штуку, срок 14 дней.',
+    'Поставка 2 товаров за 12500 рублей на 14 дней.',
+    'Поставка за 12500 рублей на 14 дней. Сумма не согласована.',
+])
+def test_numeric_evidence_rejects_ambiguous_values(intent):
+    assert consensus.numeric_evidence(intent) is None
+
+
+def test_numeric_evidence_decimal_and_grouping():
+    assert consensus.numeric_evidence('Услуга за 12 345,67 руб. на 14 дней.')=={'amount':1234567,'deadline':14}
+
+
+def test_numeric_evidence_does_not_override_safety_or_disagreement(monkeypatch):
+    terms={'action':'propose','kind':'delivery','amount':1250000,'deadline':14}
+    objection={'action':'clarify','reason':'no_exit','questions':['Как согласован возврат средств?']}
+    mock_answers(monkeypatch,[terms,objection,terms])
+    assert 'proposal' not in ai.generate('Поставка за 12500 рублей на 14 дней.')
+    mock_answers(monkeypatch,[terms,consensus.clarify('missing_amount'),dict(terms,amount=1300000)])
+    assert 'proposal' not in ai.generate('Поставка за 12500 рублей на 14 дней.')
+    wrong=dict(terms,amount=12500)
+    mock_answers(monkeypatch,[wrong,wrong,wrong])
+    result=ai.generate('Поставка за 12500 рублей на 14 дней.')
+    assert 'proposal' not in result and result['consensus']['decision']=='reject_numeric_evidence_conflict'

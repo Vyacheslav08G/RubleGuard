@@ -2,6 +2,7 @@
 import json
 import re
 from collections import Counter
+from decimal import Decimal
 from technical.engine import compose, valid_terms, verify, schema_ok
 from technical.modelcheck import explore
 
@@ -226,7 +227,7 @@ def choose(initial, review, revision, *, intent="", imported=False):
 
 
 # Production-only: extract typed terms, compile rules deterministically.
-LIVE_PROTOCOL = "live-v1.2.1-typed-terms"
+LIVE_PROTOCOL = "live-v1.2.2-numeric-evidence"
 LIVE_GENERATOR = REVIEW.replace("Ты независимый аналитик исходного намерения.", "Ты интервьюер и первичный извлекатель параметров сделки.")
 LIVE_REVISION = "Сверь черновик с независимым разбором намерения. Исправь смысловые ошибки; проверь исходное намерение, не копируй черновик. " + REVIEW
 
@@ -255,6 +256,62 @@ def corroborated_alias_terms(value, review):
     return {"action": "propose", **{k: value[k] for k in TERMS}}
 
 
+def numeric_evidence(intent):
+    """Recognize only a simple, explicit ruble amount plus one day count.
+
+    No estimates, ranges, instalments, extra numbers, or dialogue-history
+    inference. Not a general NLP parser or authorization of payment.
+    """
+    text = " ".join(intent.casefold().replace("ё", "е").split())
+    if re.search(r"\b(?:или|либо|примерно|около|возможно|ориентировочно|предварительно|пока|минимум|максимум|до\s+\d|от\s+\d|не\s+\d|вместо|аванс\w*|частич\w*|рассроч\w*|остаток|скид\w*|доплат\w*|штраф\w*|комисси\w*|кажд\w*|за единицу|за штуку|за день|тысяч\w*|миллион\w*|копе\w*|не согласован\w*|неизвест\w*|не определ\w*)\b", text):
+        return None
+    amounts = list(re.finditer(r"(?<![\d.,+\-])(?P<value>(?:[0-9]{1,3}(?: [0-9]{3})+|[0-9]{1,13})(?:[.,][0-9]{1,2})?)\s*(?:рублей|рубля|рубль|руб\b\.?|₽)(?!\w)", text))
+    days = list(re.finditer(r"(?<![\d.,+\-])([0-9]{1,3})\s+(?:день|дня|дней|суток)\b", text))
+    if len(amounts) != 1 or len(days) != 1:
+        return None
+    # Reject any leftover numbers, including a range endpoint or quantity.
+    spans = sorted([amounts[0].span(), days[0].span()], reverse=True)
+    rest = text
+    for start, end in spans:
+        rest = rest[:start] + " " + rest[end:]
+    if re.search(r"\d|[€$%]", rest):
+        return None
+    # The number must not be a suffix of a malformed grouping.
+    if any(start and text[start-1] == " " and text[:start].rstrip()[-1:].isdigit()
+           for start, _ in spans):
+        return None
+    amount = int(Decimal(amounts[0]["value"].replace(" ", "").replace(",", ".")) * 100)
+    deadline = int(days[0][1])
+    if not valid_terms({"kind":"delivery", "amount":amount, "deadline":deadline}):
+        return None
+    return {"amount": amount, "deadline": deadline}
+
+
+def refute_numeric_clarification(values, evidence):
+    """Resolve one isolated numeric objection only with matching full proposals."""
+    if not evidence:
+        return None
+    decisions = [normalized_decision(v) for v in values]
+    objections = [v for v in decisions if clarification(v)]
+    proposals = [v for v in decisions if review_terms(v)]
+    if len(objections) != 1 or len(proposals) != 2 or proposals[0] != proposals[1]:
+        return None
+    objection = objections[0]
+    reason = objection["reason"]
+    if reason not in ("missing_amount", "missing_deadline"):
+        return None
+    if not all(proposals[0][k] == evidence[k] for k in evidence):
+        return None
+    # Do not discard a question about an additional unresolved field.
+    question = " ".join(objection["questions"]).casefold().replace("ё", "е")
+    if reason == "missing_amount":
+        if not re.search(r"сумм|копе|рубл|стоим|цен", question) or re.search(r"срок|дедлайн|тип|событи|подтверж|роль|получател|услови|кто", question):
+            return None
+    elif not re.search(r"срок|дедлайн|дн|дней|суток", question) or re.search(r"сумм|копе|рубл|стоим|цен|тип|событи|подтверж|роль|получател|услови|кто", question):
+        return None
+    return proposals[0]
+
+
 def live_cycle(intent, *, initial=None, use_initial=False, guard_intent=None):
     """Bounded semantic review. Return proposals, never execute a payment."""
     from ai_engine import ai
@@ -269,12 +326,17 @@ def live_cycle(intent, *, initial=None, use_initial=False, guard_intent=None):
             "calls": 0, "reason": blocker, "requires_confirmation": True}}
     if not ai.configured():
         raise ValueError("GigaChat не настроен")
+    # For dialogue, a current fragment must not override earlier user conditions.
+    evidence = numeric_evidence(checked) if guard_intent is None else None
+    evidence_note = ("\nДетерминированно распознаны числовые данные из текста: "
+                     + json.dumps(evidence, ensure_ascii=False)
+                     + ". amount уже в копейках, deadline в днях. Проверь их смысл; не проси переводить рубли в копейки повторно. При реальном конфликте уточняй.") if evidence else ""
     calls = 0
 
     def ask(prompt, system):
         nonlocal calls
         calls += 1
-        response = ai.chat(prompt, system=system)
+        response = ai.chat(prompt, system=system + evidence_note)
         if response.get("mode") != "gigachat":
             raise ValueError("Live model required")
         try:
@@ -293,7 +355,16 @@ def live_cycle(intent, *, initial=None, use_initial=False, guard_intent=None):
     _, revision = ask(json.dumps(context, ensure_ascii=False), LIVE_REVISION)
     initial_alias = corroborated_alias_terms(initial, review)
     revision_alias = corroborated_alias_terms(revision, review)
-    chosen, decision = choose(initial_alias or initial, review, revision_alias or revision, intent=checked)
+    values = (initial_alias or initial, review, revision_alias or revision)
+    chosen, decision = choose(*values, intent=checked)
+    if decision == "clarification_precedence":
+        corroborated = refute_numeric_clarification(values, evidence)
+        hint = explicit_kind(checked)
+        if corroborated and (hint is None or corroborated["kind"] == hint):
+            chosen = compose(**{k: corroborated[k] for k in TERMS})
+            decision = "numeric_evidence_consensus"
+    if evidence and safe(chosen) and any(chosen[k] != evidence[k] for k in evidence):
+        chosen, decision = None, "reject_numeric_evidence_conflict"
     # Stronger production restriction: do not propose a single unsupported answer.
     if decision == "uncontested_review_compose":
         chosen, decision = None, "reject_single_source"
@@ -304,7 +375,8 @@ def live_cycle(intent, *, initial=None, use_initial=False, guard_intent=None):
             "requires_confirmation": True, "verified": safe(chosen),
             "production_single_source_blocked": True,
             "alias_evidence_count": int(initial_alias is not None) + int(revision_alias is not None),
-            "compiled_deterministically": safe(chosen)}
+            "compiled_deterministically": safe(chosen),
+            "numeric_evidence": evidence}
     if clarification(chosen):
         meta["reason"] = chosen["reason"]
         return {"questions": chosen["questions"], "consensus": meta}
