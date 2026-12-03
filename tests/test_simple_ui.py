@@ -22,4 +22,4 @@ def test_simple_home_keeps_all_script_targets():
     for field in ('login','password','passwordConfirm','passwordRules','emailAddress','emailCode','quickMic','quickFile','quickSend','watchPanel','expertTools','bench','mode'):
         assert field in page.ids
     assert '<details id="expertTools"' in html
-    assert 'site.js?v=51' in html
+    assert 'site.js?v=52' in html
