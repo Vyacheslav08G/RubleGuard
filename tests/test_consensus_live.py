@@ -42,3 +42,43 @@ def test_benchmark_and_production_share_selector():
     import critic_stress
     assert critic_stress.choose is consensus.choose
     assert critic_stress.GENERATOR == consensus.GENERATOR
+
+
+def test_observed_delivery_alias_is_evidence_not_a_valid_contract(monkeypatch):
+    draft=compose('delivery',1250000,14)
+    draft['rules'][0]['event']='buyer_accepted'
+    review={'action':'propose','kind':'delivery','amount':1250000,'deadline':14}
+    assert not verify(draft)['ok']
+    calls=mock_answers(monkeypatch,[draft,review,draft])
+    result=ai.generate('Поставка оборудования за 12500 рублей. Оплата после подтверждения получения покупателем. Если за 14 дней товар не получен, вернуть деньги.')
+    assert result['proposal']==compose('delivery',1250000,14)
+    assert result['consensus']['verified'] and result['consensus']['alias_evidence_count']==2
+    assert result['consensus']['compiled_deterministically'] and len(calls)==3
+    assert not verify(draft)['ok']
+
+
+@pytest.mark.parametrize('defect',['actor','recipient','refund','amount','review'])
+def test_alias_cannot_hide_other_defects(monkeypatch,defect):
+    draft=compose('delivery',1250000,14)
+    draft['rules'][0]['event']='buyer_accepted'
+    review={'action':'propose','kind':'delivery','amount':1250000,'deadline':14}
+    if defect=='actor': draft['rules'][0]['actor']='seller'
+    elif defect=='recipient': draft['rules'][0]['recipient']='buyer'
+    elif defect=='refund': draft['rules'].pop()
+    elif defect=='amount': draft['amount']+=100
+    else: review={}
+    assert consensus.corroborated_alias_terms(draft,review) is None
+    calls=mock_answers(monkeypatch,[draft,review,draft])
+    result=ai.generate('Поставка товара за 12500 рублей. Срок 14 дней.')
+    assert 'proposal' not in result and len(calls)==3
+
+
+def test_compact_proposals_compile_canonical_rules(monkeypatch):
+    terms={'action':'propose','kind':'milestone','amount':50000,'deadline':9}
+    calls=mock_answers(monkeypatch,[terms,terms,terms])
+    result=ai.generate('Оплата этапа работ, 500 рублей, срок 9 дней.')
+    assert result['proposal']==compose('milestone',50000,9)
+    assert result['consensus']['alias_evidence_count']==0
+    assert result['consensus']['compiled_deterministically']
+    assert 'Не создавай DSL' in calls[0][1]['system']
+    assert 'Не создавай DSL' in calls[2][1]['system']

@@ -2,7 +2,7 @@
 import json
 import re
 from collections import Counter
-from technical.engine import compose, valid_terms, verify
+from technical.engine import compose, valid_terms, verify, schema_ok
 from technical.modelcheck import explore
 
 PROTOCOL = "stress-v1.2-consensus-guard"
@@ -225,6 +225,36 @@ def choose(initial, review, revision, *, intent="", imported=False):
 
 
 
+# Production-only: extract typed terms, compile rules deterministically.
+LIVE_PROTOCOL = "live-v1.2.1-typed-terms"
+LIVE_GENERATOR = REVIEW.replace("Ты независимый аналитик исходного намерения.", "Ты интервьюер и первичный извлекатель параметров сделки.")
+LIVE_REVISION = "Сверь черновик с независимым разбором намерения. Исправь смысловые ошибки; проверь исходное намерение, не копируй черновик. " + REVIEW
+
+
+def corroborated_alias_terms(value, review):
+    """Treat the observed legacy event as term evidence, never as valid DSL."""
+    independent = normalize_review(review)
+    if not review_terms(independent) or not schema_ok(value):
+        return None
+    if value["kind"] != "delivery" or set(value) != {"version", "initial", "kind", "amount", "deadline", "rules"}:
+        return None
+    if not all(value[k] == independent[k] for k in TERMS):
+        return None
+    canonical = compose(**{k: value[k] for k in TERMS})
+    if len(value["rules"]) != 2:
+        return None
+    rules = [dict(rule) for rule in value["rules"]]
+    if sum(rule["event"] == "buyer_accepted" for rule in rules) != 1:
+        return None
+    for rule in rules:
+        if rule["event"] == "buyer_accepted":
+            rule["event"] = "delivery_confirmed"
+    corrected = {**value, "rules": rules}
+    if corrected != canonical or not safe(corrected):
+        return None
+    return {"action": "propose", **{k: value[k] for k in TERMS}}
+
+
 def live_cycle(intent, *, initial=None, use_initial=False, guard_intent=None):
     """Bounded semantic review. Return proposals, never execute a payment."""
     from ai_engine import ai
@@ -235,7 +265,7 @@ def live_cycle(intent, *, initial=None, use_initial=False, guard_intent=None):
     if blocker:
         result = clarify(blocker)
         return {"questions": result["questions"], "consensus": {
-            "protocol": PROTOCOL, "decision": "explicit_intent_guard",
+            "protocol": PROTOCOL, "live_protocol": LIVE_PROTOCOL, "decision": "explicit_intent_guard",
             "calls": 0, "reason": blocker, "requires_confirmation": True}}
     if not ai.configured():
         raise ValueError("GigaChat не настроен")
@@ -255,19 +285,26 @@ def live_cycle(intent, *, initial=None, use_initial=False, guard_intent=None):
     if use_initial:
         raw = json.dumps(initial, ensure_ascii=False)
     else:
-        raw, initial = ask(intent, GENERATOR)
+        raw, initial = ask(intent, LIVE_GENERATOR)
     raw_review, review = ask(intent, REVIEW)
+    diagnostic = compose(**{k: initial[k] for k in TERMS}) if review_terms(initial) else initial
     context = {"intent": intent, "draft": raw, "independent_review": raw_review,
-               "verifier": verify(initial), "graph": explore(initial)}
-    _, revision = ask(json.dumps(context, ensure_ascii=False),
-                     "Сверь черновик с независимым разбором намерения. Исправь ошибки. " + GENERATOR)
-    chosen, decision = choose(initial, review, revision, intent=checked)
+               "verifier": verify(diagnostic), "graph": explore(diagnostic)}
+    _, revision = ask(json.dumps(context, ensure_ascii=False), LIVE_REVISION)
+    initial_alias = corroborated_alias_terms(initial, review)
+    revision_alias = corroborated_alias_terms(revision, review)
+    chosen, decision = choose(initial_alias or initial, review, revision_alias or revision, intent=checked)
     # Stronger production restriction: do not propose a single unsupported answer.
     if decision == "uncontested_review_compose":
         chosen, decision = None, "reject_single_source"
-    meta = {"protocol": PROTOCOL, "decision": decision, "calls": calls,
+    if safe(chosen):
+        chosen = compose(**{k: chosen[k] for k in TERMS})
+    meta = {"protocol": PROTOCOL, "live_protocol": LIVE_PROTOCOL,
+            "decision": decision, "calls": calls,
             "requires_confirmation": True, "verified": safe(chosen),
-            "production_single_source_blocked": True}
+            "production_single_source_blocked": True,
+            "alias_evidence_count": int(initial_alias is not None) + int(revision_alias is not None),
+            "compiled_deterministically": safe(chosen)}
     if clarification(chosen):
         meta["reason"] = chosen["reason"]
         return {"questions": chosen["questions"], "consensus": meta}
