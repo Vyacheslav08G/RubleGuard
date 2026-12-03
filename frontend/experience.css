@@ -294,3 +294,18 @@
   .rg-services a { transition: none; }
   .rg-services a:hover { transform: none; }
 }
+
+/* One-message agent workflow, existing laboratory design unchanged. */
+.rg-home .rg-chat-welcome{text-align:center;padding:clamp(12px,3vw,30px) 0 12px;}
+.rg-home .rg-chat-welcome h3{font-size:clamp(23px,3vw,32px);letter-spacing:-.04em;margin:12px 0;}
+.rg-home .rg-chat-welcome p{max-width:54ch;margin:0 auto 18px;color:var(--secondary-text);}
+.rg-home .rg-agent-avatar{display:inline-grid;place-items:center;width:52px;height:52px;background:var(--button);color:var(--button-text);border-radius:16px;font-size:30px;font-weight:700;}
+.rg-home .rg-chat-compose{max-width:680px;margin:0 auto;}
+.rg-home .rg-chat-compose textarea{min-height:110px;}
+.rg-home .rg-chat-compose small{margin-top:12px;}
+.rg-home .rg-agent-reply{border-left:3px solid var(--emerald);}
+.rg-home .rg-agent-trace{padding-left:22px;display:grid;gap:6px;color:var(--text);}
+.rg-home .rg-simulation-result{padding:14px;border:1px solid var(--edge);background:var(--tint);border-radius:14px;margin:12px 0;}
+.rg-home #watchPanel{margin-top:16px;}
+.rg-home #status:not(:empty){position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:20;width:max-content;max-width:calc(100vw - 32px);padding:12px 18px;border:1px solid var(--edge);border-radius:14px;background:var(--sheet);box-shadow:0 6px 26px #0003;}
+@media(max-width:520px){.rg-home .rg-chat-compose .actions>button{flex:1 1 100%;}.rg-home .rg-chat-welcome{padding:8px 0;}}

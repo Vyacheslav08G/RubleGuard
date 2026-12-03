@@ -75,3 +75,76 @@ def test_event_queue_is_idempotent(backend,monkeypatch):
     assert not rt.run_once();assert a('/api/account/agent-tasks/enqueue-event',d)[1]['duplicate'] is True
     assert a('/api/account/agent-tasks/enqueue-event',dict(d,event_id='other'))[0]==409
     assert sum('виртуальная выплата' in x['title'] for x in a('/api/account/notifications')[1]['notifications'])==1
+
+
+def test_one_message_queues_without_execution(backend):
+    a=client(backend);uid=a('/api/account/register',person('onechat'))[1]['user']['id']
+    b=client(backend);b('/api/account/register',person('notowner'))
+    t=a('/api/account/interview/start',{'mode':'offline'})[1];ident=t['id']
+    d={'id':ident,'revision':0,'message':'Поставка на 150000 рублей, возврат через 7 дней','auto_prepare':True}
+    assert b('/api/account/interview/message',d)[0]==404
+    code,r,_=a('/api/account/interview/message',d)
+    assert code==200 and r['status']=='queued' and r['interview']['auto_prepared']
+    assert r['monitor'] is None and r['terms']==TERMS
+    assert a('/api/account/interview/message',d)[0]==409
+    assert a('/api/account/agent-tasks/approve',{'id':ident,'seconds':60})[0]==409
+    for _ in range(12):
+        if not rt.run_once():break
+    r=rt.listing(uid)[0]
+    assert r['status']=='ready' and r['monitor'] is None and r['candidate']==compose(**TERMS)
+    assert r['verified'] and r['critic'] and r['simulated']
+    assert {'compose_contract','verify_contract','critic','simulate_contract','finish'} <= {s['tool'] for s in r['steps']}
+    assert b('/api/account/agent-tasks/approve',{'id':ident,'seconds':60})[0]==404
+    assert a('/api/account/agent-tasks/approve',{'id':ident,'seconds':60})[0]==200
+
+
+def test_one_message_asks_only_missing_and_preserves_risk(backend):
+    a=client(backend);uid=a('/api/account/register',person('clarifychat'))[1]['user']['id']
+    t=interview.create(uid,'offline');ident=t['id']
+    r=interview.update(uid,ident,0,'Поставка на 150000 рублей',auto_prepare=True)
+    assert r['status']=='interviewing' and r['questions'] and not r['proposal']
+    assert not rt.run_once()
+    r=interview.update(uid,ident,1,'7 дней',auto_prepare=True)
+    assert r['status']=='queued' and r['terms']==TERMS and r['monitor'] is None
+    t=interview.create(uid,'offline')
+    r=interview.update(uid,t['id'],0,'Поставка за 5000 рублей. Возврат денег запрещён навсегда.',auto_prepare=True)
+    assert r['status']=='interviewing' and r['risk'] and r['proposal'] is None
+    r=interview.update(uid,t['id'],1,'7 дней',auto_prepare=True)
+    assert r['status']=='interviewing' and r['risk'] and r['proposal'] is None
+
+
+@pytest.mark.parametrize('decision',['ok','review'])
+def test_one_message_gigachat_native_to_real_mcp(backend,monkeypatch,decision):
+    a=client(backend);uid=a('/api/account/register',person('nativechat'))[1]['user']['id']
+    monkeypatch.setattr(ai,'configured',lambda:True)
+    calls=[]
+    intent='Поставка товара за 150000 рублей. Оплата после подтверждения получения товара покупателем. Если за 7 дней товар не получен, вернуть деньги.'
+    def complete(payload):
+        calls.append(payload)
+        functions={f['name'] for f in payload.get('functions',[])}
+        if 'propose_terms' in functions:
+            message={'function_call':{'name':'propose_terms','arguments':TERMS}}
+        elif functions:
+            state=json.loads(payload['messages'][1]['content'])
+            name=planner.offline(state)
+            assert name in functions
+            message={'function_call':{'name':name,'arguments':{}}}
+        else:
+            assert payload['messages'][0]['content'].startswith('Независимый LLM-критик')
+            message={'content':json.dumps({'decision':decision,'notes':['test']})}
+        return {'choices':[{'message':message}]}
+    monkeypatch.setattr(ai,'completion',complete)
+    t=interview.create(uid,'gigachat')
+    r=interview.update(uid,t['id'],0,intent,auto_prepare=True)
+    assert r['status']=='queued' and r['terms']==TERMS and r['monitor'] is None
+    assert r['interview']['consensus']['calls']==3
+    for _ in range(12):
+        if not rt.run_once():break
+    r=rt.listing(uid)[0]
+    assert r['status']==('ready' if decision=='ok' else 'needs_review')
+    assert r['monitor'] is None and r['llm_review']['sha256']==rt.fingerprint(r['candidate'])
+    assert any('verify_contract' in {f['name'] for f in p.get('functions',[])} for p in calls)
+    if decision=='review':
+        assert a('/api/account/agent-tasks/approve',{'id':t['id'],'seconds':60})[0]==409
+    else:
+        assert r['simulated'] and r['verified'] and r['critic']

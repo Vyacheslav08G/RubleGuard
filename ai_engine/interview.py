@@ -2,7 +2,7 @@
 import json,secrets
 from technical import accounts; from ai_engine import agent_runtime as rt; from ai_engine import ai
 from technical.engine import valid_terms,CLASSES,TRAPS,compose
-from ai_engine.consensus import live_cycle, text_guard, QUESTIONS as CONSENSUS_QUESTIONS
+from ai_engine.consensus import live_cycle, text_guard, numeric_evidence, explicit_template, QUESTIONS as CONSENSUS_QUESTIONS
 from ai_engine.experiment import parse
 from ai_engine.deal_risks import assess_risk, QUESTIONS
 from ai_engine.local_interview import interpret
@@ -31,7 +31,8 @@ def read(uid,ident):
     if r['status']!='interviewing':raise accounts.AccountError('Интервью уже завершено',409)
     return json.loads(r['payload'])
 
-def update(uid,ident,revision, message=None, terms=None, replace_conditions=False):
+def update(uid,ident,revision, message=None, terms=None, replace_conditions=False, auto_prepare=False):
+    if type(auto_prepare) is not bool:raise accounts.AccountError('Некорректный режим подготовки')
     s=read(uid,ident)
     s.pop('consensus', None)
     if type(revision) is not int or revision!=s['revision']:raise accounts.AccountError('Диалог изменился. Обновите страницу',409)
@@ -54,6 +55,26 @@ def update(uid,ident,revision, message=None, terms=None, replace_conditions=Fals
             s['risk'] = risk
             s.pop('local_fields', None)
             proposal, questions = None, [QUESTIONS[risk]]
+        elif auto_prepare and s['mode']=='gigachat':
+            # Use the tested native consensus directly for a complete first request.
+            # Follow-ups retain user-only history, and prior risks require a full correction.
+            prior_risk=s.get('risk')
+            if prior_risk and not (interpret(msg,None)[1] or explicit_template(msg,numeric_evidence(msg))):
+                proposal=None
+                questions=[QUESTIONS[prior_risk],'Опишите исправленную сделку полностью или явно замените прежние условия в ручной форме.']
+            else:
+                history=[item['user'] for item in s['messages']]+[msg]
+                result=live_cycle(msg) if len(history)==1 or prior_risk else live_cycle(
+                    json.dumps({'user_messages':history},ensure_ascii=False),guard_intent=msg)
+                s['consensus']=result['consensus']
+                if 'proposal' in result:
+                    proposal={key:result['proposal'][key] for key in FIELDS}
+                    questions=[]
+                    s.pop('risk',None)
+                else:
+                    proposal,questions=None,result['questions']
+                    if result['consensus'].get('reason') in UNSAFE:
+                        s['risk']=result['consensus']['reason']
         elif s.get('risk'):
             # A bare amount or deadline cannot silently discard the conflicting terms.
             _, proposal, _ = interpret(msg, None)
@@ -90,6 +111,16 @@ def update(uid,ident,revision, message=None, terms=None, replace_conditions=Fals
         accounts.lock(db,'agent_tasks')
         r=db.execute('SELECT status,payload FROM agent_tasks WHERE id=? AND user_id=?',(ident,uid)).fetchone()
         if not r or r['status']!='interviewing' or json.loads(r['payload'])['revision']!=revision:raise accounts.AccountError('Диалог изменился. Обновите страницу',409)
+        if auto_prepare and valid_terms(proposal) and not questions and not s.get('risk'):
+            # Atomic transition: draft preparation is read-only with respect to payments.
+            if s['mode']=='gigachat' and not ai.configured():raise accounts.AccountError('GigaChat не настроен',503)
+            state=rt.new_state(proposal,s['mode'],None,None)
+            s['auto_prepared']=True
+            state['interview']=s
+            now=rt.stamp()
+            db.execute("UPDATE agent_tasks SET status='queued',payload=?,available_at=?,updated_at=? WHERE id=?",
+                       (rt.encode(state),now,now,ident))
+            return dict(id=ident,status='queued',**state)
         db.execute('UPDATE agent_tasks SET payload=?,updated_at=? WHERE id=?',(rt.encode(s),rt.stamp(),ident))
     return dict(id=ident,status='interviewing',**s)
 
