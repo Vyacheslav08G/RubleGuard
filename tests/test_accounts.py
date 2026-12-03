@@ -127,3 +127,11 @@ def test_new_password_security_and_legacy_migration(backend):
         upgraded=db.execute('SELECT salt,password_hash FROM users WHERE login=?',('legacy',)).fetchone()
         assert upgraded['salt']!=salt and upgraded['password_hash'].startswith('scrypt-v1:')
     assert a('/api/account/login',{'login':'legacy','password':'legacy-pass-123'})[0]==200
+
+
+def test_account_module_no_duplicate_functions():
+    import ast
+    from pathlib import Path
+    tree=ast.parse(Path(accounts.__file__).read_text(encoding='utf-8'))
+    names=[node.name for node in tree.body if isinstance(node,(ast.FunctionDef,ast.ClassDef))]
+    assert len(names)==len(set(names)), 'Duplicate module definitions override security checks'
