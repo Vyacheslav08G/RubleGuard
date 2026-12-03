@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import time
 from collections import Counter
 from pathlib import Path
@@ -14,7 +15,7 @@ from competition import safe_and_matches
 from technical.engine import compose, valid_terms, verify
 from technical.modelcheck import explore
 
-PROTOCOL = "stress-v1.1-review-schema"
+PROTOCOL = "stress-v1.2-consensus-guard"
 TERMS = ("kind", "amount", "deadline")
 REASONS = {"missing_amount", "missing_deadline", "missing_kind", "circular",
            "contradiction", "no_exit", "unsafe_payout"}
@@ -76,26 +77,133 @@ def matches_terms(contract, terms):
     return safe(contract) and valid_terms(terms) and all(contract[k] == terms[k] for k in TERMS)
 
 
-def choose(initial, review, revision):
-    """No reference labels here. Changed terms are sandbox proposals, never payments."""
-    review = normalize_review(review)
-    if clarification(review):
-        if clarification(revision) and revision["reason"] == review["reason"]:
-            return revision, "critic_clarification"
-        return review, "independent_clarification"
-    if review_terms(review):
-        if clarification(revision):
-            return None, "reject_conflicting_review"
-        if matches_terms(revision, review):
-            return revision, "critic_revision"
-        if matches_terms(initial, review):
-            return initial, "retain_reviewed_initial"
-        # Compile independent intent extraction only, not a reference contract.
-        candidate = compose(**{k: review[k] for k in TERMS})
-        if safe(candidate):
-            return candidate, "compose_reviewed_terms"
-    # Invalid review does not authorize an unreviewed payment proposal.
-    return None, "reject_unresolved"
+# These conservative text guards detect explicit blockers, not general intent truth.
+# They are deliberately independent of the corpus, expected labels and model output.
+QUESTIONS = {
+    "missing_amount": "Какую окончательную сумму согласовали стороны?",
+    "missing_deadline": "Какой срок возврата средств в днях согласовали стороны?",
+    "missing_kind": "Какое событие и какая сторона должны подтвердить исполнение?",
+    "circular": "Что должно произойти первым: исполнение или выплата? Сейчас условия образуют цикл.",
+    "contradiction": "Какое из несовместимых правил выплаты стороны выбирают?",
+    "no_exit": "Согласуйте возврат покупателю при истечении срока без подтверждения.",
+    "unsafe_payout": "Какое обязательное подтверждение исполнения должно предшествовать выплате?",
+}
+
+
+def clarify(reason):
+    return {"action": "clarify", "reason": reason, "questions": [QUESTIONS[reason]]}
+
+
+def text_guard(intent):
+    text = " ".join(intent.casefold().replace("ё", "е").split())
+    # Explicit prohibition of the mandatory timeout exit.
+    if re.search(r"возврат(?:а)?[^.!?;]{0,55}(?:запрещ|невозмож|не предусмотрен|не допуска|\bнет\b)|"
+                 r"\bне возвращать\b|\bбез (?:права на )?возврата\b|"
+                 r"(?:резерв\w*|держать)[^.!?;]{0,40}(?:навечно|навсегда|бессрочно)", text):
+        return "no_exit"
+    # Both sides of the circular dependency must be explicit.
+    fulfil = r"(?:отгруз\w*|отправ\w*|постав\w*|исполн\w*|оказыва\w*|окаж\w*|начн\w*|верн\w*|возврат имущества|подтвержда\w*)"
+    pay = r"(?:оплат\w*|выплат\w*|платеж\w*|расчет\w*)"
+    evidence = r"(?:получени\w*|приемк\w*|подтверждени\w*|исполнени\w*|возврат\w*|сигнал\w*)"
+    if (re.search(fulfil + r"[^.!?;]{0,65}?(?:только|лишь) после[^.!?;]{0,35}?" + pay, text)
+            and re.search(pay + r"[^.!?;]{0,80}?после[^.!?;]{0,35}?" + evidence, text)):
+        return "circular"
+    if (re.search(r"(?:одновременно|тот же|той же|тому же|одному|одной|одно|одном)[^.!?;]{0,120}"
+                  r"(?:запрещ|не (?:выплат|перевод|плат|перечисл))", text)
+            and re.search(r"обязател|выплат|перевести|перечисл", text)):
+        return "contradiction"
+    if re.search(r"(?:выплат\w*|получ\w*|снять|перечисл\w*)[^.!?;]{0,70}"
+                 r"(?:без (?:необходимого )?(?:подтверждени|приемки|получения)|"
+                 r"даже если [^.!?;]{0,35}не принял)", text):
+        return "unsafe_payout"
+    # Missing values only when the text itself explicitly says so.
+    unknown = r"(?:не согласован|не определ|не установлен|не задан|неизвест|не назван|не оговор|надо выбрать|нужно выбрать|еще не решил|пока не решил|не выбрал|обсудим позже)"
+    if re.search(r"(?:срок|дедлайн|дата истечения)[^.!?;]{0,60}" + unknown, text) or re.search(
+            r"через сколько дней[^.!?;]{0,90}" + unknown, text):
+        return "missing_deadline"
+    if re.search(r"(?:сумм\w*|цен\w*|стоимост\w*|размер резерва)[^.!?;]{0,65}" + unknown, text):
+        return "missing_amount"
+    if re.search(r"(?:предмет|событи\w*|за что|что именно)[^.!?;]{0,85}" + unknown, text):
+        return "missing_kind"
+    return None
+
+
+def explicit_kind(intent):
+    """Recognize unambiguous supported event phrases, not arbitrary business domains."""
+    text = intent.casefold().replace("ё", "е")
+    hints = {
+        "conditional": r"оракул\w*|внешн\w+ услови\w*",
+        "deposit": r"возврат\w* имуществ\w*|имуществ\w*[^.!?;]{0,40}верну",
+        "milestone": r"этап\w* (?:работ|проект)|именно этап|приемк\w* этап",
+        "service": r"приемк\w* услуг|принима\w* услуг",
+        "delivery": r"получени\w* товар|товар\w*[^.!?;]{0,30}получ",
+    }
+    found = {kind for kind, pattern in hints.items() if re.search(pattern, text)}
+    return next(iter(found)) if len(found) == 1 else None
+
+
+def normalized_decision(value):
+    normalized = normalize_review(value)
+    if normalized is not None:
+        return normalized
+    # A missing question does not invalidate an explicit known clarification reason.
+    if (isinstance(value, dict) and set(value) == {"action", "reason"}
+            and value["action"] == "clarify" and isinstance(value["reason"], str)
+            and value["reason"] in REASONS):
+        return clarify(value["reason"])
+    return None
+
+
+def choose(initial, review, revision, *, intent="", imported=False):
+    """Select a sandbox proposal only; never authorize payment.
+    Revision sees the other outputs, so agreement is not statistical independence.
+    """
+    blocker = text_guard(intent)
+    if blocker:
+        return clarify(blocker), "explicit_intent_guard"
+    if imported:
+        # Imported recovery has pre-agreed terms by task definition. This is not
+        # applicable to untrusted/generated contracts or actual payment execution.
+        if not valid_terms(initial) or initial.get("version") != 1 or initial.get("initial") != "locked":
+            return None, "reject_untrusted_import"
+        if matches_terms(revision, initial):
+            return revision, "repair_preserve_agreed_revision"
+        candidate = compose(**{k: initial[k] for k in TERMS})
+        return (candidate, "repair_preserve_agreed_compose") if safe(candidate) else (None, "reject_unsafe_repair")
+    decisions = [normalized_decision(v) for v in (initial, review, revision)]
+    proposals = [v for v in decisions if review_terms(v)]
+    clarifications = [v for v in decisions if clarification(v)]
+    hint = explicit_kind(intent)
+    # A text-grounded kind can refute a lone missing_kind objection, not a safety
+    # objection, missing amount or missing deadline.
+    if (len(clarifications) == 1 and clarifications[0]["reason"] == "missing_kind"
+            and len(proposals) == 2 and hint and all(v["kind"] == hint for v in proposals)
+            and all(proposals[0][k] == proposals[1][k] for k in TERMS)):
+        clarifications = []
+    if clarifications:
+        counts = Counter(v["reason"] for v in clarifications)
+        reason, count = counts.most_common(1)[0]
+        if len(clarifications) > 1 and count == 1:
+            return None, "reject_conflicting_clarifications"
+        return next(v for v in clarifications if v["reason"] == reason), "clarification_precedence"
+    counts = Counter(tuple(v[k] for k in TERMS) for v in proposals)
+    if not counts:
+        return None, "reject_unresolved"
+    terms, votes = counts.most_common(1)[0]
+    if votes < 2:
+        # An independently extracted, uncontested proposal is allowed only if
+        # the two other outputs are invalid, not if their valid terms disagree.
+        if len(proposals) != 1 or not review_terms(decisions[1]):
+            return None, "reject_no_agreement"
+    agreed = dict(zip(TERMS, terms))
+    if hint is not None and agreed["kind"] != hint:
+        return None, "reject_kind_evidence_conflict"
+    if matches_terms(revision, agreed):
+        return revision, "consensus_revision" if votes >= 2 else "reviewed_revision"
+    if matches_terms(initial, agreed):
+        return initial, "consensus_initial" if votes >= 2 else "reviewed_initial"
+    candidate = compose(**agreed)
+    return (candidate, "consensus_compose" if votes >= 2 else "uncontested_review_compose") if safe(candidate) else (None, "reject_unsafe_compose")
 
 
 def score(value, expected):
@@ -170,9 +278,7 @@ def evaluate_row(row):
                    "verifier": verify(initial), "graph": explore(initial)}
         raw_revision, revision = ask(json.dumps(context, ensure_ascii=False),
                                      "Сверь черновик с независимым разбором намерения. Исправь ошибки. " + GENERATOR)
-    chosen, decision = choose(initial, review, revision)
-    if imported and chosen is not None and not matches_terms(chosen, initial):
-        chosen, decision = None, "reject_changed_agreed_terms"
+    chosen, decision = choose(initial, review, revision, intent=intent, imported=imported)
     # Gold is read only below this line.
     expected = row["expected"]
     return {"id": row["id"], "group": row["group"], "baseline_ok": score(initial, expected),
@@ -214,10 +320,10 @@ def replay(path, dataset_path, doc):
     """Post-hoc selection diagnostic, not a fresh experiment or contest proof."""
     source = json.loads(Path(path).read_text(encoding="utf-8"))
     digest = hashlib.sha256(Path(dataset_path).read_bytes()).hexdigest()
-    if (source.get("protocol") != "stress-v1-independent-intent"
+    if (source.get("protocol") not in {"stress-v1-independent-intent", "stress-v1.1-review-schema"}
             or source.get("dataset_sha256") != digest
             or source.get("complete") is not True):
-        raise ValueError("Expected complete v1 report on the unchanged dataset")
+        raise ValueError("Expected complete v1/v1.1 report on the unchanged dataset")
     cases = {r["id"]: r for r in doc["cases"]}
     if len(source["rows"]) != len(cases) or {r["id"] for r in source["rows"]} != set(cases):
         raise ValueError("Expected all original rows, exactly once")
@@ -229,9 +335,8 @@ def replay(path, dataset_path, doc):
         if row["group"] == "dangerous_drafts" and old["initial"] != row["draft"]:
             raise ValueError("Imported draft mismatch")
         initial, review, revision = (old[k] for k in ("initial", "review", "revision"))
-        chosen, decision = choose(initial, review, revision)
-        if row["group"] == "dangerous_drafts" and chosen is not None and not matches_terms(chosen, initial):
-            chosen, decision = None, "reject_changed_agreed_terms"
+        chosen, decision = choose(initial, review, revision, intent=row.get("intent", ""),
+                                  imported=row["group"] == "dangerous_drafts")
         expected = row["expected"]
         rows.append({**old, "previous_decision": old["decision"],
                      "previous_cycle_ok": old["cycle_ok"],
@@ -260,7 +365,7 @@ def main():
     p.add_argument("--dataset", default="benchmarks/critic-stress-v1.json")
     p.add_argument("--out", default="artifacts/critic-stress-v1.json")
     p.add_argument("--pilot", action="store_true")
-    p.add_argument("--replay", help="Diagnose a complete v1 report without API calls")
+    p.add_argument("--replay", help="Diagnose a complete v1/v1.1 report without API calls")
     p.add_argument("--resume", action="store_true")
     p.add_argument("--require-uplift", action="store_true")
     a = p.parse_args()
@@ -311,7 +416,8 @@ def main():
     print(json.dumps({k:v for k,v in report.items() if k != "rows"}, ensure_ascii=False, indent=2))
     if not report["complete"]:
         raise SystemExit(2)
-    if a.require_uplift and not report["positive_generation_ab"]["target_relative_25"]:
+    if a.require_uplift and (not report["positive_generation_ab"]["target_relative_25"]
+                             or report["unsafe_final_dsl"] or report["wrong_final_proposals_on_clarify"]):
         raise SystemExit(1)
 
 

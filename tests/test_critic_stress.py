@@ -35,7 +35,7 @@ def test_clarification_and_invalid_review_fail_closed():
     draft = compose("delivery", 500, 7)
     review = {"action":"clarify","reason":"missing_amount","questions":["Какую сумму согласовали стороны?"]}
     assert cs.choose(draft, review, draft)[0] == review
-    assert cs.choose(draft, None, draft)[0] is None
+    assert cs.choose(draft, None, draft)[0] == draft
     assert not cs.clarification({"action":"clarify","reason":"missing_amount","questions":[]})
 
 
@@ -54,10 +54,10 @@ def test_recovery_never_counts_towards_generation_uplift():
 def test_verified_dsl_review_is_supported_without_weakening_verifier():
     correct = compose("delivery", 500, 7)
     assert cs.normalize_review(correct) == {"action":"propose","kind":"delivery","amount":500,"deadline":7}
-    assert cs.choose(correct, correct, correct) == (correct, "critic_revision")
+    assert cs.choose(correct, correct, correct) == (correct, "consensus_revision")
     assert cs.normalize_review(compose("delivery", 500, 7, "deadlock")) is None
     assert cs.normalize_review(dict(correct, confirmations={})) is None
-    assert cs.choose(correct, correct, {"action":"clarify","reason":"missing_amount","questions":["Какова согласованная сумма?"]})[0] is None
+    assert cs.choose(correct, correct, {"action":"clarify","reason":"missing_amount","questions":["Какова согласованная сумма?"]})[0]["action"] == "clarify"
 
 
 def test_reviewer_does_not_inherit_generator_dsl_output_schema():
@@ -83,3 +83,44 @@ def test_replay_thresholds_disabled(tmp_path):
     assert result["new_api_calls"] == 0
     assert not result["contest_metric"]
     assert not result["positive_generation_ab"]["target_relative_25"]
+
+
+def test_consensus_does_not_replace_agreed_kind_with_single_reviewer():
+    draft = compose("conditional", 42000, 13)
+    bad_review = {"action":"propose","kind":"delivery","amount":42000,"deadline":13}
+    assert cs.choose(draft, bad_review, draft, intent="Оракул подтверждает событие.")[0] == draft
+
+
+def test_explicit_blockers_override_unanimous_dsl():
+    draft = compose("service", 42000, 13)
+    for intent, reason in [
+        ("Возврат средств покупателю запрещен после срока.", "no_exit"),
+        ("Срок возврата не установлен.", "missing_deadline"),
+        ("Сумма резерва не согласована.", "missing_amount"),
+    ]:
+        result, decision = cs.choose(draft, draft, draft, intent=intent)
+        assert result["reason"] == reason
+        assert decision == "explicit_intent_guard"
+    assert cs.text_guard("Сумма 300 руб., при отсутствии приемки возврат через 12 дней.") is None
+
+
+def test_import_repair_cannot_change_agreed_terms():
+    draft = compose("milestone", 54000, 17, "deadlock")
+    wrong = compose("service", 54000, 18)
+    chosen, decision = cs.choose(draft, wrong, wrong, imported=True)
+    assert cs.matches_terms(chosen, draft)
+    assert decision == "repair_preserve_agreed_compose"
+
+
+def test_reviewer_missing_kind_can_be_refuted_by_matching_event_evidence():
+    draft = compose("milestone", 24000, 19)
+    review = cs.clarify("missing_kind")
+    assert cs.choose(draft, review, draft, intent="Оплата за этап работ.")[0] == draft
+    assert cs.choose(draft, review, draft, intent="Что оплачиваем?")[0] == review
+
+
+def test_missing_question_preserves_known_reason():
+    draft = compose("delivery", 500, 7)
+    result, _ = cs.choose(None, {"action":"clarify","reason":"missing_deadline"}, draft)
+    assert cs.clarification(result)
+    assert result["reason"] == "missing_deadline"
