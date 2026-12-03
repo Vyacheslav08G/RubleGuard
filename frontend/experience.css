@@ -330,3 +330,41 @@
 .rg-home #auth small{display:block;font-size:12px;line-height:1.55;opacity:.85;margin:4px 0 10px}.rg-home #auth [hidden]{display:none!important}.rg-home #auth input:not([type=checkbox]){width:100%;box-sizing:border-box}.rg-home #authError{min-height:1.5em;overflow-wrap:anywhere}.rg-home #emailCode{letter-spacing:.25em;font-variant-numeric:tabular-nums}
 
 .rg-password-rules{padding:10px 12px;border:1px solid currentColor;border-radius:10px;margin:8px 0;font-size:12px;line-height:1.55}.rg-password-rules[hidden]{display:none!important}.rg-password-rules small{display:block;margin:4px 0!important}.rg-password-rules [data-ok=true],#passwordMatch[data-ok=true],#rgPwMatch[data-ok=true]{color:#168b63;font-weight:600}.rg-password-rules [data-ok=false]{opacity:.85}
+
+/* v50: calmer hierarchy, existing light/dark palette and registration unchanged. */
+.rg-home .hero{grid-template-columns:minmax(0,1.4fr) minmax(0,.6fr);gap:20px;padding:clamp(20px,3vw,38px);min-height:0}
+.rg-home .hero h1{font-size:clamp(30px,4.2vw,53px);line-height:1.08;letter-spacing:-.05em;margin:10px 0}
+.rg-home .hero .lead{font-size:clamp(15px,1.5vw,18px);max-width:56ch}
+.rg-home .hero-art img{max-height:230px}
+.rg-home .hero-actions{margin-top:14px}
+.rg-home #agent{padding-top:26px;padding-bottom:24px}
+.rg-home #agent .section-head{margin-bottom:14px}
+.rg-home .workspace{grid-template-columns:minmax(210px,250px) minmax(0,1fr);gap:16px}
+.rg-home .task-list #tasks{max-height:340px;overflow:auto;overscroll-behavior:contain}
+.rg-home .rg-task-options{padding:9px 0;border-bottom:1px solid var(--edge);margin:8px 0 14px}
+.rg-home .rg-task-options summary{font-size:13px;color:var(--secondary-text)}
+.rg-home .rg-chat-welcome{padding:10px 0 8px}
+.rg-home .rg-chat-compose{max-width:720px}
+.rg-home .rg-chat-compose textarea{min-height:124px;font-size:16px;line-height:1.5}
+.rg-home .rg-file-row{border:1px dashed var(--edge);padding:10px 14px;border-radius:12px;margin:12px 0}
+.rg-home .rg-file-row label{margin:0 0 6px;font-size:14px}
+.rg-home .rg-file-row small{margin:5px 0 0}
+.rg-home #quickForm .actions{margin:14px 0}
+.rg-home #quickForm .actions button{min-height:48px}
+.rg-home #quickVoice{margin:10px 0}
+.rg-home .rg-result-section{margin:16px 0;padding:16px;border:1px solid var(--edge);border-radius:16px;background:var(--sheet)}
+.rg-home .rg-result-section h4{font-size:17px;margin:0 0 8px}
+.rg-home .rg-result-section .term-grid{margin:8px 0 0}
+.rg-home .rg-simple-how{padding:22px 0}
+.rg-home .rg-simple-how h2{font-size:clamp(23px,3vw,30px);letter-spacing:-.04em}
+.rg-home .rg-how-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.rg-home .rg-how-grid article{border:1px solid var(--edge);background:var(--sheet);border-radius:18px;padding:20px}
+.rg-home .rg-how-grid article span{display:inline-grid;place-items:center;min-width:36px;height:36px;border-radius:12px;background:var(--tint);color:var(--emerald);font-weight:700;margin-bottom:12px}
+.rg-home .rg-how-grid p{margin:4px 0;color:var(--secondary-text);font-size:14px}
+.rg-home .rg-expert-tools{margin:8px 0 30px}
+.rg-home .rg-expert-tools>summary{font-size:15px}
+.rg-home .rg-service-status{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.studio-page .rg-lab-guide{padding:12px 16px;margin:12px 0;border-radius:14px;border:1px solid var(--edge);background:var(--sheet);color:var(--text);font-size:14px}
+.studio-page .rg-lab-guide p{margin:5px 0}
+@media(max-width:800px){.rg-home .workspace{grid-template-columns:1fr}.rg-home .task-list #tasks{max-height:160px}.rg-home .rg-how-grid{grid-template-columns:1fr}.rg-home .rg-how-grid article{padding:16px}}
+@media(max-width:700px){.rg-home .hero{grid-template-columns:1fr}.rg-home .hero h1{font-size:clamp(30px,7vw,42px)}.rg-home .hero-actions a{width:100%;text-align:center}.rg-home .rg-result-section{padding:12px}.rg-home .term-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
