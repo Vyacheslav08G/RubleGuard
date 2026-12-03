@@ -1,6 +1,7 @@
 """Owner-scoped artifacts derived from the durable agent record."""
 import csv,io,json,zipfile
 from pathlib import Path
+from threading import Lock
 from html import escape
 from technical import accounts
 from technical.audit import audit
@@ -13,7 +14,22 @@ MIME={'json':'application/json','txt':'text/plain; charset=utf-8','md':'text/mar
       'pdf':'application/pdf','zip':'application/zip'}
 KINDS={'delivery':'Получение товара покупателем','service':'Приёмка услуги покупателем','milestone':'Приёмка этапа покупателем',
        'deposit':'Возврат имущества, подтверждённый покупателем','conditional':'Событие доверенного источника'}
-FINAL={'paid':'Выплата продавцу','refunded':'Возврат покупателю'}
+FINAL={'paid':'Выплата продавцу','refunded':'Возврат покупателю','locked':'В резерве','disputed':'Открыт спор'}
+STATES={'paid':'выплачено','refunded':'возвращено','locked':'в резерве','disputed':'спор открыт'}
+EVENTS={'delivery_confirmed':'Получение товара подтверждено','service_accepted':'Услуга принята',
+        'milestone_accepted':'Этап работ принят','asset_returned':'Имущество возвращено',
+        'condition_confirmed':'Внешнее условие подтверждено','timeout':'Срок истёк',
+        'dispute_opened':'Открытие спора','request_payment':'Запрос выплаты'}
+ACTORS={'buyer':'покупатель','seller':'продавец','clock':'таймер','oracle':'доверенный источник'}
+def trace_lines(traces):
+    for trace in traces:
+        yield (trace['name']+' — '+FINAL.get(trace['final'],trace['final']),True)
+        for i,step in enumerate(trace['steps'],1):
+            b=step['balances']
+            yield (f"Шаг {i}: {EVENTS.get(step['event'],step['event'])}; инициатор: {ACTORS.get(step['actor'],step['actor'])}; день {step['day']}. "
+                   f"Состояние: {STATES.get(step['from'],step['from'])} → {STATES.get(step['to'],step['to'])}. "
+                   f"Резерв: {money({'amount':b['escrow']})}; покупатель: {money({'amount':b['buyer']})}; продавец: {money({'amount':b['seller']})}.",False)
+
 PROPERTIES={'schema_and_authority':'Схема и полномочия','conservation':'Сохранение средств','timeout_exit':'Возврат по сроку',
             'terminal_finality':'Защита от повторной выплаты','no_circular_wait':'Нет круговой зависимости',
             'supported_dependencies':'Поддерживаемые зависимости','consistent_outcomes':'Совместимость исходов',
@@ -80,19 +96,15 @@ def summary(state,status):
     lines.extend((str(q),False) for q in doc.get('questions',[]))
     review=state.get('llm_review')
     if review:
-        lines.append(('Независимый ИИ-критик: '+review['decision'],True))
+        lines.append(('Независимый ИИ-критик: '+{'ok':'проверка пройдена','review':'требуется ручная проверка'}.get(review['decision'],review['decision']),True))
         lines.extend((str(n),False) for n in review.get('notes',[]))
     elif not state.get('require_llm_review'):
         lines.append(('Локальный режим: без независимой языковой модели.',False))
     if ok:
         result=audit(c);lines.append(('Проверенные свойства',True))
-        lines.extend((PROPERTIES.get(k,k)+': '+('PASS' if v else 'FAIL'),False) for k,v in result['verdict']['properties'].items())
+        lines.extend((PROPERTIES.get(k,k)+': '+('выполнено' if v else 'не подтверждено'),False) for k,v in result['verdict']['properties'].items())
         lines.append(('Сценарии эмуляции',True))
-        for t in result['traces']:
-            lines.append((t['name']+' — '+FINAL.get(t['final'],t['final']),False))
-            for i,step in enumerate(t['steps'],1):
-                b=step['balances']
-                lines.append((f"Шаг {i}: {step['event']} / {step['actor']}, день {step['day']}; {step['from']} → {step['to']}. Резерв: {money({'amount':b['escrow']})}; покупатель: {money({'amount':b['buyer']})}; продавец: {money({'amount':b['seller']})}.",False))
+        lines.extend(trace_lines(result['traces']))
         repeat=result['traces'][3]['steps']
         if repeat[0]['balances']==repeat[1]['balances']:
             lines.append(('Повторное событие не изменило баланс: повторной выплаты нет.',False))
@@ -122,6 +134,8 @@ def payment_text(c):
 FONT_PATHS=('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
             '/System/Library/Fonts/Supplemental/Arial.ttf','C:/Windows/Fonts/arial.ttf')
 
+_font_lock=Lock()
+
 def pdf_report(lines):
     from reportlab.platypus import SimpleDocTemplate,Paragraph
     from reportlab.lib.styles import ParagraphStyle
@@ -130,18 +144,19 @@ def pdf_report(lines):
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
     font='RGUnicode'
-    if font not in pdfmetrics.getRegisteredFontNames():
-        path=next((p for p in FONT_PATHS if Path(p).is_file()),None)
-        if path is None:raise accounts.AccountError('Для русского PDF установите DejaVu Sans или Arial.',503)
-        pdfmetrics.registerFont(TTFont(font,path))
+    with _font_lock:
+        if font not in pdfmetrics.getRegisteredFontNames():
+            path=next((p for p in FONT_PATHS if Path(p).is_file()),None)
+            if path is None:raise accounts.AccountError('Для русского PDF установите DejaVu Sans или Arial.',503)
+            pdfmetrics.registerFont(TTFont(font,path))
     out=io.BytesIO()
-    doc=SimpleDocTemplate(out,pagesize=A4,leftMargin=42,rightMargin=42,topMargin=55,bottomMargin=50,title='RubleGuard audit')
+    doc=SimpleDocTemplate(out,pagesize=A4,leftMargin=42,rightMargin=42,topMargin=55,bottomMargin=50,title='RubleGuard — отчёт о проверке',author='RubleGuard')
     styles={False:ParagraphStyle('RGBody',fontName=font,fontSize=10.5,leading=15,textColor=HexColor('#233c2c'),spaceAfter=5),
             True:ParagraphStyle('RGHeading',fontName=font,fontSize=15,leading=21,textColor=HexColor('#08774B'),spaceBefore=10,spaceAfter=8)}
     story=[Paragraph(escape(clean(line)).replace('\n','<br/>'),styles[heading]) for line,heading in lines]
     def page(canvas,doc):
         canvas.setStrokeColor(HexColor('#08774B'));canvas.line(42,doc.pagesize[1]-35,doc.pagesize[0]-42,doc.pagesize[1]-35)
-        canvas.setFont(font,9);canvas.drawString(42,29,'RubleGuard / Sandbox');canvas.drawRightString(doc.pagesize[0]-42,29,str(doc.page))
+        canvas.setFont(font,9);canvas.drawString(42,29,'RubleGuard · Учебная модель');canvas.drawRightString(doc.pagesize[0]-42,29,str(doc.page))
     doc.build(story,onFirstPage=page,onLaterPages=page)
     return out.getvalue()
 
