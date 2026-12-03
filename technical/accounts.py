@@ -39,7 +39,9 @@ def lock(db, table):
     else: db.execute('BEGIN IMMEDIATE')
 TTL = 7 * 24 * 3600
 ROUNDS = 600_000  # legacy PBKDF2 verifier; never reduce
-SCRYPT_PREFIX = 'scrypt-v1
+SCRYPT_PREFIX = 'scrypt-v1:'
+SCRYPT_N, SCRYPT_R, SCRYPT_P = 32768, 8, 3
+_HASH_SLOTS = threading.BoundedSemaphore(2)
 
 class AccountError(Exception):
     def __init__(self, message, status=400):

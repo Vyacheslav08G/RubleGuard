@@ -114,7 +114,7 @@ def test_new_password_security_and_legacy_migration(backend):
     assert a('/api/account/register',person('strongtwo'))[0]==201
     with accounts.connection() as db:
         rows=list(db.execute("SELECT salt,password_hash FROM users WHERE login IN (?,?)",('strong','strongtwo')))
-        assert len(rows)==2 and all(r['password_hash'].startswith('scrypt-v1$') for r in rows)
+        assert len(rows)==2 and all(r['password_hash'].startswith('scrypt-v1:') for r in rows)
         assert rows[0]['salt']!=rows[1]['salt'] and rows[0]['password_hash']!=rows[1]['password_hash']
         salt='ab'*16
         legacy=accounts.digest('legacy-pass-123',salt)
@@ -125,5 +125,5 @@ def test_new_password_security_and_legacy_migration(backend):
     assert a('/api/account/login',{'login':'legacy','password':'legacy-pass-123'})[0]==200
     with accounts.connection() as db:
         upgraded=db.execute('SELECT salt,password_hash FROM users WHERE login=?',('legacy',)).fetchone()
-        assert upgraded['salt']!=salt and upgraded['password_hash'].startswith('scrypt-v1$')
+        assert upgraded['salt']!=salt and upgraded['password_hash'].startswith('scrypt-v1:')
     assert a('/api/account/login',{'login':'legacy','password':'legacy-pass-123'})[0]==200
