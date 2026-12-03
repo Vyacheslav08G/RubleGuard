@@ -92,7 +92,9 @@ class Handler(BaseHTTPRequestHandler):
         if path=='/api/account/agent-tasks':
             try:return self.send_json({'tasks':agent_runtime.listing(self.user()['id'])})
             except accounts.AccountError as e:return self.send_json({'error':str(e)},e.status)
-        if path=='/api/account/me':return self.send_json({'user':accounts.who(self.token())})
+        if path=='/api/account/me':
+            from technical import email_registration
+            return self.send_json({'user':accounts.who(self.token()),'email_required':email_registration.enabled()})
         if path=='/api/account/deals':
             try:return self.send_json({'deals':accounts.list_deals(self.user()['id'])})
             except accounts.AccountError as e:return self.send_json({'error':str(e)},e.status)
@@ -115,10 +117,17 @@ class Handler(BaseHTTPRequestHandler):
                 if not key.startswith('Bearer '):raise accounts.AccountError('Ключ источника обязателен.',403)
                 return self.send_json(agent_runtime.enqueue_event(None,d.get('id'),d.get('event_id'),key[7:]))
             if p.startswith('/api/account/'):
-                if p in ('/api/account/register','/api/account/login'):
+                if p in ('/api/account/register','/api/account/login','/api/account/register/confirm'):
                     if not login_limit.allow(self.client_address[0]):raise accounts.AccountError('Слишком много запросов. Повторите позже.',429)
-                    u=accounts.authenticate(p.rsplit('/',1)[1],d);accounts.revoke(self.token());token=accounts.new_session(u['id'])
-                    return self.send_json({'user':u},201 if p.endswith('/register') else 200,self.account_cookie(token,accounts.TTL))
+                    from technical import email_registration
+                    if p=='/api/account/register' and email_registration.enabled():
+                        return self.send_json(email_registration.begin(d),202)
+                    if p=='/api/account/register/confirm':
+                        if not email_registration.enabled():raise accounts.AccountError('Подтверждение почты отключено.',404)
+                        u=email_registration.confirm(d)
+                    else:u=accounts.authenticate(p.rsplit('/',1)[1],d)
+                    accounts.revoke(self.token());token=accounts.new_session(u['id'])
+                    return self.send_json({'user':u},200 if p.endswith('/login') else 201,self.account_cookie(token,accounts.TTL))
                 if p=='/api/account/confirm':return self.send_json({'error':'Подтверждение по коду отключено.'},404)
                 if p=='/api/account/logout':
                     accounts.revoke(self.token());return self.send_json({'ok':True},cookie=self.account_cookie())

@@ -44,7 +44,13 @@ ACCOUNTS = ((1, (
     'CREATE INDEX IF NOT EXISTS deals_owner_order ON deals(user_id,updated_at DESC,id)',
     'CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires)',
     'CREATE INDEX IF NOT EXISTS login_attempts_cleanup ON login_attempts(created)',
-)),)
+)),(2, (
+    'CREATE TABLE IF NOT EXISTS registration_challenges (id TEXT PRIMARY KEY, login TEXT NOT NULL, email TEXT NOT NULL, name TEXT NOT NULL, salt TEXT NOT NULL, password_hash TEXT NOT NULL, code_hash TEXT NOT NULL, created BIGINT NOT NULL, expires BIGINT NOT NULL, attempts INTEGER NOT NULL)',
+    'CREATE INDEX IF NOT EXISTS registration_expiry ON registration_challenges(expires)',
+    'CREATE INDEX IF NOT EXISTS registration_email ON registration_challenges(email,created)',
+    'CREATE INDEX IF NOT EXISTS registration_login ON registration_challenges(login,created)',
+    'CREATE TABLE IF NOT EXISTS verified_emails (user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, email TEXT NOT NULL UNIQUE, verified_at TEXT NOT NULL)',
+)))
 ACTIVITY = ((1, (
     'CREATE INDEX IF NOT EXISTS activity_owner_order ON activity(user_id,id DESC)',
 )),)

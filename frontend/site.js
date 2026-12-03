@@ -21,13 +21,46 @@ async function api(path,data){const r=await fetch(path,{credentials:'same-origin
 function msg(t,err=false){$('status').textContent=t;$('status').classList.toggle('error',err)}
 function button(text,fn,primary=false){let b=E('button',text,primary?'primary':'quiet');b.type='button';b.onclick=()=>action(fn);return b}
 async function action(fn){if(busy)return;busy=true;msg('Выполняется…');try{await fn();msg('')}catch(e){msg(e.message,true)}finally{busy=false}}
-function openAuth(){$('authError').textContent='';$('loginDialog').showModal()}
-$('account').onclick=()=>user?action(async()=>{stopVoice();await api('/api/account/logout',{});user=null;tasks=[];summaryCache.clear();selected=null;newConversation=false;await refreshUser()}):openAuth();$('guestLogin').onclick=openAuth;$('closeAuth').onclick=()=>$('loginDialog').close();function authMode(){const p=$('password');$('authTitle').textContent=registration?'Создать аккаунт':'Вход';$('authIntro').textContent=registration?'Создайте личное пространство для ваших сделок.':'Войдите, чтобы продолжить работу со сделками.';$('authSubmit').textContent=registration?'Создать аккаунт':'Войти';$('authSwitch').textContent=registration?'Уже есть аккаунт':'Создать аккаунт';p.autocomplete=registration?'new-password':'current-password';p.minLength=registration?12:10;$('regName').hidden=$('regConfirm').hidden=!registration;$('passwordConfirm').required=registration;$('authError').textContent='';}
-$('authSwitch').onclick=()=>{registration=!registration;$('password').value=$('passwordConfirm').value='';authMode()};
+let emailRequired=false,emailChallenge=null,authBusy=false;
+function openAuth(){authMode();$('loginDialog').showModal()}
+$('account').onclick=()=>user?action(async()=>{stopVoice();await api('/api/account/logout',{});user=null;tasks=[];summaryCache.clear();selected=null;newConversation=false;await refreshUser()}):openAuth();$('guestLogin').onclick=openAuth;$('closeAuth').onclick=()=>$('loginDialog').close();function authMode(){
+ const p=$('password'),verify=!!emailChallenge;
+ $('authTitle').textContent=verify?'Подтвердите почту':registration?'Создать аккаунт':'Вход';
+ $('authIntro').textContent=verify?'Введите код из письма. Аккаунт будет создан после подтверждения.':registration?'Придумайте логин и надёжный пароль.':'Войдите, чтобы продолжить работу со сделками.';
+ $('authSubmit').textContent=verify?'Подтвердить код':registration?(emailRequired?'Получить код':'Создать аккаунт'):'Войти';
+ $('authSwitch').textContent=verify?'Начать регистрацию заново':registration?'Уже есть аккаунт':'Создать аккаунт';
+ p.autocomplete=registration?'new-password':'current-password';p.minLength=registration?12:10;
+ $('regName').hidden=$('regConfirm').hidden=!registration||verify;
+ $('regEmail').hidden=!registration||!emailRequired||verify;
+ $('regCode').hidden=!verify;
+ $('emailAddress').required=registration&&emailRequired&&!verify;
+ $('passwordConfirm').required=registration&&!verify;
+ $('emailCode').required=verify;
+ for(const id of ['login','password','passwordConfirm','displayName','emailAddress'])$(id).disabled=verify;
+ $('login').required=p.required=!verify;
+ $('passwordHint').textContent=registration?'12–128 символов. Допустимы буквы, цифры и спецсимволы, в том числе кириллица. Используйте уникальный пароль, не совпадающий с логином.':'При входе используйте ваш существующий пароль.';
+ $('authError').textContent='';
+}
+$('authSwitch').onclick=()=>{if(authBusy)return;if(emailChallenge){emailChallenge=null;registration=true}else registration=!registration;$('password').value=$('passwordConfirm').value=$('emailCode').value='';authMode()};
 $('showPassword').onchange=()=>{$('password').type=$('passwordConfirm').type=$('showPassword').checked?'text':'password'};
-$('loginDialog').addEventListener('close',()=>{$('password').value=$('passwordConfirm').value='';$('showPassword').checked=false;$('showPassword').onchange()});
-$('auth').onsubmit=async e=>{e.preventDefault();if(registration&&$('password').value!==$('passwordConfirm').value){$('authError').textContent='Пароли не совпадают.';return}$('authSubmit').disabled=true;try{const d=await api('/api/account/'+(registration?'register':'login'),{login:$('login').value,password:$('password').value,...(registration?{name:$('displayName').value,password_confirmation:$('passwordConfirm').value}:{})});user=d.user;$('password').value='';$('loginDialog').close();await refreshUser()}catch(e){$('authError').textContent=e.message}finally{$('authSubmit').disabled=false}};
-async function refreshUser(){user=(await api('/api/account/me')).user;$('account').textContent=user?'Выйти · '+user.login:'Войти';$('guest').hidden=!!user;$('work').hidden=!user;if(user){await refresh(true);await refreshWatch(true)}else{$('watchHistory').replaceChildren();$('watchSummary').textContent='';$('sourceToken').value='';if($('sourceDialog').open)$('sourceDialog').close();$('tasks').replaceChildren();$('detail').replaceChildren();$('detail').hidden=true;$('empty').hidden=false}}
+$('passwordConfirm').oninput=$('password').oninput=()=>{$('passwordMatch').textContent=!$('passwordConfirm').value?'Введите пароль повторно.':$('password').value===$('passwordConfirm').value?'Пароли совпадают.':'Пароли пока не совпадают.'};
+$('loginDialog').addEventListener('close',()=>{$('password').value=$('passwordConfirm').value=$('emailCode').value='';$('showPassword').checked=false;$('showPassword').onchange();emailChallenge=null;authMode()});
+$('auth').onsubmit=async e=>{
+ e.preventDefault();if(authBusy)return;
+ if(!emailChallenge&&!/^[A-Za-z0-9][A-Za-z0-9_.-]{2,39}$/.test($('login').value.trim())){$('authError').textContent='Логин: 3–40 латинских букв, цифр, точек, дефисов или _. Без пробелов.';return}
+ if(!emailChallenge&&registration&&$('password').value!==$('passwordConfirm').value){$('authError').textContent='Пароли не совпадают.';return}
+ if(emailChallenge&&!/^[0-9]{6}$/.test($('emailCode').value.trim())){$('authError').textContent='Введите 6 цифр из письма.';return}
+ authBusy=true;$('authSubmit').disabled=$('authSwitch').disabled=true;$('authError').textContent='Обрабатываем запрос…';
+ try{
+  const path=emailChallenge?'register/confirm':registration?'register':'login';
+  const data=emailChallenge?{challenge:emailChallenge,code:$('emailCode').value.trim()}:{login:$('login').value,password:$('password').value,...(registration?{name:$('displayName').value,password_confirmation:$('passwordConfirm').value,email:$('emailAddress').value}:{})};
+  const d=await api('/api/account/'+path,data);
+  if(d.verification_required){emailChallenge=d.challenge;$('password').value=$('passwordConfirm').value='';authMode();$('emailCode').focus();return}
+  user=d.user;$('password').value='';$('loginDialog').close();await refreshUser()
+ }catch(e){$('authError').textContent=e.message}
+ finally{authBusy=false;$('authSubmit').disabled=$('authSwitch').disabled=false}
+};
+async function refreshUser(){const account=await api('/api/account/me');user=account.user;emailRequired=!!account.email_required;$('account').textContent=user?'Выйти · '+user.login:'Войти';$('guest').hidden=!!user;$('work').hidden=!user;if(user){await refresh(true);await refreshWatch(true)}else{$('watchHistory').replaceChildren();$('watchSummary').textContent='';$('sourceToken').value='';if($('sourceDialog').open)$('sourceDialog').close();$('tasks').replaceChildren();$('detail').replaceChildren();$('detail').hidden=true;$('empty').hidden=false}}
 function showTerms(host,t){const g=E('div',undefined,'term-grid');for(const [label,value] of [['Сценарий',kinds[t.kind]],['Сумма',rub(t.amount)],['Срок возврата',t.deadline+' дн.'],['Подтверждает',roles[t.kind]],['При успехе','Выплата продавцу'],['При просрочке','Возврат покупателю']]){let v=E('div');v.append(E('small',label),E('strong',value));g.append(v)}host.append(g);if(t.kind==='deposit')host.append(E('p','Это оплата за возврат имущества, не классический возвратный залог.','muted'))}
 function disclosure(title){const d=E('details');d.append(E('summary',title));return d}
 function jsonBox(host,title,value){let d=E('details');d.append(E('summary',title),E('pre',JSON.stringify(value,null,2)));host.append(d)}
