@@ -53,3 +53,12 @@ def test_laboratory_guides_follow_existing_routes():
     page=Page();page.feed(html)
     assert not [key for key,count in Counter(page.ids).items() if count>1]
     assert {'compileVerify','check','accept','timeout','attack','reset','audit','repair','bench','rgCompare','labSearch'} <= set(page.ids)
+
+def test_product_design_keeps_registration_and_example():
+    html=(ROOT/'index.html').read_text(encoding='utf-8')
+    studio=(ROOT/'studio.html').read_text(encoding='utf-8')
+    assert 'rg-deal-preview' in html and 'Реальных переводов нет.' in html
+    assert html.index('id="agent"') < html.index('class="rg-start-options"')
+    assert 'id="loginDialog"' in html and 'id="authSwitch"' in html
+    assert 'id="quickExample"' in html and 'id="quickMic"' in html
+    assert 'id="compileVerify"' in studio and 'id="rgSettingsOpen"' in studio
