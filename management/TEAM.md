@@ -4,13 +4,13 @@
 
 | Роль | Ответственный GitHub | Результат и зона ответственности |
 |---|---|---|
-| Team Lead | [@Vyacheslav08G](https://github.com/Vyacheslav08G) | Архитектура, приоритеты, интеграция, релизы, развёртывание, продукт и защита |
+| AI Architect & Team Lead | [@Vyacheslav08G](https://github.com/Vyacheslav08G) | AI-архитектура, системный дизайн, интеграция GigaChat / LangGraph / MCP, границы ответственности модели и верификатора, приоритеты, релизы, развёртывание, продукт и защита |
 | UI/UX Designer | [@grmasutin-jpg](https://github.com/grmasutin-jpg) | Дизайн сайта и лаборатории, адаптивность, дизайн-система, пользовательские сценарии — `frontend/` |
 | AI Engineer | [@idntc4r3](https://github.com/idntc4r3) | GigaChat, MCP, планировщик, независимый критик, RAG, мониторинг — `ai_engine/`, `mcp_server.py` |
 | Backend Engineer | [@Trickboy67](https://github.com/Trickboy67) | API, DSL, верификация, PostgreSQL, миграции, worker — `technical/`, `server.py`, `worker.py` |
 | QA Engineer | [@vanyakuku](https://github.com/vanyakuku) | Регрессия, интеграционные и браузерные проверки, метрики, CI, воспроизводимость — `tests/`, `benchmarks/`, `scripts/` |
 
-Продуктовую аналитику координирует Team Lead совместно с дизайнером; пользовательские тесты — QA совместно с дизайнером. Это распределение обязанностей, не утверждение об уже выполненной работе или выданных правах доступа.
+Продуктовую аналитику координирует AI Architect & Team Lead совместно с дизайнером; пользовательские тесты — QA совместно с дизайнером. Это распределение обязанностей, не утверждение об уже выполненной работе или выданных правах доступа.
 
 ## Правила
 - `main` — стабильная версия; работа в `feature/rg-xx-...` или `fix/rg-xx-...`; PR в main после CI и ревью другим участником.
