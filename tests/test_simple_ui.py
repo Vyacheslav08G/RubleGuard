@@ -34,3 +34,22 @@ def test_home_keeps_voice_and_audit_progress():
     assert 'speechSynthesis' in js
     assert '/api/account/speech' in js
     assert 'renderProgress(host,t)' in js
+
+def test_first_visit_guidance_preserves_voice_and_agent():
+    html=(ROOT/'index.html').read_text(encoding='utf-8')
+    js=(ROOT/'site.js').read_text(encoding='utf-8')
+    assert 'rg-start-options' in html
+    assert 'href="/advanced#workspace"' in html
+    assert 'rg-next-hint' in js
+    assert 'renderProgress(host,t)' in js
+    assert 'serverVoice' in js and 'voiceOutput' in js
+
+
+def test_laboratory_guides_follow_existing_routes():
+    html=(ROOT/'studio.html').read_text(encoding='utf-8')
+    js=(ROOT/'studio.js').read_text(encoding='utf-8')
+    assert set(re.findall(r'data-guide="([^"]+)"',html)) == {'workspace','sim','auditpanel','quality','deals'}
+    assert "el.hidden=el.dataset.guide!==view" in js
+    page=Page();page.feed(html)
+    assert not [key for key,count in Counter(page.ids).items() if count>1]
+    assert {'compileVerify','check','accept','timeout','attack','reset','audit','repair','bench','rgCompare','labSearch'} <= set(page.ids)
