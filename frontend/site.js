@@ -1,5 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id), E=(tag,text,cls)=>{let e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
+let landingDraft=null;
 let user=null, tasks=[], selected=null, registration=false,busy=false,configured=false,refreshSeq=0,polling=false,archiveOffset=0,newConversation=false;
 const kinds={delivery:'Поставка',service:'Услуги',milestone:'Этап работ',deposit:'Оплата за возврат имущества',conditional:'Внешнее условие'};
 const liveExample='Хочу купить ноутбук с рук за 45 000 рублей. Оплата после подтверждения получения покупателем. Если за 7 дней товар не получен, вернуть деньги.';
@@ -74,7 +75,7 @@ $('auth').onsubmit=async e=>{
  finally{authBusy=false;$('authSubmit').disabled=$('authSwitch').disabled=$('closeAuth').disabled=false}
 };
 function clearWorkspace(){stopVoice();refreshSeq++;tasks=[];selected=null;newConversation=false;archiveOffset=0;renderedTaskId=null;renderedTaskSignature=null;renderedHistorySignature=null;summaryCache.clear();$('quickIntent').value=$('quickFile').value=$('watchDraft').value='';$('watchName').value='Контракт для аудита';$('watchEnabled').checked=false;$('watchBadge').textContent='Выключен';$('watchMode').value='offline';$('taskView').value='active';$('archiveNext').hidden=$('archivePrev').hidden=true;$('watchPanel').open=false;updateFileStatus();$('tasks').replaceChildren();$('detail').replaceChildren();$('detail').hidden=true;$('empty').hidden=false;$('sourceToken').value='';if($('sourceDialog').open)$('sourceDialog').close()}
-async function refreshUser(){const account=await api('/api/account/me');if(user?.id!==account.user?.id)clearWorkspace();user=account.user;emailRequired=!!account.email_required;$('account').textContent=user?'Выйти · '+user.login:'Войти';$('guest').hidden=!!user;$('work').hidden=!user;if(user){await refresh(true);await refreshWatch(true)}else{clearWorkspace();$('watchHistory').replaceChildren();$('watchSummary').textContent='';$('sourceToken').value='';if($('sourceDialog').open)$('sourceDialog').close();$('tasks').replaceChildren();$('detail').replaceChildren();$('detail').hidden=true;$('empty').hidden=false}}
+async function refreshUser(){const account=await api('/api/account/me');if(user?.id!==account.user?.id)clearWorkspace();user=account.user;emailRequired=!!account.email_required;$('account').textContent=user?'Выйти · '+user.login:'Войти';$('guest').hidden=!!user;$('work').hidden=!user;if(user){await refresh(true);await refreshWatch(true);if(landingDraft){const draft=landingDraft;landingDraft=null;openLandingDeal(draft.text,draft.voice)}}else{clearWorkspace();$('watchHistory').replaceChildren();$('watchSummary').textContent='';$('sourceToken').value='';if($('sourceDialog').open)$('sourceDialog').close();$('tasks').replaceChildren();$('detail').replaceChildren();$('detail').hidden=true;$('empty').hidden=false}}
 function showTerms(host,t){const box=E('section',undefined,'rg-result-section');box.append(E('h4','Условия сделки'));const g=E('div',undefined,'term-grid');for(const [label,value] of [['Тип сделки',kinds[t.kind]],['Сумма',rub(t.amount)],['Срок возврата',t.deadline+' дн.'],['Подтверждает',roles[t.kind]],['При успехе','Выплата продавцу'],['При просрочке','Возврат покупателю']]){let v=E('div');v.append(E('small',label),E('strong',value));g.append(v)}box.append(g);host.append(box);if(t.kind==='deposit')host.append(E('p','Это оплата за возврат имущества, не классический возвратный залог.','muted'))}
 function hasUnsent(){return !$('empty').hidden?!!($('quickIntent').value.trim()||$('quickFile').files.length):Array.from($('detail').querySelectorAll('textarea')).some(el=>el.value.trim())}
 function mayNavigate(){if(busy)return false;if(activeRecording){msg('Сначала завершите или отмените запись.',true);return false}return !hasUnsent()||confirm('Есть неотправленный текст или файл. Перейти и отказаться от него?')}
@@ -361,3 +362,22 @@ $('catalogOpen').onclick=()=>openCatalog();$('catalogFind').onclick=()=>openCata
 // Direct links to metrics must open the expert disclosure before scrolling.
 function revealExpert(){if(location.hash==='#quality'){$('expertTools').open=true;requestAnimationFrame(()=>$('quality').scrollIntoView())}}
 window.addEventListener('hashchange',revealExpert);revealExpert();
+
+/* Landing navigation delegates to the existing composer and authentication. */
+function openLandingDeal(text='',voice=false){
+ if(!user){landingDraft={text,voice};document.getElementById('agent').scrollIntoView({block:'start'});openAuth();return;}
+ if(!newDeal())return;
+ document.getElementById('quickIntent').value=text;
+ document.getElementById('agent').scrollIntoView({block:'start'});
+ if(voice){document.getElementById('quickMic').scrollIntoView({block:'center'});document.getElementById('quickMic').focus()}else document.getElementById('quickIntent').focus();
+}
+const landingForm=document.querySelector('.rg-landing-form');
+if(landingForm)landingForm.addEventListener('submit',e=>{e.preventDefault();openLandingDeal(document.getElementById('landingIntent').value.trim())});
+document.querySelectorAll('[data-rg-prompt]').forEach(b=>b.addEventListener('click',()=>openLandingDeal(b.dataset.rgPrompt)));
+document.querySelectorAll('[data-rg-voice-entry]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();openLandingDeal('',true)}));
+document.querySelectorAll('[data-rg-filter]').forEach(b=>b.addEventListener('click',()=>{
+ const category=b.dataset.rgFilter;
+ document.querySelectorAll('[data-rg-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+ document.querySelectorAll('[data-rg-category]').forEach((x,i)=>x.hidden=category==='all'?i>=4:x.dataset.rgCategory!==category);
+}));
+document.getElementById('loginDialog').addEventListener('close',()=>{if(!user)landingDraft=null});

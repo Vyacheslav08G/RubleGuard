@@ -70,3 +70,12 @@ def test_reference_design_keeps_tools_visible_and_auth_intact():
     assert 'id="catalogSearch"' in html and 'id="catalogFind"' in html
     assert 'id="passwordConfirm"' in html and 'id="emailCode"' in html
     assert 'id="quickMic"' in html and 'id="quickFile"' in html
+
+def test_landing_categories_and_real_entry_points():
+    html=(ROOT/'index.html').read_text(encoding='utf-8')
+    js=(ROOT/'site.js').read_text(encoding='utf-8')
+    assert 'data-rg-filter="all"' in html and 'data-rg-voice-entry' in html
+    assert 'openLandingDeal' in js and 'if(!newDeal())return' in js
+    assert 'data-rg-prompt' in html and 'landingIntent' in html
+    assert '/advanced?tool=graph#workspace' in html
+    assert '/advanced?tool=rag#workspace' in html
