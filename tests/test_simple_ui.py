@@ -100,6 +100,15 @@ def test_knowledge_search_removed_from_public_interface():
     assert 'data-l17="rag"' not in js
     assert 'l17rag' not in js and 'l17question' not in js
     assert '/api/lab/knowledge' not in js
-    for tool in ('graph','compare','events','admin'):
+    for tool in ('graph','compare','events'):
         assert f'data-l17="{tool}"' in js
     assert 'l17pdf' in js and 'l17repair' in js and 'l17critic' in js
+
+def test_admin_panel_removed_from_lab_interface():
+    js=(ROOT/'lab17.js').read_text(encoding='utf-8')
+    assert 'data-l17="admin"' not in js
+    assert 'l17admin' not in js
+    assert '/api/account/admin' not in js
+    assert 'Административная панель' not in js
+    assert 'data-l17="events"' in js
+    assert '/api/account/notifications' in js

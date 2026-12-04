@@ -58,7 +58,6 @@ const RG_DICTIONARY = {
  "Нажмите «Создать шаблон», чтобы увидеть схему оплаты и возврата. Можно менять строки правил, затем нажать «Проверить граф». Только проверенные правила можно передать в Studio.": "Click Create template to see payment and refund paths. Edit rule rows, then verify the graph. Only verified rules can be transferred to Studio.",
  "Выберите несколько вариантов одной суммы и нажмите «Сравнить». Результат покажет, какие правила проходят проверку и какие требуют исправления.": "Choose several variants for the same amount and click Compare. See which rules pass and which need correction.",
  "Здесь отображается история уведомлений о сохранении сделок вашего аккаунта. Нажмите «Обновить», чтобы увидеть новые записи.": "See notifications about saved deals. Click Refresh to see new records.",
- "Только для администраторов из серверного списка. Обычным пользователям этот раздел не нужен.": "Only for server-authorized administrators. Regular users do not need this section.",
  "Граф, сравнение и отчёты": "Graph, comparison and reports",
  "Выберите два варианта одной суммы, задайте сроки и нажмите «Сравнить сценарии». Затем можно запросить пояснение GigaChat.": "Choose two variants for the same amount, set deadlines and click Compare scenarios. Then request a GigaChat explanation.",
 
