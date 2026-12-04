@@ -93,154 +93,21 @@ const VOICE_SECONDS=60;
 let activeSpeech=null,activeRecording=null,voiceEpoch=0;
 let renderedTaskId=null,renderedTaskSignature=null,renderedHistorySignature=null;
 const summaryCache=new Map();
-function voiceBusy(){return !!(activeRecording||activeSpeech)}
-function stopVoice(){
- voiceEpoch++;
- if(activeRecording)activeRecording.cancel();
- const speech=activeSpeech;activeSpeech=null;
- if(speech)speech.cancel();
- if(window.speechSynthesis)window.speechSynthesis.cancel();
-}
-function serverVoice(host,input){
- const notice=host.querySelector('small')||E('small','Нажимая «Продиктовать сделку», вы разрешаете отправить до 60 секунд аудио на RubleGuard для локального распознавания. Не диктуйте секреты.');
- notice.setAttribute('role','status');
- const button=host.querySelector('button')||E('button','🎙 Продиктовать сделку','quiet rg-mic-button');
- const cancel=E('button','Отменить','quiet');cancel.type='button';cancel.hidden=true;
- button.disabled=false;button.type='button';button.setAttribute('aria-pressed','false');
- const Audio=window.AudioContext||window.webkitAudioContext;
- if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia||!Audio){button.disabled=true;notice.textContent='Голосовой ввод недоступен: нужен HTTPS и поддержка микрофона.';}
- button.onclick=async()=>{
-  if(activeRecording?.button===button){if(activeRecording.phase==='recording')activeRecording.finish();return}
-  if(!user||busy)return;
-  stopVoice();
-  const owner=user.id,epoch=voiceEpoch;
-  let context=null,stream=null,source=null,processor=null,mute=null,timer=null,permissionTimer=null,requestTimer=null,chunks=[],length=0,ended=false,requestController=null,interrupted=false,transport='legacy';
-  const session={button,phase:'permission',cancel:()=>abort(),finish:()=>finish()};
-  activeRecording=session;
-  const current=()=>activeRecording===session&&voiceEpoch===epoch&&user?.id===owner&&input.isConnected;
-  const reset=()=>{button.textContent='🎙 Продиктовать сделку';button.setAttribute('aria-pressed','false');button.disabled=false;cancel.hidden=true;cancel.onclick=null;};
-  function cleanup(){
-   clearTimeout(timer);clearTimeout(permissionTimer);
-   if(processor){if(processor.port){processor.port.onmessage=null;try{processor.port.close()}catch{}}else processor.onaudioprocess=null;try{processor.disconnect()}catch{}}
-   if(source)try{source.disconnect()}catch{}
-   if(mute)try{mute.disconnect()}catch{}
-   if(stream)stream.getTracks().forEach(t=>{t.onended=null;t.stop()});
-   if(context&&context.state!=='closed')context.close().catch(()=>{});
-  }
-  function release(){if(activeRecording===session)activeRecording=null;clearTimeout(requestTimer);chunks=[];reset()}
-  function abort(message='Запись отменена.'){
-   if(ended&&activeRecording!==session)return;
-   ended=true;if(requestController)requestController.abort();cleanup();release();notice.textContent=message;
-  }
-  async function finish(){
-   if(ended||session.phase!=='recording')return;
-   ended=true;session.phase='transcribing';const rate=context.sampleRate;
-   cleanup();button.disabled=true;button.textContent='Распознаю…';button.setAttribute('aria-pressed','false');notice.textContent='Распознаю речь на сервере…';
-   if(length<rate/4){release();notice.textContent='Запись слишком короткая. Говорите не менее секунды.';return}
-   try{
-    const samples=new Float32Array(length);let off=0;for(const chunk of chunks){samples.set(chunk,off);off+=chunk.length}
-    const n=Math.min(VOICE_SECONDS*16000,Math.floor(length*16000/rate)),pcm=new Uint8Array(n*2),view=new DataView(pcm.buffer);
-    for(let i=0;i<n;i++){const start=Math.floor(i*rate/16000),end=Math.max(start+1,Math.floor((i+1)*rate/16000));let sum=0,count=0;for(let j=start;j<Math.min(end,length);j++){sum+=samples[j];count++}const v=Math.max(-1,Math.min(1,count?sum/count:0));view.setInt16(i*2,Math.round(v<0?v*32768:v*32767),true)}
-    let binary='';for(let i=0;i<pcm.length;i+=8192)binary+=String.fromCharCode(...pcm.subarray(i,i+8192));
-    requestController=new AbortController();requestTimer=setTimeout(()=>requestController.abort(),120000);
-    const response=await fetch('/api/account/speech',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({pcm:btoa(binary),owner_id:owner}),signal:requestController.signal});
-    let r;try{r=await response.json()}catch{throw Error('Сервер распознавания недоступен (HTTP '+response.status+').')}
-    if(!response.ok)throw Error(r.error||'Ошибка распознавания.');
-    if(current()){input.value=(input.value.trim()+' '+r.text).trim().slice(0,input.maxLength>0?input.maxLength:2000);notice.textContent=(interrupted?'Микрофон отключился; сохранена записанная часть. ':'Речь распознана. ')+'Проверьте текст перед отправкой.';input.focus()}
-   }catch(e){if(current())notice.textContent=e.name==='AbortError'?'Превышено время ожидания распознавания. Попробуйте короткую запись.':e.message}
-   finally{if(activeRecording===session)release()}
-  }
-  cancel.hidden=false;cancel.onclick=()=>session.cancel();
-  button.disabled=true;button.textContent='Ожидаю разрешение…';notice.textContent='Разрешите микрофон в запросе браузера.';
-  try{
-   permissionTimer=setTimeout(()=>abort('Разрешение микрофона не получено. Повторите попытку.'),60000);
-   const permission=navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true},video:false});
-   permission.then(s=>{if(ended)s.getTracks().forEach(t=>t.stop())},()=>{});
-   context=new Audio();const resumed=context.resume();resumed.catch(()=>{});
-   stream=await permission;
-   if(!current()){stream.getTracks().forEach(t=>t.stop());cleanup();return}
-   await resumed;
-   if(!current()){cleanup();return}
-   if(context.state!=='running')await context.resume();
-   if(!current()){cleanup();return}
-   if(context.state!=='running')throw Error('AudioContext suspended');
-   source=context.createMediaStreamSource(stream);mute=context.createGain();mute.gain.value=0;
-   const capture=data=>{
-    if(ended||session.phase!=='recording'||!data?.length)return;
-    const remaining=Math.max(0,Math.floor(context.sampleRate*VOICE_SECONDS)-length);
-    if(remaining){const copy=new Float32Array(data.subarray(0,remaining));chunks.push(copy);length+=copy.length}
-    const seconds=Math.floor(length/context.sampleRate);
-    if(seconds!==session.seconds){session.seconds=seconds;notice.textContent='Слушаю… '+seconds+' / '+VOICE_SECONDS+' сек. Нажмите «Завершить запись». '}
-    if(length>=context.sampleRate*VOICE_SECONDS)session.finish()
-   };
-   // AudioWorklet keeps capture off the busy UI thread. Older browsers retain PCM fallback.
-   if(context.audioWorklet&&window.AudioWorkletNode){
-    try{
-     await context.audioWorklet.addModule('/voice-capture.js?v=47');
-     if(!current()){cleanup();return}
-     processor=new window.AudioWorkletNode(context,'rg-voice-capture',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});
-     processor.port.onmessage=e=>capture(e.data);transport='worklet';
-    }catch(e){if(!current()){cleanup();return}processor=null}
-   }
-   if(!processor){processor=context.createScriptProcessor(4096,1,1);processor.onaudioprocess=e=>capture(e.inputBuffer.getChannelData(0))}
-   if(!current()){cleanup();return}
-   clearTimeout(permissionTimer);
-   stream.getTracks().forEach(t=>{t.onended=()=>{if(ended)return;if(length>=context.sampleRate/4){interrupted=true;session.finish()}else abort('Микрофон отключён до записи. Проверьте устройство и разрешения.')}});
-   source.connect(processor);processor.connect(mute);mute.connect(context.destination);
-   session.phase='recording';session.seconds=0;button.disabled=false;button.textContent='■ Завершить запись';button.setAttribute('aria-pressed','true');notice.textContent='Слушаю… 0 / '+VOICE_SECONDS+' сек.';
-   timer=setTimeout(()=>{if(length<context.sampleRate/4)abort('Микрофон не передал звук. Проверьте выбранное устройство.');else session.finish()},VOICE_SECONDS*1000);
-  }catch(e){if(activeRecording!==session)return;const errors={NotAllowedError:'Доступ к микрофону запрещён. Разрешите его в настройках сайта и операционной системы.',NotFoundError:'Микрофон не найден.',NotReadableError:'Микрофон занят другим приложением.',SecurityError:'Браузер заблокировал микрофон.'};abort(errors[e.name]||'Не удалось открыть микрофон: '+e.name)}
- };
- host.append(button,cancel,notice)
-}
-function speechChunks(text){
- const result=[];let rest=text.trim().slice(0,14000);
- while(rest){let end=rest.length<=220?rest.length:rest.lastIndexOf(' ',220);if(end<1)end=Math.min(rest.length,220);result.push(rest.slice(0,end));rest=rest.slice(end).trimStart()}
- return result;
-}
-function voiceOutput(host,getText){
- const controls=E('div',undefined,'actions'),play=E('button','🔊 Озвучить ответ','quiet'),stop=E('button','Остановить звук','quiet');
- play.type=stop.type='button';stop.disabled=true;
- const status=E('small');status.setAttribute('role','status');
- if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){play.disabled=true;status.textContent='Озвучивание не поддерживается браузером.'}
- play.onclick=()=>{
-  if(activeRecording){status.textContent='Сначала завершите запись.';return}const text=getText();if(!text.trim()){status.textContent='Ответ ещё не готов.';return}
-  stopVoice();const chunks=speechChunks(text);let index=0,watchdog=null;
-  const synth=window.speechSynthesis;
-  const session={cancel:()=>{clearTimeout(watchdog);play.disabled=false;stop.disabled=true;status.textContent='Озвучивание остановлено.'}};
-  activeSpeech=session;play.disabled=true;stop.disabled=false;
-  const finish=message=>{if(activeSpeech!==session)return;activeSpeech=null;clearTimeout(watchdog);play.disabled=false;stop.disabled=true;status.textContent=message};
-  const next=()=>{
-   if(activeSpeech!==session)return;
-   if(index>=chunks.length){finish('Озвучивание завершено.');return}
-   const utterance=new SpeechSynthesisUtterance(chunks[index++]);session.utterance=utterance;utterance.lang='ru-RU';utterance.rate=1;
-   const voices=synth.getVoices();const voice=voices.find(v=>v.lang.toLowerCase().startsWith('ru')&&v.localService)||voices.find(v=>v.lang.toLowerCase().startsWith('ru'));if(voice)utterance.voice=voice;
-   utterance.onend=()=>{clearTimeout(watchdog);next()};
-   utterance.onerror=e=>{finish('Не удалось озвучить ответ: '+(e.error||'ошибка синтеза')+'. Проверьте русский голос в системе.')};
-   status.textContent='Воспроизведение '+index+' / '+chunks.length+'…';
-   watchdog=setTimeout(()=>{if(activeSpeech===session){finish('Озвучивание не отвечает. Проверьте системный голос и попробуйте ещё раз.');synth.cancel()}},45000);
-   try{synth.resume();synth.speak(utterance)}catch{finish('Не удалось запустить озвучивание.')}
-  };
-  next()
- };
- stop.onclick=()=>{if(activeSpeech)stopVoice()};controls.append(play,stop);host.append(controls,status)
-}
-serverVoice($('quickVoice'),$('quickIntent'));
-window.addEventListener('pagehide',stopVoice);
-// Permission prompts may temporarily hide a tab; cancellation is explicit.
+function voiceBusy(){return false}
+function stopVoice(){}
 function followup(host,t){
  const box=E('div',undefined,'rg-simulation-result');box.append(E('h3','Уточнить результат'));
  const history=E('div'),form=E('form'),input=E('textarea');input.maxLength=500;input.placeholder='Например: что будет при просрочке или двойной выплате?';input.setAttribute('aria-label','Вопрос о проверенном контракте');
  const send=E('button','Спросить агента','primary');send.type='submit';let spoken='';
- const voice=E('div',undefined,'rg-voice');serverVoice(voice,input);
- form.append(input,voice,send);box.append(history,form);voiceOutput(box,()=>spoken);host.append(box);
+ 
+ form.append(input,send);box.append(history,form);host.append(box);
  form.onsubmit=e=>{e.preventDefault();action(async()=>{if(activeRecording)throw Error('Сначала завершите распознавание или отмените запись.');stopVoice();const q=input.value.trim();if(!q||q.length>500)throw Error('Введите вопрос до 500 символов.');send.disabled=true;try{const r=await api('/api/account/agent-tasks/question',{id:t.id,question:q});history.append(E('div',q,'bubble user'),E('div',r.answer,'bubble rg-agent-reply'));spoken=r.answer;input.value=''}finally{send.disabled=false}})};
 }
 function detailedAnswer(host,t){
  const answer=E('div',undefined,'rg-simulation-result');answer.append(E('h3','Результат проверки'));
  const content=E('div');content.append(E('p','Подготавливаю объяснение…','muted'));answer.append(content);
  let spoken='';
- voiceOutput(answer,()=>spoken);host.append(answer);
+ host.append(answer);
  const owner=user?.id,key=String(owner)+':'+t.id+':'+JSON.stringify([t.status,t.steps,t.error,t.monitor]);
  const request=summaryCache.has(key)?Promise.resolve(summaryCache.get(key)):api('/api/account/agent-tasks/summary?id='+encodeURIComponent(t.id)).then(r=>{if(user?.id===owner){if(summaryCache.size>=24)summaryCache.delete(summaryCache.keys().next().value);summaryCache.set(key,r)}return r});
  request.then(r=>{
@@ -266,6 +133,26 @@ function documentActions(host,t){
  const offer=E('div',undefined,'rg-simulation-result');offer.append(E('strong','Хотите, чтобы агент следил за контрактом?'),E('p','Сохранить проверенную модель и включить фоновый аудит всех сохранённых сделок этого аккаунта. Это не запускает выплату.','muted'));
  const watch=E('button','Сохранить и включить аудит','quiet');watch.type='button';watch.onclick=()=>action(async()=>{if(!confirm('Сохранить эту модель и включить аудит всех сохранённых сделок? Виртуальная выплата не запускается.'))return;await api('/api/account/agent-tasks/watch',{id:t.id});await refreshWatch(true);watch.disabled=true;watch.textContent='Аудит включён';});offer.append(watch);host.append(offer);
 }
+function renderProgress(host,t){
+ if(!t.terms || t.status==='interviewing')return;
+ const section=E('section',undefined,'rg-check-progress');
+ section.append(E('h4','Как проходит проверка'));
+ const stages=[
+  ['Условия сделки собраны',true,false],
+  ['Правила оплаты созданы',!!t.candidate,false],
+  ['Проверка правил',t.verified===true,t.verified===false],
+  ['Независимая проверка',t.critic===true&&(!t.require_llm_review||t.llm_review?.decision==='ok'),t.critic===false||t.llm_review?.decision==='review'],
+  ['Проверка выплаты и возврата',t.simulated===true,false]
+ ];
+ const list=E('ol',undefined,'rg-check-list');
+ for(const [label,ok,failed] of stages){
+  const row=E('li');row.dataset.state=ok?'done':failed?'review':'pending';
+  row.append(E('span',ok?'✓':failed?'!':'○','rg-check-mark'),E('span',label),E('small',ok?'Готово':failed?'Нужна проверка':'Не завершено'));
+  list.append(row);
+ }
+ section.append(list,E('p','Все платежи виртуальные. Проверка не гарантирует добросовестность продавца.','muted'));
+ host.append(section);
+}
 function render(t){if(voiceBusy())return;renderedTaskId=t?.id||null;renderedTaskSignature=t?JSON.stringify(t):null;$('empty').hidden=!!t;$('detail').hidden=!t;if(!t)return;let host=$('detail');host.replaceChildren();let top=E('div',undefined,'row');top.append(E('h3',states[t.status]||t.status),E('span',t.mode==='gigachat'?'GigaChat':'Локальный · без LLM','pill'));host.append(top);if(t.total_failures||t.recoveries){const diagnostics=disclosure('Техническая информация о задаче');if(t.total_failures)diagnostics.append(E('p','Ошибок за всё время: '+t.total_failures+' · подряд: '+(t.failures||0),'muted'));if(t.recoveries)diagnostics.append(E('p','Восстановлений после сбоя: '+t.recoveries,'muted'));host.append(diagnostics)}if(t.origin?.kind==='proactive')host.append(E('p','Автоматическая задача мониторинга: '+t.origin.name+'. Исходный сохранённый контракт не изменён.','muted'));
  const send=async(path,data)=>{if(activeRecording)throw Error('Завершите или отмените запись.');stopVoice();await api('/api/account/'+path,{id:t.id,...data});await refresh(true)};
  if(t.document){const doc=t.document;host.append(E('div','Документ: '+doc.name+'\nЗадача: '+doc.request,'bubble user'));if(doc.source_text){host.append(E('p','Проверяется модель программируемого платежа, а не весь юридический договор. Оригинальный файл не изменяется.','muted'));const source=disclosure('Извлечённый текст документа');source.append(E('pre',doc.source_text));host.append(source)}if(doc.original)jsonBox(host,'Исходный DSL',doc.original);if(t.document_pending)host.append(E('div','Агент читает условия документа и проверяет, можно ли представить их в DSL.','bubble'));for(const q of doc.questions||[])host.append(E('div',q,'bubble'));}
@@ -274,11 +161,11 @@ function render(t){if(voiceBusy())return;renderedTaskId=t?.id||null;renderedTask
  if(!t.messages.length)host.append(E('div',t.questions.join('\n'),'bubble'));
  const draft=t.purchase_draft||t.guided_draft;if(draft){const known=E('div',undefined,'rg-simulation-result');const parts=[draft.kind?kinds[draft.kind]:'Тип не уточнён',draft.amount?rub(draft.amount):'Сумма не уточнена',draft.deadline?draft.deadline+' дн.':'Срок не уточнён'];known.append(E('strong','Уже понял условия'),E('p',parts.join(' · ')));host.append(known)}
  {const input=E('textarea');input.maxLength=2000;input.placeholder=t.mode==='gigachat'?'Например: 150 000 рублей после поставки, возврат через 7 дней':'Поставка на 150 000 рублей';
- if(t.mode==='offline')host.append(E('p','Локальный разбор по шаблону. Опишите сделку словами «Поставка на 150 000 рублей», затем ответьте на вопрос о сроке. Для других условий доступна форма.','muted'));input.setAttribute('aria-label','Описание или уточнение сделки');host.append(input);const voice=E('div',undefined,'rg-voice');serverVoice(voice,input);host.append(voice);if(t.questions?.length)voiceOutput(host,()=>t.questions.join('. '));
+ if(t.mode==='offline')host.append(E('p','Локальный разбор по шаблону. Опишите сделку словами «Поставка на 150 000 рублей», затем ответьте на вопрос о сроке. Для других условий доступна форма.','muted'));input.setAttribute('aria-label','Описание или уточнение сделки');host.append(input);
  if(draft?.deadline&&draft?.kind&&draft?.amount&&t.questions?.some(q=>q.includes('Подтверждаете'))){host.append(button('Да, всё верно',()=>send('interview/message',{revision:t.revision,message:'Да',auto_prepare:true}),true))}let acts=E('div',undefined,'actions');const submit=button('Отправить',async()=>{if(activeRecording)throw Error('Сначала завершите распознавание или отмените запись.');stopVoice();if(!input.value.trim())throw Error('Введите описание сделки.');submit.disabled=true;submit.textContent='Агент анализирует…';try{await send('interview/message',{revision:t.revision,message:input.value,auto_prepare:true})}finally{submit.disabled=false;submit.textContent='Отправить'}},true);acts.append(submit);if(!t.messages.length){const ex=E('button','Заполнить пример','quiet');ex.type='button';ex.onclick=()=>{input.value=t.mode==='gigachat'?liveExample:offlineExample;input.focus()};acts.append(ex)}host.append(acts,E('p','После сбора условий агент самостоятельно запустит проверку.','muted'))}
  let manual=E('details');manual.open=t.mode==='offline'&&!t.messages.length;manual.append(E('summary','Указать параметры вручную'));let kind=E('select');for(const [k,v] of Object.entries(kinds)){let o=E('option',v);o.value=k;kind.append(o)}let amount=E('input');amount.type='number';amount.min='0.01';amount.step='0.01';amount.value=t.proposal?t.proposal.amount/100:draft?.amount?draft.amount/100:draft?'':150000;let deadline=E('input');deadline.type='number';deadline.min=1;deadline.max=365;deadline.value=t.proposal?.deadline||draft?.deadline||(draft?'':7);if(t.proposal||draft?.kind)kind.value=(t.proposal||draft).kind;if(draft&&!draft.kind&&!t.proposal){const blank=E('option','Выберите тип сделки');blank.value='';kind.prepend(blank);kind.value=''}for(const [name,field] of [['Тип',kind],['Сумма, ₽',amount],['Срок, дни',deadline]]){let l=E('label',name);l.append(field);manual.append(l)}const replacement=E('input');replacement.type='checkbox';if(t.risk){const label=E('label','Заменить спорные условия указанными в форме');label.prepend(replacement);manual.append(label)}manual.append(button('Сохранить параметры',()=>send('interview/message',{revision:t.revision,replace_conditions:replacement.checked,terms:{kind:kind.value,amount:cents(amount.value),deadline:Number(deadline.value)}})));host.append(manual);
  if(t.proposal){showTerms(host,t.proposal);let lab=E('details');lab.append(E('summary','Демонстрационная ловушка (не обязательна)'));let trap=E('select');for(const [k,v] of [['','Нет'],['deadlock','Нет возврата'],['unauthorized','Подмена роли'],['double','Повторная выплата']]){let o=E('option',v);o.value=k;trap.append(o)}lab.append(trap);host.append(lab,button('Подтвердить условия и запустить агента',()=>send('interview/confirm',{revision:t.revision,trap:trap.value||null}),true))}
- }else{if(t.interview?.auto_prepared&&!t.document){for(const m of t.interview.messages){host.append(E('div',m.user,'bubble user'));for(const q of m.questions||[])host.append(E('div',q,'bubble'))}host.append(E('div',t.status==='ready'?'Готово. Я подготовил и проверил контракт.':t.status==='needs_review'?'Автоматический допуск невозможен. Нужна ручная проверка.':t.status==='failed'?'Не удалось завершить подготовку. Изучите причину.':t.status==='cancelled'?'Задача отменена.':t.monitor?'Контракт проверен. Виртуальное исполнение.':'Условия собраны. Агент самостоятельно запускает инструменты.','bubble rg-agent-reply'))}if(t.terms)showTerms(host,t.terms);if(t.error)host.append(E('p',t.error,'error'));if(t.status==='queued'||t.status==='running')host.append(E('p','Задача выполняется на сервере. Можно закрыть сайт.','muted'));if(t.steps?.length){
+ }else{if(t.interview?.auto_prepared&&!t.document){for(const m of t.interview.messages){host.append(E('div',m.user,'bubble user'));for(const q of m.questions||[])host.append(E('div',q,'bubble'))}host.append(E('div',t.status==='ready'?'Готово. Я подготовил и проверил контракт.':t.status==='needs_review'?'Автоматический допуск невозможен. Нужна ручная проверка.':t.status==='failed'?'Не удалось завершить подготовку. Изучите причину.':t.status==='cancelled'?'Задача отменена.':t.monitor?'Контракт проверен. Виртуальное исполнение.':'Условия собраны. Агент самостоятельно запускает инструменты.','bubble rg-agent-reply'))}if(t.terms)showTerms(host,t.terms);renderProgress(host,t);if(t.error)host.append(E('p',t.error,'error'));if(t.status==='queued'||t.status==='running')host.append(E('p','Задача выполняется на сервере. Можно закрыть сайт.','muted'));if(t.steps?.length){
  const rejected=t.steps.find(step=>step.tool==='verify_contract' && step.observation?.ok===false);
  const repaired=t.steps.some(step=>step.tool==='repair_contract' && step.observation?.repaired);
  if(rejected){
@@ -295,7 +182,7 @@ function updateFileStatus(){const f=$('quickFile').files[0];$('fileStatus').text
 $('quickFile').onchange=updateFileStatus;$('clearFile').onclick=()=>{$('quickFile').value='';updateFileStatus()};
 $('quickExample').onclick=()=>{$('quickIntent').value=$('mode').value==='gigachat'?liveExample:offlineExample;$('quickIntent').focus()};
 $('quickForm').onsubmit=e=>{e.preventDefault();action(async()=>{if(activeRecording)throw Error('Сначала завершите распознавание или отмените запись.');stopVoice();const value=$('quickIntent').value.trim();const file=$('quickFile').files[0];if(!value&&!file)throw Error('Введите описание сделки или прикрепите контракт.');const btn=$('quickSend');btn.disabled=true;btn.textContent='Агент анализирует…';let t;try{if(file){await uploadDocument(file,value,$('mode').value);$('quickIntent').value='';$('quickFile').value='';updateFileStatus();return}t=await startConversation();await api('/api/account/interview/message',{id:t.id,revision:t.revision,message:value,auto_prepare:true});$('quickIntent').value='';await refresh(true)}catch(err){if(t){await refresh(true).catch(()=>{});const input=$('detail').querySelector('textarea');if(input)input.value=value}throw err}finally{btn.disabled=false;btn.textContent='Проверить сделку →'}})};
-function newDeal(){if(!mayNavigate())return false;stopVoice();refreshSeq++;renderedTaskId=null;selected=null;$('empty').hidden=false;$('detail').hidden=true;$('quickIntent').value='';$('quickFile').value='';updateFileStatus();$('quickIntent').focus();newConversation=true;return true} $('start').onclick=newDeal;$('startVoice').onclick=()=>{if(!newDeal())return;$('quickMic').scrollIntoView({block:'center',behavior:'smooth'});if(!$('quickMic').disabled){$('quickMic').focus();$('quickMic').click()}};$('reload').onclick=()=>{if(mayNavigate())action(()=>refresh(true))};$('bench').onclick=()=>action(async()=>{const r=await api('/api/benchmark',{});let h=$('benchResult');h.replaceChildren(E('h3',r.correct+' / '+r.total+' верных вердиктов'),E('p',r.property_passed+' / '+r.property_checks+' проверок свойств прошли. Исходники без возврата по сроку отклонены: '+r.deadlocks_rejected+' / '+r.deadlocks+'.'),E('p',r.valid_cases+' корректных сделок и '+(r.total-r.valid_cases)+' ловушек. Ответ интервьюера: '+r.interviews_correct+' / '+r.total+'. Совпадение с эталонными свойствами: '+r.gold_matches+' / '+r.total+'.','muted'));jsonBox(h,'Результаты по сделкам',r.rows)});
+function newDeal(){if(!mayNavigate())return false;stopVoice();refreshSeq++;renderedTaskId=null;selected=null;$('empty').hidden=false;$('detail').hidden=true;$('quickIntent').value='';$('quickFile').value='';updateFileStatus();$('quickIntent').focus();newConversation=true;return true} $('start').onclick=newDeal;$('reload').onclick=()=>{if(mayNavigate())action(()=>refresh(true))};$('bench').onclick=()=>action(async()=>{const r=await api('/api/benchmark',{});let h=$('benchResult');h.replaceChildren(E('h3',r.correct+' / '+r.total+' верных вердиктов'),E('p',r.property_passed+' / '+r.property_checks+' проверок свойств прошли. Исходники без возврата по сроку отклонены: '+r.deadlocks_rejected+' / '+r.deadlocks+'.'),E('p',r.valid_cases+' корректных сделок и '+(r.total-r.valid_cases)+' ловушек. Ответ интервьюера: '+r.interviews_correct+' / '+r.total+'. Совпадение с эталонными свойствами: '+r.gold_matches+' / '+r.total+'.','muted'));jsonBox(h,'Результаты по сделкам',r.rows)});
 function applyHomeTheme(dark) {
  document.body.classList.toggle('dark',dark);
  $('theme').setAttribute('aria-pressed',String(dark));
