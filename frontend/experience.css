@@ -374,3 +374,426 @@
 
 /* v52: accessible purchase-first experience, retain existing theme tokens. */
 .rg-home .rg-purchase-example{display:grid;gap:4px;max-width:54ch;padding:12px 16px;margin:16px 0 0;background:var(--sheet);border:1px solid var(--edge);border-radius:14px;line-height:1.5}.rg-home .rg-purchase-example span{font-size:14px;color:var(--secondary-text)}.rg-home #guest{max-width:720px;margin-inline:auto;padding:clamp(20px,4vw,36px)}.rg-home #guest small{display:block;margin-top:12px}.rg-home .task-detail{min-width:0}.rg-home .task-detail textarea{font-size:16px;line-height:1.6}.rg-home .rg-chat-compose textarea{min-height:145px}.rg-home .rg-chat-compose .rg-file-row{background:transparent;border-style:solid}.rg-home .rg-chat-compose .rg-file-row small{font-size:12px}.rg-home .rg-check-progress{background:var(--sheet);border-color:var(--edge)}.rg-home .rg-check-list li{min-height:30px}.rg-home :is(button,a,input,select,textarea,summary):focus-visible{outline:2px solid var(--emerald);outline-offset:3px}.rg-home .task-list button,.rg-home .task-detail button{min-height:44px}.rg-home .task-detail .bubble{line-height:1.55}.rg-home .rg-check-list li small{white-space:normal}@media(max-width:520px){.rg-home #guestLogin{width:100%}.rg-home .rg-check-list li{display:grid;grid-template-columns:25px minmax(0,1fr);gap:4px 10px}.rg-home .rg-check-list li small{grid-column:2;margin:0}.rg-home .rg-chat-compose textarea{min-height:120px}}
+
+
+/* ===== Simplified workspace ===== */
+
+.studio-page main[data-view="workspace"] .page-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 8px 0 16px;
+    min-height: 0;
+    border-radius: 0;
+}
+
+.studio-page main[data-view="workspace"] .page-heading h1 {
+    font-size: 32px;
+    font-weight: 650;
+    letter-spacing: -0.035em;
+}
+
+.studio-page main[data-view="workspace"] .lab-hero-art,
+.studio-page main[data-view="workspace"] .page-title .mint-breadcrumb {
+    display: none;
+}
+
+.studio-page main[data-view="workspace"] .page-heading p {
+    font-size: 14px;
+    margin-top: 6px;
+}
+
+/* Убираем повторяющийся переход в сделки */
+.studio-page main[data-view="workspace"] #openDeals {
+    display: none;
+}
+
+/* Компактные карточки статуса */
+.studio-page main[data-view="workspace"] .overview > div {
+    padding: 12px 16px;
+    border-radius: 12px;
+    box-shadow: none;
+}
+
+.studio-page main[data-view="workspace"] .overview strong {
+    font-size: 18px;
+}
+
+/* Упрощаем оформление рабочих панелей */
+.studio-page main[data-view="workspace"] .panel {
+    border-radius: 14px;
+    box-shadow: none;
+}
+
+@media (max-width: 700px) {
+    .studio-page main[data-view="workspace"] .page-heading h1 {
+        font-size: 26px;
+    }
+}
+
+/* ===== Minimal laboratory UI ===== */
+
+/* Нейтральный фон */
+.studio-page.light {
+    --canvas: #F6F7F8;
+    --sheet: #FFFFFF;
+    --edge: #E1E6E3;
+}
+
+/* Убираем декоративные баннеры */
+.studio-page main .page-heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+    padding: 8px 0 16px;
+    gap: 16px;
+    min-height: 0;
+}
+
+/* Убираем 3D-иллюстрации и декоративные подписи */
+.studio-page .lab-hero-art,
+.studio-page .mint-breadcrumb {
+    display: none;
+}
+
+/* Компактные заголовки */
+.studio-page main .page-heading h1 {
+    font-size: 30px;
+    font-weight: 650;
+    letter-spacing: -0.035em;
+}
+
+.studio-page main .page-heading p {
+    font-size: 14px;
+    margin-top: 6px;
+}
+
+/* Убираем лишние тени */
+.studio-page > header,
+.studio-page .nav,
+.studio-page .panel,
+.studio-page .overview > div {
+    box-shadow: none;
+}
+
+/* Убираем баннер внутри технической лаборатории */
+.studio-page .lab17 .l17-head {
+    background: transparent;
+    border-radius: 0;
+    padding: 0 0 16px;
+}
+
+/* Дублирующая кнопка перехода к сделкам */
+.studio-page #openDeals {
+    display: none;
+}
+
+/* ===== Simplified navigation ===== */
+
+.studio-page .nav {
+    padding: 16px 12px;
+    gap: 4px;
+    border-radius: 14px;
+}
+
+.studio-page .nav .brand {
+    margin-bottom: 20px;
+    flex-shrink: 0;
+}
+
+.studio-page .nav a[data-view] {
+    min-height: 42px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    flex-shrink: 0;
+}
+
+/* Активный раздел */
+.studio-page .nav a[data-view].active {
+    background: var(--tint);
+    color: var(--emerald);
+    box-shadow: none;
+    font-weight: 600;
+}
+
+/* Скрываем повторяющуюся кнопку GigaChat */
+.studio-page .nav .mint-side-ai {
+    display: none;
+}
+
+/* Группа дополнительных инструментов */
+.studio-page .nav-tools {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--edge);
+    flex-shrink: 0;
+}
+
+.studio-page .nav-tools summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--secondary-text);
+    list-style: none;
+}
+
+.studio-page .nav-tools summary::-webkit-details-marker {
+    display: none;
+}
+
+.studio-page .nav-tools summary::after {
+    content: '›';
+    font-size: 20px;
+}
+
+.studio-page .nav-tools[open] summary::after {
+    transform: rotate(90deg);
+}
+
+.studio-page .nav-tools-content {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-left: 8px;
+}
+
+/* Второстепенные кнопки без цветных плашек */
+.studio-page .nav-tools-content button {
+    width: 100%;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    color: var(--secondary-text);
+    text-align: left;
+    justify-content: flex-start;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 10px 12px;
+    border-radius: 8px;
+    margin: 0;
+}
+
+.studio-page .nav-tools-content button:hover,
+.studio-page .nav-tools summary:hover {
+    background: var(--tint);
+    color: var(--emerald);
+}
+
+@media (max-width: 760px) {
+    .studio-page .nav-tools {
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    .studio-page .nav:has(.nav-tools[open]) {
+        flex-wrap: wrap;
+        overflow: visible;
+    }
+}
+
+/* ===== Deal builder redesign ===== */
+
+.studio-page #builder {
+    padding: 24px;
+    border-radius: 16px;
+    box-shadow: none;
+}
+
+.studio-page #builder h2 {
+    font-size: 22px;
+    letter-spacing: -0.025em;
+    margin-bottom: 6px;
+}
+
+.studio-page #builder h3 {
+    font-size: 18px;
+    margin: 0 0 8px;
+}
+
+.studio-page #builder .panel-desc {
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 20px;
+}
+
+/* Разделение формы на логические блоки */
+
+.studio-page #builder .deal-description,
+.studio-page #builder .deal-parameters {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.studio-page #builder .deal-parameters {
+    border-top: 1px solid var(--edge);
+    padding-top: 24px;
+    margin-top: 24px;
+}
+
+/* Поля ввода */
+
+.studio-page #builder label {
+    font-size: 14px;
+    font-weight: 600;
+    margin: 0;
+}
+
+.studio-page #builder input,
+.studio-page #builder select,
+.studio-page #builder textarea {
+    width: 100%;
+    box-sizing: border-box;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 14px;
+}
+
+.studio-page #builder #intent {
+    min-height: 140px;
+    resize: vertical;
+    line-height: 1.6;
+}
+
+.studio-page #builder .field-hint {
+    font-size: 12px;
+    line-height: 1.5;
+    opacity: 0.8;
+    margin: 0;
+}
+
+/* Примеры сделок */
+
+.studio-page #builder .examples {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+}
+
+.studio-page #builder .examples button {
+    width: auto;
+    min-height: 32px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    background: transparent;
+    border: 1px solid var(--edge);
+    box-shadow: none;
+}
+
+/* Кнопки обработки описания */
+
+.studio-page #builder .form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 4px 0 0;
+}
+
+.studio-page #builder .form-actions button {
+    flex: 1;
+    min-height: 44px;
+    border-radius: 10px;
+    font-size: 13px;
+}
+
+/* Параметры сделки */
+
+.studio-page #builder .field-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.studio-page #builder .field-grid > div,
+.studio-page #builder .deal-title-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* Дополнительные настройки */
+
+.studio-page #builder .advanced {
+    margin-top: 24px;
+    padding: 14px 0;
+    background: transparent;
+    border: none;
+    border-top: 1px solid var(--edge);
+    border-radius: 0;
+}
+
+.studio-page #builder .advanced summary {
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.studio-page #builder .advanced[open] > :not(summary) {
+    margin-top: 12px;
+}
+
+/* Главное действие */
+
+.studio-page #builder .action-footer {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+}
+
+.studio-page #builder #compileVerify {
+    width: 100%;
+    min-height: 48px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    background: #087D48;
+    color: #FFFFFF;
+    box-shadow: none;
+}
+
+.studio-page #builder #compileVerify:hover {
+    background: #06673B;
+}
+
+.studio-page #builder .sandbox-note {
+    font-size: 12px;
+    text-align: center;
+    opacity: 0.7;
+    margin: 0;
+}
+
+/* Мобильная версия */
+
+@media (max-width: 600px) {
+    .studio-page #builder {
+        padding: 16px;
+    }
+
+    .studio-page #builder .field-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .studio-page #builder .form-actions {
+        flex-direction: column;
+    }
+}

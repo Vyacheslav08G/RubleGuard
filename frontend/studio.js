@@ -39,3 +39,58 @@ if(Object.prototype.hasOwnProperty.call(readKinds,template)){
  const examples={delivery:[150000,7,'Оплата после получения товара'],service:[45000,14,'Оплата после приёмки услуги'],deposit:[20000,30,'Расчёт после возврата имущества'],milestone:[80000,21,'Оплата после приёмки этапа работ'],conditional:[30000,10,'Оплата после подтверждения внешнего условия']};
  const [amount,deadline,intent]=examples[template];$('kind').value=template;$('amount').value=amount;$('deadline').value=deadline;$('intent').value=intent;$('trap').value='';invalidate();refreshReadable();
 }
+
+
+/* ===== Simplified sidebar ===== */
+
+document.addEventListener('DOMContentLoaded', () => {
+    const nav = document.querySelector('.nav');
+
+    if (!nav || nav.querySelector('.nav-tools')) return;
+
+    // Переносим конструктор на первое место
+    const workspace = nav.querySelector('[data-view="workspace"]');
+    const deals = nav.querySelector('[data-view="deals"]');
+
+    if (workspace && deals) {
+        deals.before(workspace);
+    }
+
+    // Создаём раскрывающуюся группу инструментов
+    const tools = document.createElement('details');
+    tools.className = 'nav-tools';
+
+    const summary = document.createElement('summary');
+    summary.textContent = 'Инструменты';
+
+    const content = document.createElement('div');
+    content.className = 'nav-tools-content';
+
+    tools.append(summary, content);
+
+    // Переносим существующие элементы, сохраняя обработчики
+    nav.querySelectorAll(
+        '[data-view="quality"], .rg-agent-trigger, .l17-trigger'
+    ).forEach(element => {
+        content.append(element);
+    });
+
+    const home = nav.querySelector('a[href="/"]:not(.brand)');
+
+    if (home) {
+        home.before(tools);
+        home.textContent = '← На главную';
+    } else {
+        nav.append(tools);
+    }
+
+    // Раскрываем инструменты при переходе в лабораторию
+    function syncTools() {
+        if (location.hash === '#quality') {
+            tools.open = true;
+        }
+    }
+
+    window.addEventListener('hashchange', syncTools);
+    syncTools();
+});
