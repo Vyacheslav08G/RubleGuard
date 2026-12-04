@@ -25,12 +25,12 @@ def test_simple_home_keeps_all_script_targets():
     assert re.search(r'/site\.js\?v=\d+', html)
 
 
-def test_home_has_no_voice_controls():
+def test_home_keeps_voice_and_audit_progress():
     html=(ROOT/'index.html').read_text(encoding='utf-8')
     js=(ROOT/'site.js').read_text(encoding='utf-8')
     page=Page();page.feed(html)
-    assert not {'quickMic','quickVoice','startVoice'} & set(page.ids)
-    assert 'getUserMedia' not in js
-    assert 'speechSynthesis' not in js
-    assert '/api/account/speech' not in js
+    assert {'quickMic','quickVoice','startVoice'} <= set(page.ids)
+    assert 'getUserMedia' in js
+    assert 'speechSynthesis' in js
+    assert '/api/account/speech' in js
     assert 'renderProgress(host,t)' in js
