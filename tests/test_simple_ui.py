@@ -78,7 +78,7 @@ def test_landing_categories_and_real_entry_points():
     assert 'openLandingDeal' in js and 'if(!newDeal())return' in js
     assert 'data-rg-prompt' in html and 'landingIntent' in html
     assert '/advanced?tool=graph#workspace' in html
-    assert '/advanced?tool=rag#workspace' in html
+    assert '/advanced?tool=rag#workspace' not in html
 
 def test_studio_reference_layout_and_clean_home_header():
     html=(ROOT/'index.html').read_text(encoding='utf-8')
@@ -90,3 +90,16 @@ def test_studio_reference_layout_and_clean_home_header():
     assert 'rg-lab-banner' in studio and 'rg-lab-brand-mark' in studio
     assert set(re.findall(r'data-view="([^"]+)"',studio)) == {'workspace','sim','auditpanel','quality','deals'}
     assert '.studio-page>.nav' in css and '.studio-page .page-heading.rg-lab-banner' in css
+
+def test_knowledge_search_removed_from_public_interface():
+    html=(ROOT/'index.html').read_text(encoding='utf-8')
+    js=(ROOT/'lab17.js').read_text(encoding='utf-8')
+    assert 'tool=rag' not in html
+    assert 'data-rg-filter="knowledge"' not in html
+    assert 'data-rg-category="knowledge"' not in html
+    assert 'data-l17="rag"' not in js
+    assert 'l17rag' not in js and 'l17question' not in js
+    assert '/api/lab/knowledge' not in js
+    for tool in ('graph','compare','events','admin'):
+        assert f'data-l17="{tool}"' in js
+    assert 'l17pdf' in js and 'l17repair' in js and 'l17critic' in js
