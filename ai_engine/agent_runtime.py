@@ -150,11 +150,14 @@ def independent_review(c,terms,findings,interview=None):
     return {'decision':d['decision'],'notes':notes,'sha256':fingerprint(c),'mode':'gigachat'}
 
 def step(s,choose=None,call=None):
-    choose=choose or (planner.choose if s['mode']=='gigachat' else planner.offline)
-    call=call or orchestration.call
-    if len(s['steps'])>=MAX_STEPS:return 'failed'
-    started=time.monotonic();before=fingerprint(s['candidate'])
-    name=choose(deepcopy(s))
+    """Run exactly one graph turn; the worker persists its result atomically."""
+    from ai_engine.langgraph_agent import run_turn
+    return run_turn(s, choose or (planner.choose if s['mode']=='gigachat' else planner.offline),
+                    call or orchestration.call, execute_tool, MAX_STEPS)
+
+
+def execute_tool(s,name,call,started):
+    before=fingerprint(s['candidate'])
     if name not in planner.TOOLS: raise planner.PlanError('Неизвестный инструмент')
     c=s['candidate']; terms=s['terms']; observation={}; status='queued'
     if name=='compose_contract':
