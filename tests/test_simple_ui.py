@@ -66,7 +66,7 @@ def test_product_design_keeps_registration_and_example():
 def test_reference_design_keeps_tools_visible_and_auth_intact():
     html=(ROOT/'index.html').read_text(encoding='utf-8')
     assert 'class="rg-hero-illustration"' in html
-    assert html.index('class="tools-block"') < html.index('id="expertTools"')
+    assert html.index('class="tools-block') < html.index('id="expertTools"')
     assert 'id="catalogSearch"' in html and 'id="catalogFind"' in html
     assert 'id="passwordConfirm"' in html and 'id="emailCode"' in html
     assert 'id="quickMic"' in html and 'id="quickFile"' in html
@@ -79,3 +79,14 @@ def test_landing_categories_and_real_entry_points():
     assert 'data-rg-prompt' in html and 'landingIntent' in html
     assert '/advanced?tool=graph#workspace' in html
     assert '/advanced?tool=rag#workspace' in html
+
+def test_studio_reference_layout_and_clean_home_header():
+    html=(ROOT/'index.html').read_text(encoding='utf-8')
+    studio=(ROOT/'studio.html').read_text(encoding='utf-8')
+    css=(ROOT/'experience.css').read_text(encoding='utf-8')
+    header=html.split('</header>',1)[0]
+    assert 'Проверить сделку' not in header
+    assert 'Проверить сделку' in html.split('</header>',1)[1]
+    assert 'rg-lab-banner' in studio and 'rg-lab-brand-mark' in studio
+    assert set(re.findall(r'data-view="([^"]+)"',studio)) == {'workspace','sim','auditpanel','quality','deals'}
+    assert '.studio-page>.nav' in css and '.studio-page .page-heading.rg-lab-banner' in css
