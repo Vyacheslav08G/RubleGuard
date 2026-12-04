@@ -62,3 +62,11 @@ def test_product_design_keeps_registration_and_example():
     assert 'id="loginDialog"' in html and 'id="authSwitch"' in html
     assert 'id="quickExample"' in html and 'id="quickMic"' in html
     assert 'id="compileVerify"' in studio and 'id="rgSettingsOpen"' in studio
+
+def test_reference_design_keeps_tools_visible_and_auth_intact():
+    html=(ROOT/'index.html').read_text(encoding='utf-8')
+    assert 'class="rg-hero-illustration"' in html
+    assert html.index('class="tools-block"') < html.index('id="expertTools"')
+    assert 'id="catalogSearch"' in html and 'id="catalogFind"' in html
+    assert 'id="passwordConfirm"' in html and 'id="emailCode"' in html
+    assert 'id="quickMic"' in html and 'id="quickFile"' in html
