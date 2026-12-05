@@ -47,7 +47,7 @@ with tempfile.TemporaryDirectory() as td:
             expect(page.get_by_text('Задача выполняется на сервере.',exact=False)).to_be_visible()
             for _ in range(12):
                 if not rt.run_once():break
-            expect(page.get_by_text('Подтвердить и запустить виртуальное исполнение',exact=True)).to_be_visible(timeout=15000)
+            expect(page.get_by_text('Запустить виртуальное исполнение',exact=True)).to_be_visible(timeout=15000)
             page.locator('#account').click()
             expect(page.locator('#guestLogin')).to_be_visible()
             expect(page.locator('#quickIntent')).to_have_value('')
