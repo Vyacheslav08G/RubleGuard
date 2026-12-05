@@ -507,3 +507,43 @@
 .rg-home .rg-stage-row[data-state="done"]{background:var(--tint);border-color:var(--emerald)}
 .rg-home .rg-stage-row[data-state="review"]{border:2px solid #bd6554}
 @media(max-width:600px){.rg-home .hero{padding:18px}.rg-home .rg-hero-illustration{display:none}.rg-home .rg-hero-visual{min-height:0}.rg-home .rg-two-stage-status{grid-template-columns:1fr}.rg-home .rg-optional-tools{padding:15px}}
+
+/* V61 — compact, task-first laboratory, same language as V60 landing. */
+.studio-page>main{max-width:1080px}
+.studio-page .page-heading.rg-lab-banner{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:24px 28px;border-radius:22px;margin-bottom:12px}
+.studio-page .rg-lab-banner .page-title{flex:1 1 420px}
+.studio-page .rg-lab-banner .mint-breadcrumb{display:none}
+.studio-page .rg-lab-banner .lab-hero-art{display:none}
+.studio-page .rg-lab-banner h1{font-size:clamp(28px,3vw,38px);margin:0}
+.studio-page .rg-lab-banner p{font-size:14px;max-width:58ch;margin:7px 0 0}
+.studio-page .rg-lab-banner .viewtools{flex:0 1 auto;max-width:380px;gap:6px;justify-content:flex-end}
+.studio-page .rg-lab-banner .viewtools[hidden]{display:none}
+.studio-page .rg-lab-banner .viewtools button{min-height:36px;font-size:12px;padding:7px 10px}
+.studio-page .rg-lab-onboarding{padding:10px 15px;margin:10px 0;border:1px solid var(--edge);background:var(--sheet);box-shadow:none;border-radius:13px}
+.studio-page .rg-lab-onboarding>summary,.studio-page .rg-lab-extra>summary{cursor:pointer;font-size:14px;font-weight:600;line-height:1.5;color:var(--text);padding:4px 0}
+.studio-page .rg-lab-onboarding[open]>summary,.studio-page .rg-lab-extra[open]>summary{margin-bottom:10px}
+.studio-page .rg-lab-onboarding .rg-lab-help-top{margin-top:8px}
+.studio-page .overview{gap:8px;margin:8px 0 12px}
+.studio-page .overview>div,.studio-page .overview>div+div{padding:11px 15px;border-radius:13px}
+.studio-page .overview strong{font-size:clamp(15px,1.8vw,20px)}
+.studio-page .steps{padding:10px 15px;margin-bottom:12px;border-radius:13px}
+.studio-page .steps span{font-size:13px}
+.studio-page .layout{gap:12px}
+.studio-page .panel,.studio-page .layout:not(.single) #editor,.studio-page .mint-flow-summary{border:1px solid var(--edge);box-shadow:none;border-radius:18px;padding:20px}
+.studio-page .panel h2,.studio-page .mint-flow-summary h2{font-size:22px;margin-top:0}
+.studio-page .panel .panel-desc{font-size:14px;line-height:1.5}
+.studio-page .rg-lab-extra{min-width:0;margin:12px 0;padding:10px 12px;border:1px solid var(--edge);border-radius:12px;background:var(--tint)}
+.studio-page .rg-lab-extra label{margin-top:10px}
+.studio-page .rg-lab-primary-action{display:grid;grid-template-columns:1fr;gap:8px}
+.studio-page .rg-lab-primary-action #compileVerify{width:100%;margin:0}
+.studio-page .rg-lab-primary-action .rg-lab-extra{margin:0}
+.studio-page .rg-lab-inline-actions{display:flex;flex-wrap:wrap;gap:8px}
+.studio-page .sim-actions .rg-sim-advanced{flex:1 1 100%;margin:5px 0}
+.studio-page #sim .sim-analytics-card{padding:12px;margin:12px 0}
+.studio-page #quality .rg-lab-extra pre,.studio-page #auditpanel .rg-lab-extra pre{max-width:100%;overflow:auto}
+.studio-page>.nav{max-width:1080px;border-radius:16px;margin-bottom:14px}
+.studio-page>.nav>a:not(.brand),.studio-page>.nav>button{flex:0 1 auto;min-height:40px;padding:8px 12px;font-size:13px}
+.studio-page>.nav .l17-trigger{margin-left:auto}
+.studio-page .mint-flow-summary{margin-top:12px}
+@media(max-width:800px){.studio-page .page-heading.rg-lab-banner{padding:20px;gap:10px}.studio-page .rg-lab-banner .page-title{flex-basis:100%}.studio-page .rg-lab-banner .viewtools{max-width:none;justify-content:flex-start}.studio-page .layout:not(.single){grid-template-columns:minmax(0,1fr)}.studio-page>.nav>a:not(.brand),.studio-page>.nav>button{flex:0 0 auto}.studio-page>.nav .l17-trigger{margin-left:0}}
+@media(max-width:520px){.studio-page .page-heading.rg-lab-banner{padding:16px;border-radius:17px}.studio-page .rg-lab-banner h1{font-size:26px}.studio-page .rg-lab-banner p{font-size:13px}.studio-page .rg-lab-banner .viewtools{flex:1 1 100%;display:grid;grid-template-columns:1fr 1fr}.studio-page .rg-lab-banner .viewtools[hidden]{display:none}.studio-page .panel,.studio-page .layout:not(.single) #editor,.studio-page .mint-flow-summary{padding:14px}.studio-page .overview>div,.studio-page .overview>div+div{padding:9px 7px}.studio-page .overview small{font-size:10px}.studio-page .overview strong{font-size:14px}.studio-page .steps{padding:9px 7px}.studio-page .steps span{font-size:11px}.studio-page .rg-lab-extra{padding:9px 10px}.studio-page .sim-toolbar,.studio-page .sim-actions{min-width:0;flex-wrap:wrap}}

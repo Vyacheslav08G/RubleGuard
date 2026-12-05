@@ -120,3 +120,13 @@ def test_primary_journey_and_two_stages_visible():
     assert 'require_confirmation:true' in js
     assert '1. Проверка условий' in js and '2. Проверка безопасности' in js
     assert 'Подтвердить условия и проверить безопасность' in js
+
+def test_studio_task_first_keeps_optional_tools():
+    html=(ROOT/'studio.html').read_text(encoding='utf-8')
+    page=Page();page.feed(html)
+    assert 'Как пользоваться этим разделом' in html
+    assert 'Заполнить из текста или примера' in html
+    assert 'Технический анализ и контрпримеры' in html
+    assert 'AI-эксперимент и сравнение вариантов' in html
+    assert html.index('id="compileVerify"') < html.index('id="compile"')
+    assert {'generate','suggest','trap','compile','compileVerify','check','rawTab','dsl','accept','timeout','reset','attack','openDispute','modelcheck','experiment','rgCompare','simAnalytics','rgLibraryCharts'} <= set(page.ids)
