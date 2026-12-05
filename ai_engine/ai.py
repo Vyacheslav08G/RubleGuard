@@ -1,5 +1,6 @@
 import os,json,ssl,urllib.request,urllib.parse,urllib.error,uuid,time,threading
 from technical.engine import verify,compose
+from ai_engine.usage import record_usage
 _lock=threading.Lock(); _token=''; _until=0
 
 def configured(): return bool(os.getenv('GIGACHAT_CREDENTIALS') or os.getenv('GIGACHAT_ACCESS_TOKEN'))
@@ -23,7 +24,14 @@ def completion(payload):
     raw=json.dumps(payload,ensure_ascii=False).encode()
     current=token()
     def send(value):
-        return request('https://api.giga.chat/v1/chat/completions',raw,{'Authorization':'Bearer '+value,'Content-Type':'application/json','Accept':'application/json'})
+        started=time.monotonic()
+        try:
+            result=request('https://api.giga.chat/v1/chat/completions',raw,{'Authorization':'Bearer '+value,'Content-Type':'application/json','Accept':'application/json'})
+        except Exception:
+            record_usage(payload.get('model'),None,time.monotonic()-started,False)
+            raise
+        record_usage(payload.get('model'),result,time.monotonic()-started,True)
+        return result
     try:
         return send(current)
     except urllib.error.HTTPError as exc:

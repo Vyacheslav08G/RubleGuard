@@ -39,6 +39,15 @@ with tempfile.TemporaryDirectory() as td:
             page.once('dialog',lambda dialog:dialog.dismiss())
             page.locator('#start').click()
             expect(page.locator('#quickIntent')).to_have_value('Незавершённое описание')
+            page.locator('#quickIntent').fill('Поставка на 12500 рублей, возврат через 14 дней')
+            page.locator('#quickSend').click()
+            expect(page.get_by_text('1. Проверка условий',exact=True)).to_be_visible()
+            expect(page.get_by_text('2. Проверка безопасности',exact=True)).to_be_visible()
+            page.get_by_text('Подтвердить условия и проверить безопасность',exact=True).click()
+            expect(page.get_by_text('Задача выполняется на сервере.',exact=False)).to_be_visible()
+            for _ in range(12):
+                if not rt.run_once():break
+            expect(page.get_by_text('Запустить виртуальное исполнение',exact=True)).to_be_visible(timeout=15000)
             page.locator('#account').click()
             expect(page.locator('#guestLogin')).to_be_visible()
             expect(page.locator('#quickIntent')).to_have_value('')
