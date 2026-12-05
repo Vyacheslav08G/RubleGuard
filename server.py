@@ -140,7 +140,7 @@ class Handler(BaseHTTPRequestHandler):
                 if p=='/api/account/watch/settings':return self.send_json(proactive.settings(u['id'],d.get('enabled'),d.get('mode','offline')))
                 if p=='/api/account/watch/import':return self.send_json({'deal':proactive.import_draft(u['id'],d)},201)
                 if p=='/api/account/agent-tasks/source-key':return self.send_json(agent_runtime.issue_source_key(u['id'],d.get('id')))
-                if p=='/api/account/interview/start':return self.send_json(interview.create(u['id'],d.get('mode')),201)
+                if p=='/api/account/interview/start':return self.send_json(interview.create(u['id'],d.get('mode'),d.get('require_confirmation',False)),201)
                 if p=='/api/account/interview/message' and not api_limit.allow(u['id']):raise accounts.AccountError('Слишком много запросов. Повторите позже.',429)
                 if p=='/api/account/interview/message':return self.send_json(interview.update(u['id'],d['id'],d['revision'],d.get('message'),d.get('terms'),d.get('replace_conditions',False),d.get('auto_prepare',False)))
                 if p=='/api/account/interview/confirm':return self.send_json(interview.confirm(u['id'],d['id'],d['revision'],d.get('trap')))

@@ -112,3 +112,11 @@ def test_admin_panel_removed_from_lab_interface():
     assert 'Административная панель' not in js
     assert 'data-l17="events"' in js
     assert '/api/account/notifications' in js
+
+def test_primary_journey_and_two_stages_visible():
+    html=(ROOT/'index.html').read_text(encoding='utf-8')
+    js=(ROOT/'site.js').read_text(encoding='utf-8')
+    assert html.index('id="agent"') < html.index('class="rg-optional-tools')
+    assert 'require_confirmation:true' in js
+    assert '1. Проверка условий' in js and '2. Проверка безопасности' in js
+    assert 'Подтвердить условия и проверить безопасность' in js

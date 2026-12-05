@@ -14,11 +14,12 @@ MAX_TURNS=12
 FIELDS=('kind','amount','deadline')
 DESCRIPTIONS={'delivery':'Оплата продавцу после получения товара (buyer)','service':'Оплата продавцу после приёмки услуги (buyer)','milestone':'Оплата продавцу после приёмки этапа (buyer)','deposit':'Оплата продавцу после возврата имущества (buyer); не классический возврат залога','conditional':'Оплата продавцу после события доверенного источника (oracle)'}
 
-def create(uid,mode):
+def create(uid,mode,require_confirmation=False):
+    if type(require_confirmation) is not bool:raise accounts.AccountError('Некорректный режим подтверждения')
     if mode not in ('offline','gigachat'):raise accounts.AccountError('Неизвестный режим')
     if mode=='gigachat' and not ai.configured():raise accounts.AccountError('GigaChat не настроен',503)
     ident=secrets.token_hex(16); now=rt.stamp()
-    s={'mode':mode,'revision':0,'messages':[],'proposal':None,'questions':['Опишите тип сделки, сумму и срок возврата.'],'monitor':None}
+    s={'mode':mode,'revision':0,'messages':[],'proposal':None,'questions':['Опишите тип сделки, сумму и срок возврата.'],'monitor':None,'require_confirmation':require_confirmation}
     with accounts.connection() as db:
         accounts.lock(db,'agent_tasks')
         if rt.active_count(db,uid)>=100:raise accounts.AccountError('Лимит 100 задач',409)
@@ -132,7 +133,7 @@ def update(uid,ident,revision, message=None, terms=None, replace_conditions=Fals
         accounts.lock(db,'agent_tasks')
         r=db.execute('SELECT status,payload FROM agent_tasks WHERE id=? AND user_id=?',(ident,uid)).fetchone()
         if not r or r['status']!='interviewing' or json.loads(r['payload'])['revision']!=revision:raise accounts.AccountError('Диалог изменился. Обновите страницу',409)
-        if auto_prepare and valid_terms(proposal) and not questions and not s.get('risk'):
+        if auto_prepare and not s.get('require_confirmation') and valid_terms(proposal) and not questions and not s.get('risk'):
             # Atomic transition: draft preparation is read-only with respect to payments.
             if s['mode']=='gigachat' and not ai.configured():raise accounts.AccountError('GigaChat не настроен',503)
             state=rt.new_state(proposal,s['mode'],None,None)
@@ -152,7 +153,7 @@ def confirm(uid,ident,revision,trap=None):
         r=db.execute('SELECT status,payload FROM agent_tasks WHERE id=? AND user_id=?',(ident,uid)).fetchone()
         if not r:raise accounts.AccountError('Задача не найдена',404)
         s=json.loads(r['payload'])
-        if r['status']!='interviewing' or type(revision) is not int or revision!=s['revision'] or not valid_terms(s.get('proposal')) or s['questions']:raise accounts.AccountError('Сначала подтвердите актуальные полные условия',409)
+        if r['status']!='interviewing' or type(revision) is not int or revision!=s['revision'] or not valid_terms(s.get('proposal')) or s['questions'] or s.get('risk'):raise accounts.AccountError('Сначала подтвердите актуальные полные условия',409)
         if s['mode']=='gigachat' and not ai.configured():raise accounts.AccountError('GigaChat не настроен',503)
         state=dict(terms=s['proposal'],mode=s['mode'],trap=trap or None,candidate=None,verified=None,critic=None,simulated=False,steps=[],failures=0,monitor=None,error=None,interview=s,require_llm_review=s['mode']=='gigachat',llm_review=None)
         now=rt.stamp()

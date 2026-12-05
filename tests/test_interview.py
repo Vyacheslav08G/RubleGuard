@@ -214,3 +214,21 @@ def test_purchase_corrects_rejected_confirmation_and_deadline():
         history.append({'user':msg,'questions':questions,'proposal':proposal})
     assert proposal=={'kind':'delivery','amount':1450000,'deadline':7}
     assert not questions
+
+def test_explicit_two_stage_confirmation_required(backend):
+    a=client(backend)
+    uid=a('/api/account/register',person('stagegate'))[1]['user']['id']
+    status,t,_=a('/api/account/interview/start',{'mode':'offline','require_confirmation':True})
+    assert status==201 and t['require_confirmation'] is True
+    ident=t['id']
+    status,t,_=a('/api/account/interview/message',{'id':ident,'revision':0,'terms':TERMS,'auto_prepare':True})
+    assert status==200 and t['status']=='interviewing' and t['proposal']==TERMS
+    assert not rt.run_once()
+    assert a('/api/account/agent-tasks/approve',{'id':ident,'seconds':5})[0]==409
+    assert a('/api/account/interview/confirm',{'id':ident,'revision':0})[0]==409
+    assert a('/api/account/interview/confirm',{'id':ident,'revision':1})[0]==200
+    for _ in range(12):
+        if not rt.run_once():break
+    task=rt.listing(uid)[0]
+    assert task['status']=='ready' and task['verified'] and task['critic'] and task['simulated']
+    assert task['candidate']==compose(**TERMS)
