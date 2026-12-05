@@ -50,7 +50,7 @@ def exercise(page, url, output):
             trap = page.locator('details').filter(has=page.get_by_text('Демонстрационная ловушка', exact=False)).last
             trap.locator('summary').click()
             trap.locator('select').select_option('deadlock')
-        page.get_by_role('button', name='Подтвердить условия и запустить агента').click()
+        page.get_by_role('button', name='Подтвердить условия и проверить безопасность').click()
         start = page.get_by_role('button', name='Запустить виртуальное исполнение')
         expect(start).to_be_visible(timeout=90000)
         if outcome == 'Выплачено':
