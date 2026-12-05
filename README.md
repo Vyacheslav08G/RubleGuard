@@ -595,7 +595,7 @@ python critic_stress.py --out artifacts/critic-stress-v1.json --require-uplift
 
 [Project CI](https://github.com/Vyacheslav08G/RubleGuard/actions/workflows/project.yml) · [Quality CI](https://github.com/Vyacheslav08G/RubleGuard/actions/workflows/quality.yml) · [Browser CI](https://github.com/Vyacheslav08G/RubleGuard/actions/workflows/browser.yml) · [Cross-platform CI](https://github.com/Vyacheslav08G/RubleGuard/actions/workflows/cross-platform.yml)
 
-V61 — кандидат упрощённого интерфейса и двухэтапного диалога в [PR №21](https://github.com/Vyacheslav08G/RubleGuard/pull/21). Полный новый CI, регресс в браузере и факт установки именно этого коммита на VPS требуют подтверждения. Исторические результаты выше не являются зелёным CI V61.
+V62 — кандидат упрощённого интерфейса, двухэтапного диалога и усиленного допуска в [PR №21](https://github.com/Vyacheslav08G/RubleGuard/pull/21). Полный новый CI, регресс в браузере и факт установки именно этого коммита на VPS требуют подтверждения. Исторические результаты выше не являются зелёным CI V62.
 
 ## 15. Структура репозитория
 
@@ -688,3 +688,8 @@ AI-архитектор определяет границы ответствен
 ---
 
 **RubleGuard — проверяемые условия, понятный результат, виртуальные платежи.**
+
+
+### Допуск к виртуальному исполнению V62
+
+На границе исполнения сервер повторно требует `verified`, `critic`, `simulated` строго равными `True`, проверяет сохранённый DSL, согласованные параметры и привязку LLM-рецензии к хешу кандидата. Это защита учебной модели, не проверка реального продавца. Добавлены проверки отказа при отсутствии каждого флага. Полный CI этого коммита ещё должен пройти.

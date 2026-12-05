@@ -232,3 +232,7 @@ def test_explicit_two_stage_confirmation_required(backend):
     task=rt.listing(uid)[0]
     assert task['status']=='ready' and task['verified'] and task['critic'] and task['simulated']
     assert task['candidate']==compose(**TERMS)
+    assert rt.admission_ok(task)
+    for flag in ('verified','critic','simulated'):
+        assert not rt.admission_ok(dict(task,**{flag:False}))
+    assert a('/api/account/agent-tasks/approve',{'id':ident,'seconds':5})[0]==200

@@ -140,6 +140,11 @@ def save(row,state,status,available=None,notice=None):
 def same_terms(c,terms): return valid_terms(c) and all(c[k]==terms[k] for k in terms)
 def safe(c,terms): return same_terms(c,terms) and verify(c)['ok'] and not explore(c)['counterexamples']
 
+def admission_ok(s):
+    """Recheck all mandatory gates at the virtual execution boundary."""
+    return (s.get('verified') is True and s.get('critic') is True and s.get('simulated') is True
+            and safe(s.get('candidate'),s.get('terms')) and review_ok(s))
+
 def independent_review(c,terms,findings,interview=None):
     from ai_engine.experiment import parse
     label='proposed' if (interview or {}).get('auto_prepared') and not (interview or {}).get('purchase_confirmed') else 'agreed'
@@ -209,7 +214,7 @@ def approve(uid,ident,seconds):
         r=db.execute('SELECT * FROM agent_tasks WHERE id=? AND user_id=?',(ident,uid)).fetchone()
         if not r:raise accounts.AccountError('Задача не найдена.',404)
         s=json.loads(r['payload'])
-        if r['status']!='ready' or not safe(s['candidate'],s['terms']) or not review_ok(s):raise accounts.AccountError('Нет готового безопасного контракта.',409)
+        if r['status']!='ready' or not admission_ok(s):raise accounts.AccountError('Нет готового безопасного контракта.',409)
         s['monitor']={'due':now+seconds,'state':'locked','simulation_only':True,'virtual_deadline_days':s['terms']['deadline']}
         db.execute("UPDATE agent_tasks SET status='monitoring',payload=?,available_at=?,updated_at=? WHERE id=?",(encode(s),min(now+seconds,now+MONITOR_INTERVAL),now,ident))
     return {'ok':True,'due':now+seconds}
