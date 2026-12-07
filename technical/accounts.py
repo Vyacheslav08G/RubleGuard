@@ -135,8 +135,24 @@ def validate_new_password(login_id, password, confirmation=None):
         'passwordpassword','1234567890qwerty','111111111111'}):
         raise AccountError('Слишком простой пароль. Используйте длинную уникальную фразу.')
 
+def is_guest_login(login_id):
+    return isinstance(login_id, str) and login_id.startswith('guest_')
+
 def public(row):
-    return {k: row[k] for k in ('id','name','login','created_at')}
+    data = {k: row[k] for k in ('id','name','login','created_at')}
+    data['guest'] = is_guest_login(row['login'])
+    return data
+
+def create_guest():
+    login_id = 'guest_' + secrets.token_hex(6)
+    name = 'Гость (демо)'
+    salt = secrets.token_hex(16)
+    hashed = 'guest-locked:' + secrets.token_hex(32)
+    with connection() as db:
+        return public(db.execute(
+            'INSERT INTO users(name,login,salt,password_hash,created_at) VALUES(?,?,?,?,?) RETURNING *',
+            (name, login_id, salt, hashed, now()),
+        ).fetchone())
 
 def credentials(d):
     raw_login=d.get('login','')

@@ -33,8 +33,13 @@ function passwordHints(){
  const match=$('passwordMatch');match.dataset.ok=String(!!confirm&&value===confirm);match.textContent=!confirm?'Введите пароль повторно.':value===confirm?'✓ Пароли совпадают.':'○ Пароли пока не совпадают.';
 }
 
-function openAuth(){authMode();$('loginDialog').showModal()}
-$('account').onclick=()=>user?action(async()=>{stopVoice();await api('/api/account/logout',{});user=null;tasks=[];renderedHistorySignature=null;summaryCache.clear();selected=null;newConversation=false;await refreshUser()}):openAuth();$('guestLogin').onclick=openAuth;$('closeAuth').onclick=()=>{if(!authBusy)$('loginDialog').close()};$('loginDialog').addEventListener('cancel',e=>{if(authBusy)e.preventDefault()});function authMode(){
+function openAuth(forceRegister=false){if(forceRegister)registration=true;authMode();$('loginDialog').showModal()}
+$('account').onclick=()=>user?action(async()=>{stopVoice();await api('/api/account/logout',{});user=null;tasks=[];renderedHistorySignature=null;summaryCache.clear();selected=null;newConversation=false;await refreshUser()}):openAuth(false);
+$('guestLogin').onclick=()=>openAuth(false);
+$('guestUpgrade').onclick=()=>openAuth(true);
+$('guestDemo').onclick=()=>action(async()=>{const d=await api('/api/account/guest',{});user=d.user;await refreshUser();$('quickIntent').focus()});
+$('heroCta').onclick=()=>{if(!user&&$('guestDemo')){$('agent').scrollIntoView({behavior:'smooth'})}};
+$('closeAuth').onclick=()=>{if(!authBusy)$('loginDialog').close()};$('loginDialog').addEventListener('cancel',e=>{if(authBusy)e.preventDefault()});function authMode(){
  const p=$('password'),verify=!!emailChallenge;
  $('authTitle').textContent=verify?'Подтвердите почту':registration?'Создать аккаунт':'Вход';
  $('authIntro').textContent=verify?'Введите код из письма. Аккаунт будет создан после подтверждения.':registration?'Придумайте логин и надёжный пароль.':'Войдите, чтобы продолжить работу со сделками.';
@@ -73,9 +78,60 @@ $('auth').onsubmit=async e=>{
  }catch(e){$('authError').textContent=e.message}
  finally{authBusy=false;$('authSubmit').disabled=$('authSwitch').disabled=$('closeAuth').disabled=false}
 };
-function clearWorkspace(){stopVoice();refreshSeq++;tasks=[];selected=null;newConversation=false;archiveOffset=0;renderedTaskId=null;renderedTaskSignature=null;renderedHistorySignature=null;summaryCache.clear();$('quickIntent').value=$('quickFile').value=$('watchDraft').value='';$('watchName').value='Контракт для аудита';$('watchEnabled').checked=false;$('watchBadge').textContent='Выключен';$('watchMode').value='offline';$('taskView').value='active';$('archiveNext').hidden=$('archivePrev').hidden=true;$('watchPanel').open=false;updateFileStatus();$('tasks').replaceChildren();$('detail').replaceChildren();$('detail').hidden=true;$('empty').hidden=false;$('sourceToken').value='';if($('sourceDialog').open)$('sourceDialog').close()}
-async function refreshUser(){const account=await api('/api/account/me');if(user?.id!==account.user?.id)clearWorkspace();user=account.user;emailRequired=!!account.email_required;$('account').textContent=user?'Выйти · '+user.login:'Войти';$('guest').hidden=!!user;$('work').hidden=!user;if(user){await refresh(true);await refreshWatch(true)}else{clearWorkspace();$('watchHistory').replaceChildren();$('watchSummary').textContent='';$('sourceToken').value='';if($('sourceDialog').open)$('sourceDialog').close();$('tasks').replaceChildren();$('detail').replaceChildren();$('detail').hidden=true;$('empty').hidden=false}}
-function showTerms(host,t){const box=E('section',undefined,'rg-result-section');box.append(E('h4','Условия сделки'));const g=E('div',undefined,'term-grid');for(const [label,value] of [['Тип сделки',kinds[t.kind]],['Сумма',rub(t.amount)],['Срок возврата',t.deadline+' дн.'],['Подтверждает',roles[t.kind]],['При успехе','Выплата продавцу'],['При просрочке','Возврат покупателю']]){let v=E('div');v.append(E('small',label),E('strong',value));g.append(v)}box.append(g);host.append(box);if(t.kind==='deposit')host.append(E('p','Это оплата за возврат имущества, не классический возвратный залог.','muted'))}
+function updateStepper(t){
+ const step=!t?1:t.status==='interviewing'?2:['queued','running','needs_review','failed','cancelled'].includes(t.status)?3:t.status==='ready'?4:5;
+ for(const li of $('dealStepper').querySelectorAll('li')){
+  const n=Number(li.dataset.step);
+  li.dataset.state=n<step?'done':n===step?'active':'pending';
+  li.setAttribute('aria-current',n===step?'step':'false');
+ }
+}
+function clearWorkspace(){stopVoice();refreshSeq++;tasks=[];selected=null;newConversation=false;archiveOffset=0;renderedTaskId=null;renderedTaskSignature=null;renderedHistorySignature=null;summaryCache.clear();$('quickIntent').value=$('quickFile').value=$('watchDraft').value='';$('watchName').value='Контракт для аудита';$('watchEnabled').checked=false;$('watchBadge').textContent='Выключен';$('watchMode').value='offline';$('taskView').value='active';$('archiveNext').hidden=$('archivePrev').hidden=true;$('watchPanel').open=false;updateFileStatus();$('tasks').replaceChildren();$('detail').replaceChildren();$('detail').hidden=true;$('empty').hidden=false;$('sourceToken').value='';if($('sourceDialog').open)$('sourceDialog').close();updateStepper(null)}
+async function refreshUser(){const account=await api('/api/account/me');if(user?.id!==account.user?.id)clearWorkspace();user=account.user;emailRequired=!!account.email_required;$('account').textContent=user?(user.guest?'Выйти · Гость':'Выйти · '+user.login):'Войти';$('guest').hidden=!!user;$('work').hidden=!user;$('guestBanner').hidden=!user?.guest;if(user){await refresh(true);await refreshWatch(true)}else{clearWorkspace();$('watchHistory').replaceChildren();$('watchSummary').textContent='';$('sourceToken').value='';if($('sourceDialog').open)$('sourceDialog').close();$('tasks').replaceChildren();$('detail').replaceChildren();$('detail').hidden=true;$('empty').hidden=false}}
+function verdictCard(host,t){
+ if(t.status==='interviewing')return;
+ const card=E('section',undefined,'rg-verdict-card');
+ let tone='info',icon='…',title='Идёт проверка',why='Система проверяет условия оплаты, возврата и возможные ловушки.';
+ const rejected=t.steps?.find(step=>step.tool==='verify_contract'&&step.observation?.ok===false);
+ const repaired=t.steps?.some(step=>step.tool==='repair_contract'&&step.observation?.repaired);
+ if(['ready','monitoring','completed'].includes(t.status)&&t.verified&&t.critic&&t.simulated){
+  tone='ok';icon='✓';title='Безопасно';
+  why=repaired?'Найдена и исправлена ошибка: теперь выплата и возврат достижимы, деньги не зависнут.':'Выплата продавцу и автоматический возврат по сроку достижимы — деньги не зависнут.';
+ }else if(t.status==='failed'){
+  tone='danger';icon='✕';title='Деньги могут зависнуть';
+  why=t.error||(rejected?.observation?.errors||[]).join(' · ')||'Не удалось подтвердить безопасность условий оплаты.';
+ }else if(t.status==='needs_review'){
+  tone='warn';icon='⚠';title='Найдены риски';
+  why=t.error||(rejected?.observation?.errors||[]).join(' · ')||'В условиях обнаружены спорные моменты — нужна ручная проверка.';
+ }else if(t.status==='cancelled'){
+  tone='warn';icon='!';title='Проверка отменена';why='Вы можете создать новую сделку или вернуться к черновику.';
+ }
+ card.dataset.tone=tone;
+ const body=E('div');body.append(E('h4',title),E('p',why));
+ card.append(E('span',icon,'rg-verdict-icon'),body);
+ host.append(card);
+}
+function showTerms(host,t){
+ const box=E('section',undefined,'rg-result-section');
+ box.append(E('h4','Что произойдёт с деньгами'));
+ const meta=E('div',undefined,'rg-outcomes-meta');
+ for(const item of [kinds[t.kind]||'Сделка',rub(t.amount),'Срок '+t.deadline+' дн.','Подтверждает: '+(roles[t.kind]||'Покупатель')])meta.append(E('span',item));
+ const list=E('ol',undefined,'rg-timeline');
+ const rows=[
+  ['1','Резерв '+rub(t.amount),'Средства удерживаются в песочнице до выполнения условия сделки.'],
+  ['✓','Если условие выполнено → продавцу '+rub(t.amount),'Выплата после подтверждения ('+(roles[t.kind]||'Покупатель')+').'],
+  ['↺','Если '+t.deadline+' дн. тишины → возврат '+rub(t.amount)+' вам','Если сделка не подтверждена в срок, сумма возвращается покупателю.']
+ ];
+ for(const [dot,heading,desc] of rows){
+  const li=E('li'),info=E('div');
+  info.append(E('strong',heading),E('small',desc));
+  li.append(E('span',dot,'tl-dot'),info);
+  list.append(li);
+ }
+ box.append(meta,list);
+ host.append(box);
+ if(t.kind==='deposit')host.append(E('p','Это оплата за возврат имущества, не классический возвратный залог.','muted'));
+}
 function hasUnsent(){return !$('empty').hidden?!!($('quickIntent').value.trim()||$('quickFile').files.length):Array.from($('detail').querySelectorAll('textarea')).some(el=>el.value.trim())}
 function mayNavigate(){if(busy)return false;if(activeRecording){msg('Сначала завершите или отмените запись.',true);return false}return !hasUnsent()||confirm('Есть неотправленный текст или файл. Перейти и отказаться от него?')}
 function disclosure(title){const d=E('details');d.append(E('summary',title));return d}
@@ -286,27 +342,83 @@ function renderProgress(host,t){
  section.append(list,E('p','Все платежи виртуальные. Проверка не гарантирует добросовестность продавца.','muted'));
  host.append(section);
 }
-function render(t){if(voiceBusy())return;renderedTaskId=t?.id||null;renderedTaskSignature=t?JSON.stringify(t):null;$('empty').hidden=!!t;$('detail').hidden=!t;if(!t)return;let host=$('detail');host.replaceChildren();let top=E('div',undefined,'row');top.append(E('h3',states[t.status]||t.status),E('span',t.mode==='gigachat'?'GigaChat':'Локальный · без LLM','pill'));host.append(top);if(t.total_failures||t.recoveries){const diagnostics=disclosure('Техническая информация о задаче');if(t.total_failures)diagnostics.append(E('p','Ошибок за всё время: '+t.total_failures+' · подряд: '+(t.failures||0),'muted'));if(t.recoveries)diagnostics.append(E('p','Восстановлений после сбоя: '+t.recoveries,'muted'));host.append(diagnostics)}if(t.origin?.kind==='proactive')host.append(E('p','Автоматическая задача мониторинга: '+t.origin.name+'. Исходный сохранённый контракт не изменён.','muted'));
+function render(t){if(voiceBusy())return;renderedTaskId=t?.id||null;renderedTaskSignature=t?JSON.stringify(t):null;updateStepper(t);$('empty').hidden=!!t;$('detail').hidden=!t;if(!t)return;let host=$('detail');host.replaceChildren();let top=E('div',undefined,'row');top.append(E('h3',states[t.status]||t.status),E('span',t.mode==='gigachat'?'GigaChat · AI':'Локальный режим','pill'));host.append(top);if(t.origin?.kind==='proactive')host.append(E('p','Автоматическая проверка: '+t.origin.name+'. Исходная сделка не изменена.','muted'));
  const send=async(path,data)=>{if(activeRecording)throw Error('Завершите или отмените запись.');stopVoice();await api('/api/account/'+path,{id:t.id,...data});await refresh(true)};
- if(t.document){const doc=t.document;host.append(E('div','Документ: '+doc.name+'\nЗадача: '+doc.request,'bubble user'));if(doc.source_text){host.append(E('p','Проверяется модель программируемого платежа, а не весь юридический договор. Оригинальный файл не изменяется.','muted'));const source=disclosure('Извлечённый текст документа');source.append(E('pre',doc.source_text));host.append(source)}if(doc.original)jsonBox(host,'Исходный DSL',doc.original);if(t.document_pending)host.append(E('div','Агент читает условия документа и проверяет, можно ли представить их в DSL.','bubble'));for(const q of doc.questions||[])host.append(E('div',q,'bubble'));}
+ if(t.document){const doc=t.document;host.append(E('div','Документ: '+doc.name+'\nЗадача: '+doc.request,'bubble user'));if(t.document_pending)host.append(E('div','Агент читает условия документа и проверяет, можно ли представить их в правилах оплаты.','bubble'));for(const q of doc.questions||[])host.append(E('div',q,'bubble'));}
  if(t.status==='interviewing'){
- for(const m of t.messages){host.append(E('div',m.user,'bubble user'));for(const q of m.questions)host.append(E('div',q,'bubble'));if(m.proposal)host.append(E('div','Параметры собраны. Проверьте предложение.','bubble'))}
+ for(const m of t.messages){host.append(E('div',m.user,'bubble user'));for(const q of m.questions)host.append(E('div',q,'bubble'));if(m.proposal)host.append(E('div','Параметры собраны. Проверьте предложение ниже.','bubble'))}
  if(!t.messages.length)host.append(E('div',t.questions.join('\n'),'bubble'));
  const draft=t.purchase_draft||t.guided_draft;if(draft){const known=E('div',undefined,'rg-simulation-result');const parts=[draft.kind?kinds[draft.kind]:'Тип не уточнён',draft.amount?rub(draft.amount):'Сумма не уточнена',draft.deadline?draft.deadline+' дн.':'Срок не уточнён'];known.append(E('strong','Уже понял условия'),E('p',parts.join(' · ')));host.append(known)}
- {const input=E('textarea');input.maxLength=2000;input.placeholder=t.mode==='gigachat'?'Например: 150 000 рублей после поставки, возврат через 7 дней':'Поставка на 150 000 рублей';
- if(t.mode==='offline')host.append(E('p','Локальный разбор по шаблону. Опишите сделку словами «Поставка на 150 000 рублей», затем ответьте на вопрос о сроке. Для других условий доступна форма.','muted'));input.setAttribute('aria-label','Описание или уточнение сделки');host.append(input);const voice=E('div',undefined,'rg-voice');serverVoice(voice,input);host.append(voice);if(t.questions?.length)voiceOutput(host,()=>t.questions.join('. '));
- if(draft?.deadline&&draft?.kind&&draft?.amount&&t.questions?.some(q=>q.includes('Подтверждаете'))){host.append(button('Да, всё верно',()=>send('interview/message',{revision:t.revision,message:'Да',auto_prepare:true}),true))}let acts=E('div',undefined,'actions');const submit=button('Отправить',async()=>{if(activeRecording)throw Error('Сначала завершите распознавание или отмените запись.');stopVoice();if(!input.value.trim())throw Error('Введите описание сделки.');submit.disabled=true;submit.textContent='Агент анализирует…';try{await send('interview/message',{revision:t.revision,message:input.value,auto_prepare:true})}finally{submit.disabled=false;submit.textContent='Отправить'}},true);acts.append(submit);if(!t.messages.length){const ex=E('button','Заполнить пример','quiet');ex.type='button';ex.onclick=()=>{input.value=t.mode==='gigachat'?liveExample:offlineExample;input.focus()};acts.append(ex)}host.append(acts,E('p','После сбора условий агент самостоятельно запустит проверку.','muted'))}
- let manual=E('details');manual.open=t.mode==='offline'&&!t.messages.length;manual.append(E('summary','Указать параметры вручную'));let kind=E('select');for(const [k,v] of Object.entries(kinds)){let o=E('option',v);o.value=k;kind.append(o)}let amount=E('input');amount.type='number';amount.min='0.01';amount.step='0.01';amount.value=t.proposal?t.proposal.amount/100:draft?.amount?draft.amount/100:draft?'':150000;let deadline=E('input');deadline.type='number';deadline.min=1;deadline.max=365;deadline.value=t.proposal?.deadline||draft?.deadline||(draft?'':7);if(t.proposal||draft?.kind)kind.value=(t.proposal||draft).kind;if(draft&&!draft.kind&&!t.proposal){const blank=E('option','Выберите тип сделки');blank.value='';kind.prepend(blank);kind.value=''}for(const [name,field] of [['Тип',kind],['Сумма, ₽',amount],['Срок, дни',deadline]]){let l=E('label',name);l.append(field);manual.append(l)}const replacement=E('input');replacement.type='checkbox';if(t.risk){const label=E('label','Заменить спорные условия указанными в форме');label.prepend(replacement);manual.append(label)}manual.append(button('Сохранить параметры',()=>send('interview/message',{revision:t.revision,replace_conditions:replacement.checked,terms:{kind:kind.value,amount:cents(amount.value),deadline:Number(deadline.value)}})));host.append(manual);
- if(t.proposal){showTerms(host,t.proposal);let lab=E('details');lab.append(E('summary','Демонстрационная ловушка (не обязательна)'));let trap=E('select');for(const [k,v] of [['','Нет'],['deadlock','Нет возврата'],['unauthorized','Подмена роли'],['double','Повторная выплата']]){let o=E('option',v);o.value=k;trap.append(o)}lab.append(trap);host.append(lab,button('Подтвердить условия и запустить агента',()=>send('interview/confirm',{revision:t.revision,trap:trap.value||null}),true))}
- }else{if(t.interview?.auto_prepared&&!t.document){for(const m of t.interview.messages){host.append(E('div',m.user,'bubble user'));for(const q of m.questions||[])host.append(E('div',q,'bubble'))}host.append(E('div',t.status==='ready'?'Готово. Я подготовил и проверил контракт.':t.status==='needs_review'?'Автоматический допуск невозможен. Нужна ручная проверка.':t.status==='failed'?'Не удалось завершить подготовку. Изучите причину.':t.status==='cancelled'?'Задача отменена.':t.monitor?'Контракт проверен. Виртуальное исполнение.':'Условия собраны. Агент самостоятельно запускает инструменты.','bubble rg-agent-reply'))}if(t.terms)showTerms(host,t.terms);renderProgress(host,t);if(t.error)host.append(E('p',t.error,'error'));if(t.status==='queued'||t.status==='running')host.append(E('p','Задача выполняется на сервере. Можно закрыть сайт.','muted'));if(t.steps?.length){
- const rejected=t.steps.find(step=>step.tool==='verify_contract' && step.observation?.ok===false);
- const repaired=t.steps.some(step=>step.tool==='repair_contract' && step.observation?.repaired);
- if(rejected){
-  const reason=(rejected.observation.errors || []).join(' · ');
-  host.append(E('p','Исходный контракт отклонён. '+reason,'bubble'));
-  if(repaired)host.append(E('p','Агент исправил правила. '+(t.status==='ready'?'Исправленная версия прошла повторную проверку.':'Результат повторной проверки доступен в журнале.'),'muted'));
+ {const input=E('textarea');input.maxLength=2000;input.placeholder=t.mode==='gigachat'?'Например: 45 000 рублей после получения, возврат через 7 дней':'Поставка на 45 000 рублей';
+ if(t.mode==='offline')host.append(E('p','Локальный разбор по шаблону. Опишите сделку словами «Поставка на 45 000 рублей», затем ответьте на вопрос о сроке.','muted'));input.setAttribute('aria-label','Описание или уточнение сделки');host.append(input);const voice=E('div',undefined,'rg-voice');serverVoice(voice,input);host.append(voice);if(t.questions?.length)voiceOutput(host,()=>t.questions.join('. '));
+ if(draft?.deadline&&draft?.kind&&draft?.amount&&t.questions?.some(q=>q.includes('Подтверждаете'))){host.append(button('Да, всё верно',()=>send('interview/message',{revision:t.revision,message:'Да',auto_prepare:true}),true))}let acts=E('div',undefined,'actions');const submit=button('Отправить',async()=>{if(activeRecording)throw Error('Сначала завершите распознавание или отмените запись.');stopVoice();if(!input.value.trim())throw Error('Введите описание сделки.');submit.disabled=true;submit.textContent='Агент анализирует…';try{await send('interview/message',{revision:t.revision,message:input.value,auto_prepare:true})}finally{submit.disabled=false;submit.textContent='Отправить'}},true);acts.append(submit);if(!t.messages.length){const ex=E('button','Заполнить пример','quiet');ex.type='button';ex.onclick=()=>{input.value=t.mode==='gigachat'?liveExample:offlineExample;input.focus()};acts.append(ex)}host.append(acts,E('p','После уточнения агент автоматически запустит проверку.','muted'))}
+ let manual=E('details');manual.open=t.mode==='offline'&&!t.messages.length;manual.append(E('summary','Указать параметры вручную'));let kind=E('select');for(const [k,v] of Object.entries(kinds)){let o=E('option',v);o.value=k;kind.append(o)}let amount=E('input');amount.type='number';amount.min='0.01';amount.step='0.01';amount.value=t.proposal?t.proposal.amount/100:draft?.amount?draft.amount/100:draft?'':45000;let deadline=E('input');deadline.type='number';deadline.min=1;deadline.max=365;deadline.value=t.proposal?.deadline||draft?.deadline||(draft?'':7);if(t.proposal||draft?.kind)kind.value=(t.proposal||draft).kind;if(draft&&!draft.kind&&!t.proposal){const blank=E('option','Выберите тип сделки');blank.value='';kind.prepend(blank);kind.value=''}for(const [name,field] of [['Тип',kind],['Сумма, ₽',amount],['Срок, дни',deadline]]){let l=E('label',name);l.append(field);manual.append(l)}const replacement=E('input');replacement.type='checkbox';if(t.risk){const label=E('label','Заменить спорные условия указанными в форме');label.prepend(replacement);manual.append(label)}manual.append(button('Сохранить параметры',()=>send('interview/message',{revision:t.revision,replace_conditions:replacement.checked,terms:{kind:kind.value,amount:cents(amount.value),deadline:Number(deadline.value)}})));host.append(manual);
+ if(t.proposal){showTerms(host,t.proposal);let lab=E('details');lab.append(E('summary','Тестовая ловушка (для экспертов)'));let trap=E('select');for(const [k,v] of [['','Нет'],['deadlock','Нет возврата'],['unauthorized','Подмена роли'],['double','Повторная выплата']]){let o=E('option',v);o.value=k;trap.append(o)}lab.append(trap);host.append(lab,button('Подтвердить условия и запустить агента',()=>send('interview/confirm',{revision:t.revision,trap:trap.value||null}),true))}
+ }else{
+  verdictCard(host,t);
+  if(t.terms)showTerms(host,t.terms);
+  renderProgress(host,t);
+  if(t.status==='queued'||t.status==='running')host.append(E('p','Задача выполняется на сервере. Можно закрыть сайт и вернуться позже.','muted'));
+  if(t.steps?.length){
+   const sim=t.steps.filter(s=>s.tool==='simulate_contract'&&Array.isArray(s.observation)).at(-1);
+   if(t.simulated&&sim){
+    const proof=E('div',undefined,'rg-simulation-result');
+    proof.append(E('strong','Тестовая симуляция пройдена'),E('p',sim.observation.length+' сценариев проверено: выплата, возврат по сроку и защита от повторного списания.'));
+    const late=sim.observation.find(tr=>tr.name==='Просрочка'),repeat=sim.observation.find(tr=>tr.name==='Повтор выплаты');
+    if(late?.final==='refunded')proof.append(E('small','✓ При просрочке средства возвращаются покупателю.'));
+    if(repeat?.final==='paid'&&repeat.steps?.length===2&&repeat.steps[1].from==='paid'&&repeat.steps[1].to==='paid'&&JSON.stringify(repeat.steps[0].balances)===JSON.stringify(repeat.steps[1].balances))proof.append(E('small','✓ Повторное событие не вызывает двойную выплату.'));
+    host.append(proof);
+   }
+  }
+  if(t.status==='ready'){
+   const stage=E('section',undefined,'rg-result-section');
+   stage.append(E('h4','Шаг 4. Согласие и запуск песочницы'),E('p',t.interview?.auto_prepared?'Автопроверка пройдена. Сверьте условия выше — только ваше подтверждение запустит виртуальный резерв.':'Контракт допущен. Для демо время ускорено: секунды вместо дней.'));
+   let timer=E('select');for(const sec of [15,60,120,300]){const opt=E('option',sec+' сек.');opt.value=sec;timer.append(opt)}
+   if(t.terms.kind==='conditional')timer.value='120';
+   let label=E('label','Демо-таймер (секунды вместо дней)');label.append(timer);
+   if(t.interview?.auto_prepared){if(t.terms.kind!=='conditional')timer.value='60';const timing=disclosure('Настроить время демонстрации');timing.append(label);stage.append(timing,button('Подтвердить и запустить виртуальное исполнение',()=>send('agent-tasks/approve',{seconds:Number(timer.value)}),true))}
+   else stage.append(label,button('Запустить виртуальное исполнение',()=>send('agent-tasks/approve',{seconds:Number(timer.value)}),true));
+   host.append(stage);
+  }
+  if(t.monitor){
+   const mon=E('section',undefined,'rg-result-section');
+   mon.append(E('h4','Шаг 5. Исполнение в песочнице'));
+   let g=E('div',undefined,'term-grid');for(const [k,v] of [['В резерве',t.monitor.balances?.escrow??(t.monitor.state==='locked'?t.terms.amount:0)],['Покупателю',t.monitor.balances?.buyer??0],['Продавцу',t.monitor.balances?.seller??0]]){let item=E('div');item.append(E('small',k),E('strong',rub(v)));g.append(item)}
+   mon.append(g,E('p','Состояние: '+({locked:'В резерве',disputed:'Спор открыт',paid:'Выплачено',refunded:'Возврат'}[t.monitor.state]||t.monitor.state)));
+   if(t.monitor.pending_event&&t.status!=='completed')mon.append(E('p','Событие принято. Worker обработает его самостоятельно.','muted'));
+   const monActs=E('div',undefined,'actions');
+   if(t.status==='monitoring'&&t.monitor.state==='locked'&&!t.monitor.pending_event)monActs.append(button('Подтвердить событие в песочнице',()=>send('agent-tasks/enqueue-event',{event_id:'confirm-'+t.id}),true),button('Открыть спор',()=>send('agent-tasks/dispute',{})));
+   if(t.status==='needs_review'&&['locked','disputed'].includes(t.monitor.state)){mon.append(E('p','Резерв сохранён. После устранения сбоя можно повторить проверку без изменения условий.','muted'));monActs.append(button('Возобновить проверку резерва',()=>send('agent-tasks/retry-monitor',{}),true))}
+   if(t.status==='monitoring'&&t.monitor.state==='locked'&&!t.monitor.pending_event&&t.terms.kind==='conditional')monActs.append(button('Ключ внешнего события',async()=>{const r=await api('/api/account/agent-tasks/source-key',{id:t.id});$('sourceToken').value=r.token;$('sourceDialog').showModal()}));
+   if(monActs.children.length)mon.append(monActs);
+   host.append(mon);
+  }
+  if(['ready','needs_review','failed','monitoring','completed'].includes(t.status)){detailedAnswer(host,t);documentActions(host,t)}
+  const tech=E('details',undefined,'rg-tech-details');
+  tech.append(E('summary','Показать технические детали (JSON DSL, журнал агента, критик)'));
+  let hasTech=false;
+  if(t.interview?.auto_prepared&&!t.document&&t.interview.messages?.length){
+   hasTech=true;
+   const dlg=disclosure('Диалог уточнения');
+   for(const m of t.interview.messages){dlg.append(E('div',m.user,'bubble user'));for(const q of m.questions||[])dlg.append(E('div',q,'bubble'))}
+   tech.append(dlg);
+  }
+  if(t.document?.source_text){hasTech=true;const src=disclosure('Извлечённый текст документа');src.append(E('pre',t.document.source_text));tech.append(src)}
+  if(t.document?.original){hasTech=true;jsonBox(tech,'Исходный DSL документа',t.document.original)}
+  if(t.candidate){hasTech=true;jsonBox(tech,'Правила контракта (JSON DSL)',t.candidate)}
+  if(t.steps?.length){
+   hasTech=true;
+   const journal=disclosure('Журнал шагов агента ('+t.steps.length+')');
+   const list=E('ol',undefined,'rg-agent-trace');
+   for(const [i,s] of t.steps.entries()){list.append(E('li',(toolNames[s.tool]||s.tool)+' · '+(s.elapsed_ms??0)+' мс'));jsonBox(journal,`${i+1}. ${toolNames[s.tool]||s.tool} · ${s.elapsed_ms??0} мс`,s.observation)}
+   journal.append(list);tech.append(journal);
+  }
+  if(t.llm_review){hasTech=true;const review=disclosure('Заключение независимого критика');review.append(E('p','Решение: '+t.llm_review.decision));for(const note of t.llm_review.notes)review.append(E('p',note));tech.append(review)}
+  if(t.monitor?.trace){hasTech=true;jsonBox(tech,'Журнал исполнения',t.monitor.trace)}
+  if(t.monitor?.audit_count){hasTech=true;tech.append(E('p','Фоновые проверки: '+t.monitor.audit_count,'muted'))}
+  if(t.total_failures||t.recoveries){hasTech=true;if(t.total_failures)tech.append(E('p','Ошибок за всё время: '+t.total_failures+' · подряд: '+(t.failures||0),'muted'));if(t.recoveries)tech.append(E('p','Восстановлений после сбоя: '+t.recoveries,'muted'))}
+  if(hasTech)host.append(tech);
  }
- const journal=disclosure('Что сделал агент · технический журнал');const list=E('ol',undefined,'rg-agent-trace');for(const [i,s] of t.steps.entries()){list.append(E('li',toolNames[s.tool]||s.tool));jsonBox(journal,`${i+1}. ${toolNames[s.tool]||s.tool} · ${s.elapsed_ms??0} мс`,s.observation)}journal.append(list);host.append(journal);const sim=t.steps.filter(s=>s.tool==='simulate_contract'&&Array.isArray(s.observation)).at(-1);if(t.simulated&&sim){const proof=E('div',undefined,'rg-simulation-result');proof.append(E('strong','Тестовая симуляция пройдена'),E('p',sim.observation.length+' сценариев: выплата, возврат и защитные проверки.'));const detail=disclosure('Результаты сценариев');for(const tr of sim.observation)detail.append(E('p',String(tr.name||'Сценарий')+' → '+({paid:'Выплата',refunded:'Возврат'}[tr.final]||tr.final)));proof.append(detail);const late=sim.observation.find(tr=>tr.name==='Просрочка'),repeat=sim.observation.find(tr=>tr.name==='Повтор выплаты');if(late?.final==='refunded')proof.append(E('p','Если условие не выполнено в срок, деньги вернутся покупателю.'));if(repeat?.final==='paid'&&repeat.steps?.length===2&&repeat.steps[1].from==='paid'&&repeat.steps[1].to==='paid'&&JSON.stringify(repeat.steps[0].balances)===JSON.stringify(repeat.steps[1].balances))proof.append(E('p','Повторная выплата не меняет баланс: средства перечисляются один раз.'));host.append(proof)}}if(t.llm_review){const review=disclosure('Заключение независимого критика');review.append(E('p','Решение: '+t.llm_review.decision));for(const note of t.llm_review.notes)review.append(E('p',note));host.append(review)}if(t.candidate)jsonBox(host,'Открыть правила контракта (JSON DSL)',t.candidate);if(['ready','needs_review','failed','monitoring','completed'].includes(t.status)){detailedAnswer(host,t);documentActions(host,t)}if(t.status==='ready'){host.append(E('p',t.interview?.auto_prepared?'Контракт проверен. Сверьте предложенные условия: только ваше подтверждение запустит виртуальное исполнение.':'Контракт допущен. Для демонстрации время сделки ускорено: секунды вместо дней.'));let timer=E('select');for(const sec of [15,60,120,300]){const opt=E('option',sec+' сек.');opt.value=sec;timer.append(opt)}if(t.terms.kind==='conditional')timer.value='120';let label=E('label','Демо-таймер (секунды вместо дней)');label.append(timer);if(t.interview?.auto_prepared){if(t.terms.kind!=='conditional')timer.value='60';const timing=disclosure('Настроить время демонстрации');timing.append(label);host.append(timing,button('Подтвердить и запустить виртуальное исполнение',()=>send('agent-tasks/approve',{seconds:Number(timer.value)}),true))}else host.append(label,button('Запустить виртуальное исполнение',()=>send('agent-tasks/approve',{seconds:Number(timer.value)}),true))}if(t.monitor){let g=E('div',undefined,'term-grid');for(const [k,v] of [['Резерв',t.monitor.balances?.escrow??(t.monitor.state==='locked'?t.terms.amount:0)],['Покупателю',t.monitor.balances?.buyer??0],['Продавцу',t.monitor.balances?.seller??0]]){let item=E('div');item.append(E('small',k),E('strong',rub(v)));g.append(item)}host.append(g,E('p','Состояние: '+({locked:'В резерве',disputed:'Спор открыт',paid:'Выплачено',refunded:'Возврат'}[t.monitor.state]||t.monitor.state)));if(t.monitor.pending_event&&t.status!=='completed')host.append(E('p','Событие принято. Worker обработает его самостоятельно.','muted'));if(t.status==='monitoring'&&t.monitor.state==='locked'&&!t.monitor.pending_event)host.append(button('Открыть спор',()=>send('agent-tasks/dispute',{})),button('Подтвердить событие в песочнице',()=>send('agent-tasks/enqueue-event',{event_id:'confirm-'+t.id}),true));if(t.status==='needs_review'&&['locked','disputed'].includes(t.monitor.state)){host.append(E('p','Резерв сохранён. После устранения технического сбоя можно повторить проверку и исполнение без изменения условий.','muted'),button('Возобновить проверку резерва',()=>send('agent-tasks/retry-monitor',{}),true))}if(t.monitor.audit_count)host.append(E('p','Фоновые проверки: '+t.monitor.audit_count,'muted'));if(t.status==='monitoring'&&t.monitor.state==='locked'&&!t.monitor.pending_event&&t.terms.kind==='conditional')host.append(button('Получить ключ внешнего события',async()=>{const r=await api('/api/account/agent-tasks/source-key',{id:t.id});$('sourceToken').value=r.token;$('sourceDialog').showModal()}));if(t.monitor.trace)jsonBox(host,'Журнал исполнения',t.monitor.trace)} }
  if($('taskView').value==='active'&&['completed','failed','cancelled'].includes(t.status)&&t.monitor?.state!=='locked')host.append(button('Перенести в архив',()=>send('agent-tasks/archive',{})));
  if(!t.monitor&&['interviewing','queued','running','ready','needs_review'].includes(t.status)){let actions=E('div',undefined,'actions');actions.append(button('Отменить задачу',()=>send('agent-tasks/cancel',{})));host.append(actions)}
 }
@@ -315,7 +427,7 @@ function updateFileStatus(){const f=$('quickFile').files[0];$('fileStatus').text
 $('quickFile').onchange=updateFileStatus;$('clearFile').onclick=()=>{$('quickFile').value='';updateFileStatus()};
 $('quickExample').onclick=()=>{$('quickIntent').value=$('mode').value==='gigachat'?liveExample:offlineExample;$('quickIntent').focus()};
 $('quickForm').onsubmit=e=>{e.preventDefault();action(async()=>{if(activeRecording)throw Error('Сначала завершите распознавание или отмените запись.');stopVoice();const value=$('quickIntent').value.trim();const file=$('quickFile').files[0];if(!value&&!file)throw Error('Введите описание сделки или прикрепите контракт.');const btn=$('quickSend');btn.disabled=true;btn.textContent='Агент анализирует…';let t;try{if(file){await uploadDocument(file,value,$('mode').value);$('quickIntent').value='';$('quickFile').value='';updateFileStatus();return}t=await startConversation();await api('/api/account/interview/message',{id:t.id,revision:t.revision,message:value,auto_prepare:true});$('quickIntent').value='';await refresh(true)}catch(err){if(t){await refresh(true).catch(()=>{});const input=$('detail').querySelector('textarea');if(input)input.value=value}throw err}finally{btn.disabled=false;btn.textContent='Проверить сделку →'}})};
-function newDeal(){if(!mayNavigate())return false;stopVoice();refreshSeq++;renderedTaskId=null;selected=null;$('empty').hidden=false;$('detail').hidden=true;$('quickIntent').value='';$('quickFile').value='';updateFileStatus();$('quickIntent').focus();newConversation=true;return true} $('start').onclick=newDeal;$('startVoice').onclick=()=>{if(!newDeal())return;$('quickMic').scrollIntoView({block:'center',behavior:'smooth'});if(!$('quickMic').disabled){$('quickMic').focus();$('quickMic').click()}};$('reload').onclick=()=>{if(mayNavigate())action(()=>refresh(true))};$('bench').onclick=()=>action(async()=>{const r=await api('/api/benchmark',{});let h=$('benchResult');h.replaceChildren(E('h3',r.correct+' / '+r.total+' верных вердиктов'),E('p',r.property_passed+' / '+r.property_checks+' проверок свойств прошли. Исходники без возврата по сроку отклонены: '+r.deadlocks_rejected+' / '+r.deadlocks+'.'),E('p',r.valid_cases+' корректных сделок и '+(r.total-r.valid_cases)+' ловушек. Ответ интервьюера: '+r.interviews_correct+' / '+r.total+'. Совпадение с эталонными свойствами: '+r.gold_matches+' / '+r.total+'.','muted'));jsonBox(h,'Результаты по сделкам',r.rows)});
+function newDeal(){if(!mayNavigate())return false;stopVoice();refreshSeq++;renderedTaskId=null;selected=null;updateStepper(null);$('empty').hidden=false;$('detail').hidden=true;$('quickIntent').value='';$('quickFile').value='';updateFileStatus();$('quickIntent').focus();newConversation=true;return true} $('start').onclick=newDeal;$('startVoice').onclick=()=>{if(!newDeal())return;$('quickMic').scrollIntoView({block:'center',behavior:'smooth'});if(!$('quickMic').disabled){$('quickMic').focus();$('quickMic').click()}};$('reload').onclick=()=>{if(mayNavigate())action(()=>refresh(true))};$('bench').onclick=()=>action(async()=>{const r=await api('/api/benchmark',{});let h=$('benchResult');h.replaceChildren(E('h3',r.correct+' / '+r.total+' верных вердиктов'),E('p',r.property_passed+' / '+r.property_checks+' проверок свойств прошли. Исходники без возврата по сроку отклонены: '+r.deadlocks_rejected+' / '+r.deadlocks+'.'),E('p',r.valid_cases+' корректных сделок и '+(r.total-r.valid_cases)+' ловушек. Ответ интервьюера: '+r.interviews_correct+' / '+r.total+'. Совпадение с эталонными свойствами: '+r.gold_matches+' / '+r.total+'.','muted'));jsonBox(h,'Результаты по сделкам',r.rows)});
 function applyHomeTheme(dark) {
  document.body.classList.toggle('dark',dark);
  $('theme').setAttribute('aria-pressed',String(dark));

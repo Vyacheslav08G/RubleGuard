@@ -154,21 +154,15 @@
 .studio-page .nav .workspace-label { color: var(--secondary-text); }
 .studio-page main { padding: 22px clamp(16px, 2.1vw, 36px) 72px; }
 .studio-page .page-heading {
-  position: relative; display: grid; grid-template-columns: minmax(0,1fr) minmax(100px,21%); isolation: isolate;
-  padding: clamp(22px,2.9vw,42px); border: 1px solid var(--edge); border-radius: 26px; gap: 17px 20px;
-  background: var(--mint-banner); align-items: center; overflow: hidden;
+  position: relative; display: grid; grid-template-columns: minmax(0,1fr); isolation: isolate;
+  padding: clamp(20px,2.4vw,32px); border: 1px solid var(--rg-border, var(--edge)); border-radius: var(--rg-radius-lg, 24px); gap: 14px;
+  background: var(--rg-surface, var(--sheet)); align-items: center; overflow: hidden;
 }
 .studio-page .page-title { grid-column: 1; min-width: 0; }
-.studio-page .mint-breadcrumb { color: var(--emerald); padding: 4px 10px; margin: 0 0 10px; font-size: 12px; letter-spacing: 0; text-transform: none; }
-.studio-page .page-heading h1 { color: var(--text); font-size: clamp(31px,3.25vw,51px); font-weight: 650; line-height: 1.07; letter-spacing: -.055em; margin: 0; }
-.studio-page .page-heading p { margin: 8px 0 0; color: var(--secondary-text); font-size: 15px; line-height: 1.45; }
-.studio-page .lab-hero-art {
-  grid-column: 2; grid-row: 1/3; align-self: stretch; pointer-events: none;
-  background: url('/tool-contract.webp') center / contain no-repeat;
-  filter: drop-shadow(0 9px 10px #1d694124); min-height: 140px;
-}
-.studio-page main[data-view="sim"] .lab-hero-art { background-image: url('/tool-simulation.webp'); }
-.studio-page main:is([data-view="quality"],[data-view="auditpanel"]) .lab-hero-art { background-image: url('/tool-laboratory.webp'); }
+.studio-page .mint-breadcrumb { color: var(--rg-accent, var(--emerald)); background: var(--rg-accent-soft, var(--tint)); padding: 4px 10px; margin: 0 0 10px; font-size: 12px; letter-spacing: 0; text-transform: none; }
+.studio-page .page-heading h1 { color: var(--rg-ink, var(--text)); font-size: clamp(26px,2.8vw,38px); font-weight: 600; line-height: 1.12; letter-spacing: -.03em; margin: 0; }
+.studio-page .page-heading p { margin: 8px 0 0; color: var(--rg-ink-muted, var(--secondary-text)); font-size: 15px; line-height: 1.45; }
+.studio-page .lab-hero-art { display: none; }
 .studio-page .page-heading .viewtools { grid-column: 1; margin: 0; justify-content: flex-start; gap: 6px; }
 .studio-page .viewtools button { border-radius: 12px; padding: 8px 13px; min-height: 38px; background: var(--glass); color: var(--text); }
 .studio-page .viewtools #saveDraft { background: var(--button); color: var(--button-text); }
@@ -248,8 +242,7 @@
   .studio-page .nav :is(a:not(.brand),button) { height: 40px; min-height: 40px; flex: 0 0 auto; white-space: nowrap; margin-block: 0; padding-block: 0; align-content: center; }
   .studio-page .nav a[data-view].active { box-shadow: inset 0 -2px var(--emerald); }
   .studio-page main { margin-left: 0; padding: 10px 12px 72px; }
-  .studio-page .page-heading { grid-template-columns: minmax(0,1fr) 84px; padding: 18px; gap: 14px 6px; border-radius: 20px; }
-  .studio-page .lab-hero-art { grid-row: 1; min-height: 80px; }
+  .studio-page .page-heading { grid-template-columns: minmax(0,1fr); padding: 16px; gap: 12px; border-radius: 16px; }
   .studio-page .page-heading .viewtools { grid-column: 1/-1; }
   .studio-page .overview { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
   .studio-page .overview > div, .studio-page .overview > div + div { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: 10px; min-height: 70px; gap: 4px; }
@@ -288,7 +281,7 @@
   .rg-home .brand { font-size: 16px; }
   .rg-home #account { max-width: 9ch; }
   .rg-home .hero-actions a { padding-inline: 9px; font-size: 13px; }
-  .studio-page .page-heading { grid-template-columns: minmax(0,1fr) 55px; }
+  .studio-page .page-heading { grid-template-columns: minmax(0,1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
   .rg-services a { transition: none; }

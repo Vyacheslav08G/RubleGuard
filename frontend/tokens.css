@@ -1,0 +1,130 @@
+/* RubleGuard Unified Design System — single source of truth for light & dark themes.
+ * Constraints: 1 accent color (mint/emerald), 1 font family, 2 weights (400 / 600),
+ * WCAG AA text contrast >= 4.5:1, generous spacing, zero decorative clutter.
+ */
+:root {
+  color-scheme: light;
+
+  /* Surfaces & ink */
+  --rg-bg: #f5f9f7;
+  --rg-surface: #ffffff;
+  --rg-surface-subtle: #ecf5f0;
+  --rg-border: #d4e4dc;
+  --rg-border-strong: #b4cec0;
+  --rg-ink: #11231b;
+  --rg-ink-muted: #455b50;
+
+  /* Single accent (mint / emerald) */
+  --rg-accent: #0a7b50;
+  --rg-accent-hover: #086441;
+  --rg-accent-soft: #e3f4eb;
+  --rg-accent-ink: #ffffff;
+
+  /* Semantic verdict tokens (high contrast >= 4.5:1) */
+  --rg-ok-ink: #086843;
+  --rg-ok-bg: #e3f5ec;
+  --rg-ok-border: #9dd7ba;
+  --rg-warn-ink: #8a4b08;
+  --rg-warn-bg: #fef5e6;
+  --rg-warn-border: #ecc58b;
+  --rg-danger-ink: #a3261e;
+  --rg-danger-bg: #fdeceb;
+  --rg-danger-border: #e8a7a2;
+
+  /* Typography: 1 font family, 2 weights */
+  --rg-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --rg-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --rg-w-regular: 400;
+  --rg-w-bold: 600;
+
+  /* Spacing & radii */
+  --rg-space-1: 4px;
+  --rg-space-2: 8px;
+  --rg-space-3: 12px;
+  --rg-space-4: 16px;
+  --rg-space-5: 24px;
+  --rg-space-6: 36px;
+  --rg-space-7: 56px;
+  --rg-radius-sm: 10px;
+  --rg-radius-md: 16px;
+  --rg-radius-lg: 24px;
+  --rg-radius-pill: 999px;
+  --rg-shadow: 0 8px 28px -18px rgba(10, 48, 30, 0.16);
+  --rg-container: 1120px;
+
+  font-family: var(--rg-font);
+  font-weight: var(--rg-w-regular);
+}
+
+body.dark,
+.studio-page:not(.light) {
+  color-scheme: dark;
+
+  --rg-bg: #0d1712;
+  --rg-surface: #15241d;
+  --rg-surface-subtle: #1c3026;
+  --rg-border: #2a4236;
+  --rg-border-strong: #3b5c4b;
+  --rg-ink: #edf6f1;
+  --rg-ink-muted: #a6beb0;
+
+  --rg-accent: #5ee0a8;
+  --rg-accent-hover: #7aeab9;
+  --rg-accent-soft: #1b3a2c;
+  --rg-accent-ink: #092116;
+
+  --rg-ok-ink: #72e5b1;
+  --rg-ok-bg: #153325;
+  --rg-ok-border: #2a664a;
+  --rg-warn-ink: #f5c36c;
+  --rg-warn-bg: #332713;
+  --rg-warn-border: #6d5020;
+  --rg-danger-ink: #f59a93;
+  --rg-danger-bg: #361816;
+  --rg-danger-border: #72322d;
+
+  --rg-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.55);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
+}
+
+body {
+  margin: 0;
+  font-family: var(--rg-font);
+  font-weight: var(--rg-w-regular);
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--rg-ink);
+  background: var(--rg-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 2px solid var(--rg-accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

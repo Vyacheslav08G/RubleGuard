@@ -34,3 +34,21 @@ def test_home_keeps_voice_and_audit_progress():
     assert 'speechSynthesis' in js
     assert '/api/account/speech' in js
     assert 'renderProgress(host,t)' in js
+
+
+def test_simplified_design_and_guest_mode():
+    html=(ROOT/'index.html').read_text(encoding='utf-8')
+    studio=(ROOT/'studio.html').read_text(encoding='utf-8')
+    js=(ROOT/'site.js').read_text(encoding='utf-8')
+    page=Page();page.feed(html)
+    ids=set(page.ids)
+    assert {'guestDemo','guestBanner','guestUpgrade','dealStepper','why-not-gpt'} <= ids
+    assert '/api/account/guest' in js
+    assert 'verdictCard(' in js and 'updateStepper(' in js
+    assert 'rg-tech-details' in js
+    assert '/tokens.css?v=' in html and '/tokens.css?v=' in studio
+    assert '.webp' not in html and '.webp' not in studio
+    assert html.count('data-step=') == 5
+    assert 'Почему не обычный ChatGPT' in html
+    assert (ROOT/'tokens.css').exists()
+    assert not (ROOT/'landing.css').exists() and not (ROOT/'pro.css').exists()

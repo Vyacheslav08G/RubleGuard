@@ -129,6 +129,26 @@ def test_new_password_security_and_legacy_migration(backend):
     assert a('/api/account/login',{'login':'legacy','password':'legacy-pass-123'})[0]==200
 
 
+def test_guest_demo_session(backend):
+    a,b=client(backend),client(backend)
+    st,r,h=a('/api/account/guest',{})
+    assert st==201 and r['guest'] is True and r['user']['guest'] is True
+    assert r['user']['login'].startswith('guest_')
+    assert 'HttpOnly' in h['Set-Cookie'] and 'SameSite=Strict' in h['Set-Cookie']
+    me=a('/api/account/me')[1]
+    assert me['user']['login']==r['user']['login'] and me['user']['guest'] is True
+    # Guest account cannot be logged into with a password
+    assert b('/api/account/login',{'login':r['user']['login'],'password':'demo-password-123'})[0]==401
+    # Guest sessions are isolated from each other
+    st2,r2,_=b('/api/account/guest',{})
+    assert st2==201 and r2['user']['id']!=r['user']['id']
+    assert a('/api/account/interview/start',{'mode':'offline'})[0]==201
+    assert len(a('/api/account/agent-tasks')[1]['tasks'])==1
+    assert len(b('/api/account/agent-tasks')[1]['tasks'])==0
+    assert a('/api/account/logout',{})[0]==200
+    assert a('/api/account/me')[1]['user'] is None
+
+
 def test_account_module_no_duplicate_functions():
     import ast
     from pathlib import Path
