@@ -1361,6 +1361,12 @@ dialog::backdrop {
 }
 
 /* Responsive Breakpoints (Tablet & Mobile 360-390px) */
+@media (max-width: 1040px) {
+  .rg-home .site-bar nav {
+    display: none;
+  }
+}
+
 @media (max-width: 960px) {
   .rg-home .hero {
     grid-template-columns: 1fr;
@@ -1376,9 +1382,6 @@ dialog::backdrop {
 }
 
 @media (max-width: 780px) {
-  .rg-home .site-bar nav {
-    display: none;
-  }
   .rg-stepper {
     grid-template-columns: repeat(5, minmax(0, 1fr));
     padding: 8px;
