@@ -1,54 +1,47 @@
-/* RubleGuard Unified Design System — Sber-inspired mint & deep emerald fintech palette.
- * 1 accent family (mint / emerald), 1 font family, 2 weights (400 / 600),
- * WCAG AA text contrast >= 4.5:1 in light and dark themes, generous radii & whitespace.
+/* RubleGuard Design Tokens — inspired by Sber Plasma Design System (developers.sber.ru / Sber ID).
+ * Tonal surface hierarchy (#F4F5F6 canvas + #FFFFFF borderless cards),
+ * deep forest-black (#06180E) hero, authentic Sber green (#21A038),
+ * 1 font family, 2 weights (400 / 600), WCAG AA >= 4.5:1 contrast.
  */
 :root {
   color-scheme: light;
 
-  /* Canvas & surfaces */
-  --rg-bg: #eef7f2;
-  --rg-canvas-glow: radial-gradient(ellipse 75% 440px at 92% -40px, rgba(114, 219, 165, 0.30), transparent),
-                    radial-gradient(ellipse 55% 360px at 8% 24%, rgba(162, 238, 212, 0.22), transparent);
+  /* Tonal surfaces — clean neutral cool gray canvas + pure white cards */
+  --rg-bg: #f4f5f6;
   --rg-surface: #ffffff;
-  --rg-surface-subtle: #eaf5ee;
-  --rg-glass: rgba(255, 255, 255, 0.92);
-  --rg-border: #d6e6dd;
-  --rg-border-strong: #b2cec0;
-  --rg-ink: #11291e;
-  --rg-ink-muted: #465d52;
+  --rg-surface-subtle: #eff1f2;
+  --rg-border: #e3e6e8;
+  --rg-border-strong: #cdd2d6;
+  --rg-ink: #14171a;
+  --rg-ink-muted: #5a626a;
 
-  /* Brand gradient & deep emerald hero (matching rubleguard.ru identity) */
-  --rg-brand-grad: linear-gradient(115deg, #89bd25, #0ca65d 52%, #0799b5);
-  --rg-hero-grad: radial-gradient(ellipse at 86% 64%, rgba(21, 170, 136, 0.42), transparent 58%),
-                  linear-gradient(115deg, #063934, #07564f 62%, #078c84);
-  --rg-hero-ink: #ffffff;
-  --rg-hero-muted: #e2f5ee;
-  --rg-hero-dot: #70ee9d;
-  --rg-aura: radial-gradient(ellipse at 50% 45%, rgba(85, 216, 173, 0.26), transparent 68%);
-
-  /* Pastel step card tints (light mode) */
-  --rg-card-mint: linear-gradient(160deg, #ffffff 10%, #d4f4e4 100%);
-  --rg-card-sky: linear-gradient(160deg, #ffffff 10%, #d5effb 100%);
-  --rg-card-lavender: linear-gradient(160deg, #ffffff 10%, #e7e2fb 100%);
-
-  /* Primary accent (emerald green, WCAG AA >= 4.5:1) */
-  --rg-accent: #087a4b;
-  --rg-accent-hover: #06633c;
-  --rg-accent-hero: #138b3d;
-  --rg-accent-hero-hover: #0f7432;
-  --rg-accent-soft: #e2f4ea;
+  /* Authentic Sber Green accent (high contrast >= 4.5:1 where used with text) */
+  --rg-sber: #21a038;
+  --rg-sber-hover: #19872e;
+  --rg-accent: #167c2c;
+  --rg-accent-hover: #116623;
+  --rg-accent-soft: #e7f6ea;
   --rg-accent-ink: #ffffff;
 
-  /* Semantic verdict tokens (high contrast >= 4.5:1) */
-  --rg-ok-ink: #086843;
-  --rg-ok-bg: #e2f5eb;
-  --rg-ok-border: #9bd7b9;
+  /* Deep Sber Forest Hero & Matte Black Footer */
+  --rg-hero-bg: #06180e;
+  --rg-hero-glow: radial-gradient(ellipse 68% 85% at 78% 48%, rgba(33, 160, 56, 0.28), transparent 64%),
+                  radial-gradient(ellipse 45% 60% at 96% 14%, rgba(16, 185, 129, 0.16), transparent 58%);
+  --rg-hero-ink: #ffffff;
+  --rg-hero-muted: rgba(255, 255, 255, 0.76);
+  --rg-footer-bg: #0a0d0b;
+  --rg-footer-ink: rgba(255, 255, 255, 0.72);
+
+  /* Semantic verdict tokens (WCAG AA >= 4.5:1) */
+  --rg-ok-ink: #116d28;
+  --rg-ok-bg: #e7f6ea;
+  --rg-ok-border: #b3e2bd;
   --rg-warn-ink: #8a4b08;
-  --rg-warn-bg: #fef5e6;
-  --rg-warn-border: #ecc58b;
-  --rg-danger-ink: #a3261e;
+  --rg-warn-bg: #fef5e7;
+  --rg-warn-border: #edd09e;
+  --rg-danger-ink: #a8241c;
   --rg-danger-bg: #fdeceb;
-  --rg-danger-border: #e8a7a2;
+  --rg-danger-border: #ecb5b1;
 
   /* Typography: 1 font family, 2 weights */
   --rg-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -62,14 +55,13 @@
   --rg-space-3: 12px;
   --rg-space-4: 16px;
   --rg-space-5: 24px;
-  --rg-space-6: 36px;
-  --rg-space-7: 56px;
+  --rg-space-6: 40px;
+  --rg-space-7: 64px;
   --rg-radius-sm: 12px;
   --rg-radius-md: 20px;
   --rg-radius-lg: 28px;
   --rg-radius-pill: 999px;
-  --rg-shadow: 0 10px 30px -18px rgba(14, 68, 44, 0.18);
-  --rg-shadow-hero: 0 22px 46px -22px rgba(4, 48, 40, 0.34);
+  --rg-shadow: 0 2px 12px rgba(16, 24, 20, 0.04);
   --rg-container: 1160px;
 
   font-family: var(--rg-font);
@@ -80,44 +72,37 @@ body.dark,
 .studio-page:not(.light) {
   color-scheme: dark;
 
-  --rg-bg: #0b1713;
-  --rg-canvas-glow: radial-gradient(ellipse 75% 440px at 92% -40px, rgba(22, 165, 118, 0.18), transparent),
-                    radial-gradient(ellipse 55% 360px at 8% 24%, rgba(16, 130, 120, 0.14), transparent);
-  --rg-surface: #13231c;
-  --rg-surface-subtle: #1b3127;
-  --rg-glass: rgba(19, 35, 28, 0.90);
-  --rg-border: #284236;
-  --rg-border-strong: #395c4c;
-  --rg-ink: #eef7f2;
-  --rg-ink-muted: #aac2b4;
+  --rg-bg: #0b0e0c;
+  --rg-surface: #141916;
+  --rg-surface-subtle: #1d2420;
+  --rg-border: #262f2a;
+  --rg-border-strong: #37433c;
+  --rg-ink: #f2f5f3;
+  --rg-ink-muted: #9da8a1;
 
-  --rg-hero-grad: radial-gradient(ellipse at 86% 64%, rgba(28, 176, 132, 0.34), transparent 58%),
-                  linear-gradient(115deg, #092c28, #0b443e 62%, #0c655f);
-  --rg-aura: radial-gradient(ellipse at 50% 45%, rgba(44, 176, 130, 0.18), transparent 68%);
+  --rg-sber: #2ec24c;
+  --rg-sber-hover: #3fd45d;
+  --rg-accent: #4ad667;
+  --rg-accent-hover: #6ae283;
+  --rg-accent-soft: #132c19;
+  --rg-accent-ink: #07190b;
 
-  --rg-card-mint: linear-gradient(160deg, #162a21 0%, #1a3a2d 100%);
-  --rg-card-sky: linear-gradient(160deg, #15272b 0%, #193640 100%);
-  --rg-card-lavender: linear-gradient(160deg, #1b2430 0%, #242b42 100%);
+  --rg-hero-bg: #071b10;
+  --rg-hero-glow: radial-gradient(ellipse 68% 85% at 78% 48%, rgba(46, 194, 76, 0.24), transparent 64%),
+                  radial-gradient(ellipse 45% 60% at 96% 14%, rgba(16, 185, 129, 0.14), transparent 58%);
+  --rg-footer-bg: #050706;
 
-  --rg-accent: #66e4ad;
-  --rg-accent-hover: #82edb9;
-  --rg-accent-hero: #5be0a4;
-  --rg-accent-hero-hover: #79eab6;
-  --rg-accent-soft: #1a3a2b;
-  --rg-accent-ink: #082317;
-
-  --rg-ok-ink: #72e5b1;
-  --rg-ok-bg: #153325;
-  --rg-ok-border: #2a664a;
+  --rg-ok-ink: #6ee288;
+  --rg-ok-bg: #122a18;
+  --rg-ok-border: #22542e;
   --rg-warn-ink: #f5c36c;
-  --rg-warn-bg: #332713;
-  --rg-warn-border: #6d5020;
+  --rg-warn-bg: #2e2310;
+  --rg-warn-border: #61481c;
   --rg-danger-ink: #f59a93;
-  --rg-danger-bg: #361816;
-  --rg-danger-border: #72322D;
+  --rg-danger-bg: #331614;
+  --rg-danger-border: #6c2d29;
 
-  --rg-shadow: 0 14px 36px -18px rgba(0, 0, 0, 0.55);
-  --rg-shadow-hero: 0 24px 48px -22px rgba(0, 0, 0, 0.65);
+  --rg-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
 }
 
 *,
@@ -128,7 +113,7 @@ body.dark,
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 94px;
+  scroll-padding-top: 84px;
 }
 
 body {
@@ -136,10 +121,9 @@ body {
   font-family: var(--rg-font);
   font-weight: var(--rg-w-regular);
   font-size: 15px;
-  line-height: 1.55;
+  line-height: 1.5;
   color: var(--rg-ink);
-  background: var(--rg-canvas-glow), var(--rg-bg);
-  background-attachment: fixed;
+  background: var(--rg-bg);
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
@@ -149,7 +133,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--rg-accent);
+  outline: 2px solid var(--rg-sber);
   outline-offset: 3px;
 }
 

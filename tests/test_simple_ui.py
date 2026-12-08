@@ -42,7 +42,7 @@ def test_simplified_design_and_guest_mode():
     js=(ROOT/'site.js').read_text(encoding='utf-8')
     page=Page();page.feed(html)
     ids=set(page.ids)
-    assert {'guestDemo','guestBanner','guestUpgrade','guestQuickForm','guestQuickInput','dealStepper','why-not-gpt'} <= ids
+    assert {'guestDemo','guestBanner','guestUpgrade','guestQuickForm','guestQuickInput','dealStepper'} <= ids
     assert html.count('data-preset=') == 3
     assert '/api/account/guest' in js
     assert 'verdictCard(' in js and 'updateStepper(' in js
@@ -50,6 +50,6 @@ def test_simplified_design_and_guest_mode():
     assert '/tokens.css?v=' in html and '/tokens.css?v=' in studio
     assert '.webp' not in html and '.webp' not in studio
     assert html.count('data-step=') == 5
-    assert 'Почему не обычный ChatGPT' in html
+    assert 'ChatGPT' not in html
     assert (ROOT/'tokens.css').exists()
     assert not (ROOT/'landing.css').exists() and not (ROOT/'pro.css').exists()

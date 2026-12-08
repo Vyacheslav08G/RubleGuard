@@ -3,114 +3,134 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#eef7f2">
-  <title>RubleGuard — проверяйте сделки до оплаты</title>
-  <link rel="stylesheet" href="/tokens.css?v=65">
-  <link rel="stylesheet" href="/site.css?v=65">
+  <meta name="theme-color" content="#ffffff">
+  <title>RubleGuard — безопасные сделки с цифровым рублём</title>
+  <link rel="stylesheet" href="/tokens.css?v=66">
+  <link rel="stylesheet" href="/site.css?v=66">
 </head>
 <body class="rg-home">
   <header class="site-bar">
-    <a class="brand" href="/" aria-label="RubleGuard — главная">
-      <span class="brand-mark" aria-hidden="true">₽</span>RubleGuard
-    </a>
-    <div class="bar-tools">
-      <button id="catalogOpen" class="quiet" type="button" aria-haspopup="dialog" aria-label="Меню разделов">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
-        <span>Меню</span>
-      </button>
-      <button id="catalogFind" class="quiet rg-search-pill" type="button" aria-label="Поиск по сайту">
-        <span>Поиск по сайту</span>
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6"/><path d="m15.2 15.2 4.6 4.6"/></svg>
-      </button>
-      <button id="theme" class="quiet icon-btn" type="button" aria-label="Тёмная тема" aria-pressed="false">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.8"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
-      </button>
-      <button id="account" class="quiet" type="button">Войти</button>
+    <div class="site-bar-inner">
+      <a class="brand" href="/" aria-label="RubleGuard — главная">
+        <svg class="brand-emblem" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="rgSberArc" x1="4" y1="28" x2="28" y2="4" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FAED00"/>
+              <stop offset="48%" stop-color="#21A038"/>
+              <stop offset="100%" stop-color="#0087CD"/>
+            </linearGradient>
+          </defs>
+          <circle cx="16" cy="16" r="13.5" stroke="url(#rgSberArc)" stroke-width="3" stroke-dasharray="68 18" stroke-linecap="round"/>
+          <path d="M12.5 22.5V10.5H17.2C19.4 10.5 20.8 11.7 20.8 13.7C20.8 15.7 19.4 16.9 17.2 16.9H10.5M10.5 19.6H17.2" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        RubleGuard
+      </a>
+
+      <nav aria-label="Основные разделы">
+        <a href="#agent">Проверить сделку</a>
+        <a href="#how">Как это работает</a>
+        <a href="/advanced">Лаборатория</a>
+      </nav>
+
+      <div class="bar-tools">
+        <button id="catalogOpen" class="quiet" type="button" aria-haspopup="dialog" aria-label="Меню разделов">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+          <span>Меню</span>
+        </button>
+        <button id="catalogFind" class="icon-btn" type="button" aria-label="Поиск по сайту">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6"/><path d="m15.2 15.2 4.6 4.6"/></svg>
+        </button>
+        <button id="theme" class="icon-btn" type="button" aria-label="Тёмная тема" aria-pressed="false">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.8"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+        </button>
+        <button id="account" type="button">Войти</button>
+      </div>
     </div>
   </header>
 
   <main>
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <p class="hero-badge"><i aria-hidden="true"></i>Учебный проект · без реальных переводов</p>
-        <h1 id="hero-title">Проверяйте сделки до оплаты</h1>
-        <p class="lead">Покупаете с рук или заказываете услугу у незнакомца? Опишите договорённость своими словами — за 2 минуты проверим, когда продавец получит деньги и точно ли они вернутся вам, если что-то пойдёт не так.</p>
+        <p class="hero-eyebrow">Кейс Сбера · Программируемый цифровой рубль</p>
+        <h1 id="hero-title">Безопасная сделка за&nbsp;2&nbsp;минуты</h1>
+        <p class="lead">Опишите покупку с рук своими словами. Проверим условия до перевода — деньги точно дойдут продавцу или вернутся вам.</p>
         <div class="hero-actions">
-          <a class="cta hero-cta-primary" href="#agent" id="heroCta">
+          <a class="cta hero-cta-white" href="#agent" id="heroCta">
             Проверить сделку
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
           </a>
-          <a class="cta hero-cta-secondary" href="#how">Как это работает</a>
+          <span class="hero-meta">Без регистрации · виртуальные суммы</span>
         </div>
-        <p class="hero-footnote">Можно попробовать сразу без регистрации · все суммы виртуальные.</p>
       </div>
 
-      <div class="hero-visual">
-        <aside class="hero-example" aria-label="Пример сделки">
-          <div class="hero-example-top">
+      <aside class="hero-stage" aria-label="Пример безопасной сделки">
+        <div class="hero-stage-top">
+          <div class="hero-stage-deal">
+            <span class="hero-ruble-orb" aria-hidden="true">₽</span>
             <div>
-              <small>Пример покупки</small>
-              <div class="hero-example-title">Ноутбук с рук</div>
-              <div class="hero-example-price">45 000 ₽</div>
-            </div>
-            <span class="hero-example-demo-pill">Демо</span>
-          </div>
-
-          <div class="hero-example-reserve">
-            <i aria-hidden="true"></i>
-            <div>
-              <strong>Виртуальные деньги в резерве</strong>
-              <span>Ждут, пока вы получите и проверите товар</span>
+              <small>Ноутбук с рук</small>
+              <strong>45&nbsp;000&nbsp;₽</strong>
             </div>
           </div>
+          <span class="hero-stage-pill">В резерве</span>
+        </div>
 
-          <div class="hero-example-outcomes">
-            <div>
-              <strong>✓ Товар получен</strong>
-              <span>Вы подтвердили → продавцу 45&nbsp;000&nbsp;₽</span>
-            </div>
-            <div>
-              <strong>↺ Не пришёл за 7 дней</strong>
-              <span>Срок истёк → вам возврат 45&nbsp;000&nbsp;₽</span>
-            </div>
+        <div class="hero-stage-split">
+          <div class="hero-stage-branch">
+            <small>Если товар подошёл</small>
+            <strong>Вы подтвердили</strong>
+            <span>→ 45&nbsp;000&nbsp;₽ продавцу</span>
           </div>
+          <div class="hero-stage-branch refund">
+            <small>Если 7 дней тишины</small>
+            <strong>Срок истёк</strong>
+            <span>→ 45&nbsp;000&nbsp;₽ обратно вам</span>
+          </div>
+        </div>
 
-          <div class="hero-example-verdict">✓ Безопасно: деньги никогда не зависнут</div>
-        </aside>
-      </div>
+        <div class="hero-stage-foot">
+          <i aria-hidden="true"></i>
+          <span>Условия проверены: деньги не заблокируются навсегда</span>
+        </div>
+      </aside>
     </section>
 
     <section id="how" class="section" aria-labelledby="howTitle">
-      <div class="section-head centered">
-        <h2 id="howTitle">Понятно за 3 простых шага</h2>
-        <p class="muted">Не нужно разбираться в договорах или программировании — всё объясняется человеческим языком.</p>
-      </div>
+      <h2 id="howTitle" class="section-title">Как это работает</h2>
       <div class="rg-how-grid">
         <article>
-          <span class="how-num">Шаг 01</span>
-          <h3>Расскажите о сделке</h3>
-          <p>Напишите своими словами, что покупаете, за какую сумму и когда нужно платить. Можно продиктовать голосом или прикрепить договор.</p>
+          <span class="rg-how-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/></svg>
+          </span>
+          <h3>Опишите сделку</h3>
+          <p>Напишите условия обычными словами, продиктуйте голосом или приложите договор.</p>
         </article>
         <article>
-          <span class="how-num">Шаг 02</span>
-          <h3>Мы найдём скрытые риски</h3>
-          <p>Автоматически проверим все варианты событий: нет ли ловушки без возврата, неясного срока или возможности продавца забрать деньги самому.</p>
+          <span class="rg-how-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.8-3 8.4-7 10-4-1.6-7-5.2-7-10V6l7-3z"/><path d="m9 12 2 2 4-4"/></svg>
+          </span>
+          <h3>Проверим риски</h3>
+          <p>Найдём ловушки до оплаты: забытый срок возврата или спорную приёмку товара.</p>
         </article>
         <article>
-          <span class="how-num">Шаг 03</span>
-          <h3>Увидите все исходы заранее</h3>
-          <p>Покажем понятную схему «что будет с деньгами», дадим проверить выплату и возврат на виртуальной сумме и скачать PDF-отчёт.</p>
+          <span class="rg-how-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </span>
+          <h3>Увидите исход</h3>
+          <p>Покажем, когда деньги уйдут продавцу, а когда вернутся вам. Можно прогнать демо и скачать PDF.</p>
         </article>
       </div>
     </section>
 
-    <section id="agent" class="section rg-agent-section" aria-labelledby="agentTitle">
-      <div class="section-head centered">
-        <h2 id="agentTitle">Проверьте свою сделку сейчас</h2>
-        <p class="muted">Пять понятных шагов от описания словами до проверки выплаты и возврата.</p>
-      </div>
-
+    <section id="agent" class="section" aria-labelledby="agentTitle">
       <div class="rg-agent-shell">
+        <div class="rg-agent-top">
+          <div>
+            <h2 id="agentTitle">Проверить сделку</h2>
+            <p>Напишите, что покупаете, за какую сумму и когда нужно платить.</p>
+          </div>
+        </div>
+
         <ol id="dealStepper" class="rg-stepper" aria-label="Шаги проверки сделки">
           <li data-step="1" data-state="active"><span class="step-num">1</span><span class="step-label">Описать</span></li>
           <li data-step="2" data-state="pending"><span class="step-num">2</span><span class="step-label">Уточнить</span></li>
@@ -121,39 +141,36 @@
 
         <p id="demoNotice" class="message" hidden>Локальный демо-режим: данные хранятся до перезапуска.</p>
 
-        <div id="guest" class="rg-guest-card">
-          <h3>Напишите, что вы покупаете или заказываете</h3>
-          <p>Регистрация не нужна: выберите готовый пример или введите свои условия — сразу проверим сделку в гостевой песочнице.</p>
-
+        <div id="guest" class="rg-guest-box">
           <form id="guestQuickForm" class="rg-instant-form">
             <div class="rg-instant-row">
-              <input id="guestQuickInput" type="text" maxlength="2000" aria-label="Опишите вашу сделку" placeholder="Например: покупка ноутбука за 45 000 ₽, оплата после получения, возврат через 7 дней">
-              <button id="guestDemo" class="primary cta" type="submit">Проверить без регистрации →</button>
+              <input id="guestQuickInput" type="text" maxlength="2000" aria-label="Опишите вашу сделку" placeholder="Например: ноутбук с рук за 45 000 ₽, оплата после получения, возврат через 7 дней">
+              <button id="guestDemo" class="primary" type="submit">Проверить →</button>
             </div>
-            <div class="rg-quick-chips" aria-label="Готовые примеры">
-              <span class="rg-chip-label">Попробуйте пример:</span>
-              <button type="button" class="rg-chip" data-preset="laptop">💻 Ноутбук с рук · 45 000 ₽</button>
-              <button type="button" class="rg-chip" data-preset="service">🛠 Заказ услуги · 25 000 ₽</button>
-              <button type="button" class="rg-chip rg-chip-trap" data-preset="trap">⚠️ Ловушка: без возврата</button>
+            <div class="rg-quick-chips" aria-label="Примеры сделок">
+              <span class="rg-chip-label">Примеры:</span>
+              <button type="button" class="rg-chip" data-preset="laptop">Ноутбук · 45 000 ₽</button>
+              <button type="button" class="rg-chip" data-preset="service">Услуга · 25 000 ₽</button>
+              <button type="button" class="rg-chip" data-preset="trap">Сделка без возврата</button>
             </div>
           </form>
 
           <div class="rg-guest-alt">
-            <span>Хотите сохранить историю своих сделок?</span>
+            <span>Проверка работает сразу без регистрации. Аккаунт нужен только для сохранения истории.</span>
             <button id="guestLogin" class="quiet" type="button">Войти или создать аккаунт</button>
           </div>
         </div>
 
         <div id="work" hidden>
           <div id="guestBanner" class="rg-guest-banner" hidden>
-            <span>Вы в гостевом режиме без регистрации. Чтобы сохранить историю сделок надолго, создайте аккаунт.</span>
+            <span>Гостевой режим без регистрации. Чтобы сохранить историю сделок, создайте аккаунт.</span>
             <button id="guestUpgrade" class="quiet" type="button">Создать аккаунт</button>
           </div>
 
           <div class="workspace">
             <aside class="card task-list">
               <h3>Мои сделки</h3>
-              <button id="start" class="primary full" type="button">+ Новая сделка</button>
+              <button id="start" class="primary full" type="button">Новая сделка</button>
               <details class="rg-task-options">
                 <summary>Настройки проверки</summary>
                 <label for="mode">Способ проверки</label>
@@ -162,7 +179,7 @@
                   <option value="offline">Локальный · без LLM</option>
                 </select>
                 <button class="quiet full" id="reload" type="button">Обновить список</button>
-                <button id="startVoice" class="quiet full rg-mic-button" type="button">🎙 Начать голосом</button>
+                <button id="startVoice" class="quiet full rg-mic-button" type="button">Начать голосом</button>
               </details>
               <label for="taskView">Показать</label>
               <select id="taskView">
@@ -177,15 +194,15 @@
             <article class="card task-detail">
               <div id="empty">
                 <div class="rg-compose-head">
-                  <h3>Шаг 1. Опишите сделку своими словами</h3>
-                  <p>Укажите, что покупаете, сумму, когда продавец получит оплату и через сколько дней вернуть деньги.</p>
+                  <h3>Опишите сделку своими словами</h3>
+                  <p>Укажите товар или услугу, сумму и срок возврата.</p>
                 </div>
                 <form id="quickForm" class="rg-chat-compose">
                   <div class="rg-quick-chips" aria-label="Быстрые примеры">
                     <span class="rg-chip-label">Примеры:</span>
-                    <button type="button" class="rg-chip" data-work-preset="laptop">💻 Ноутбук · 45 000 ₽</button>
-                    <button type="button" class="rg-chip" data-work-preset="service">🛠 Услуга · 25 000 ₽</button>
-                    <button type="button" class="rg-chip rg-chip-trap" data-work-preset="trap">⚠️ Ловушка: без возврата</button>
+                    <button type="button" class="rg-chip" data-work-preset="laptop">Ноутбук · 45 000 ₽</button>
+                    <button type="button" class="rg-chip" data-work-preset="service">Услуга · 25 000 ₽</button>
+                    <button type="button" class="rg-chip" data-work-preset="trap">Сделка без возврата</button>
                   </div>
 
                   <label for="quickIntent">Условия договорённости</label>
@@ -193,11 +210,14 @@
 
                   <div class="rg-input-tools" aria-label="Голосовой ввод и загрузка договора">
                     <div id="quickVoice" class="rg-voice">
-                      <button id="quickMic" class="quiet rg-mic-button" type="button" disabled>🎙 Голосом</button>
+                      <button id="quickMic" class="quiet rg-mic-button" type="button" disabled>Продиктовать</button>
                       <small role="status">До 60 сек.</small>
                     </div>
                     <div class="rg-attach-wrap">
-                      <label class="rg-attach-btn" for="quickFile">📎 Прикрепить файл</label>
+                      <label class="rg-attach-btn" for="quickFile">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>
+                        Прикрепить файл
+                      </label>
                       <input id="quickFile" class="rg-sr-file" type="file" accept=".json,.txt,.md,.docx,.pdf,.csv">
                       <span id="fileStatus" class="muted" role="status"></span>
                       <button id="clearFile" type="button" class="quiet" hidden>Убрать</button>
@@ -210,8 +230,8 @@
                   </div>
 
                   <details class="rg-compact-help">
-                    <summary>Какие файлы и голос поддерживаются</summary>
-                    <small>Голос: до 60 сек., распознаётся на сервере. Файлы: PDF (до 10 стр.), DOCX, TXT, MD, CSV, JSON до 512 КБ. <a href="/example-contract.csv" download>Пример CSV</a>. Не загружайте пароли и реальные реквизиты.</small>
+                    <summary>Форматы файлов и голосовой ввод</summary>
+                    <small>Голос до 60 сек., распознаётся на сервере. Файлы: PDF (до 10 стр.), DOCX, TXT, MD, CSV, JSON до 512 КБ. <a href="/example-contract.csv" download>Пример CSV</a>. Не загружайте пароли и реальные реквизиты.</small>
                   </details>
                 </form>
               </div>
@@ -219,7 +239,7 @@
             </article>
           </div>
 
-          <details class="card" id="watchPanel">
+          <details id="watchPanel">
             <summary>Автоконтроль сохранённых сделок <span id="watchBadge" class="pill">Выключен</span></summary>
             <p class="muted">Фоновая перепроверка сохранённых контрактов без изменения исходной сделки.</p>
             <div class="actions">
@@ -234,7 +254,7 @@
             </div>
             <p id="watchSummary" class="muted"></p>
             <details>
-              <summary>Добавить черновик вручную (для экспертов)</summary>
+              <summary>Добавить черновик вручную</summary>
               <label for="watchName">Название <input id="watchName" maxlength="100" value="Контракт для аудита"></label>
               <label for="watchDraft">JSON контракта <textarea id="watchDraft" rows="5" placeholder="Вставьте JSON контракта"></textarea></label>
               <div class="actions">
@@ -250,67 +270,13 @@
       <p id="status" role="status" class="message"></p>
     </section>
 
-    <section id="why-not-gpt" class="section" aria-labelledby="whyTitle">
-      <div class="section-head centered">
-        <h2 id="whyTitle">Почему не обычный ChatGPT</h2>
-        <p class="muted">Чат-бот просто пишет красивый текст. RubleGuard математически проверяет, что ваши деньги не зависнут.</p>
-      </div>
-
-      <div class="rg-compare-grid">
-        <article class="rg-compare-card">
-          <h3>Обычный чат-бот (ChatGPT / GigaChat)</h3>
-          <span class="rg-compare-badge bad">✕ Пропускает ловушку</span>
-          <p>Если написать «переведу 45 000 ₽, оплата после получения, возврат не указывать», чат-бот составит вежливый договор — но не заметит, что при молчании продавца деньги останутся заблокированы навсегда.</p>
-        </article>
-        <article class="rg-compare-card highlight">
-          <h3>RubleGuard</h3>
-          <span class="rg-compare-badge good">✓ Отклоняет с объяснением</span>
-          <p>Переводит договорённость в чёткое правило оплаты, проверяет все возможные сценарии до перевода и заранее предупреждает о тупике, предлагая безопасный возврат по сроку.</p>
-        </article>
-      </div>
-
-      <div class="rg-table-wrap">
-        <table class="rg-table">
-          <thead>
-            <tr>
-              <th>Что проверяем</th>
-              <th>Обычный чат-бот</th>
-              <th>RubleGuard</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Понимает обычные слова без терминов</td>
-              <td>Да</td>
-              <td>Да (текст, голос и файл договора)</td>
-            </tr>
-            <tr>
-              <td>Находит логические ловушки до оплаты</td>
-              <td>Нет</td>
-              <td>Да, формальный верификатор правил</td>
-            </tr>
-            <tr>
-              <td>Гарантирует, что деньги не зависнут навсегда</td>
-              <td>Нет</td>
-              <td>Да, выплата или возврат достижимы всегда</td>
-            </tr>
-            <tr>
-              <td>Даёт проверить выплату и возврат на демо-сумме</td>
-              <td>Нет</td>
-              <td>Да, встроенная песочница без двойных списаний</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <details id="expertTools" class="rg-expert-tools card">
-      <summary>Для экспертов и жюри · лаборатория и проверка 50 сценариев</summary>
+    <details id="expertTools" class="rg-expert-tools">
+      <summary>Для экспертов · техническая лаборатория и проверка 50 сценариев</summary>
       <div class="rg-expert-body">
         <div class="rg-expert-banner">
           <div>
-            <strong>Техническая лаборатория RubleGuard</strong>
-            <p>Ручной конструктор правил оплаты (DSL), граф состояний, симулятор атак, сравнение сценариев и отчёты.</p>
+            <strong>Лаборатория RubleGuard</strong>
+            <p>Ручной конструктор правил (DSL), граф состояний, симулятор атак и сравнение сценариев.</p>
           </div>
           <a class="cta" href="/advanced">Открыть лабораторию →</a>
         </div>
@@ -324,7 +290,7 @@
           <div class="row">
             <div>
               <h3>Проверка верификатора (50 сценариев)</h3>
-              <p class="muted">Собственный тестовый набор: 30 корректных сделок и 20 ловушек.</p>
+              <p class="muted">Тестовый набор: 30 корректных сделок и 20 ловушек.</p>
             </div>
             <button id="bench" class="quiet" type="button">Запустить 50 проверок</button>
           </div>
@@ -335,10 +301,15 @@
   </main>
 
   <footer>
-    <span>RubleGuard · Учебная модель. Все суммы виртуальные, подключений к Банку России и реальных переводов нет.</span>
-    <div class="rg-footer-links">
-      <a href="/advanced">Для экспертов</a>
-      <a href="#agent">Проверить сделку ↑</a>
+    <div class="rg-footer-inner">
+      <div>
+        <span class="rg-footer-brand">RubleGuard</span>
+        <span>Учебный прототип кейса Сбера. Все суммы виртуальные, реальных переводов нет.</span>
+      </div>
+      <div class="rg-footer-links">
+        <a href="/advanced">Лаборатория</a>
+        <a href="#agent">Проверить сделку</a>
+      </div>
     </div>
   </footer>
 
@@ -397,17 +368,16 @@
 
   <dialog id="catalog" class="rg-menu" aria-labelledby="catalogTitle">
     <div class="rg-menu-head">
-      <h2 id="catalogTitle">Навигация по сайту</h2>
+      <h2 id="catalogTitle">Навигация</h2>
       <button id="catalogClose" class="quiet" type="button" aria-label="Закрыть меню">×</button>
     </div>
     <label for="catalogSearch">Поиск по разделам</label>
     <input id="catalogSearch" type="search" placeholder="Например, симулятор или проверка">
     <div class="rg-menu-grid">
       <section>
-        <h3>Для покупателей</h3>
+        <h3>Основное</h3>
         <a href="#agent">Проверить сделку</a>
         <a href="#how">Как это работает</a>
-        <a href="#why-not-gpt">Почему не ChatGPT</a>
       </section>
       <section>
         <h3>Для экспертов</h3>
@@ -420,6 +390,6 @@
     <p id="catalogEmpty" hidden>Нет подходящих разделов.</p>
   </dialog>
 
-  <script src="/site.js?v=65"></script>
+  <script src="/site.js?v=66"></script>
 </body>
 </html>
