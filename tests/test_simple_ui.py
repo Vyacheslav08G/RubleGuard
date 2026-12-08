@@ -42,7 +42,8 @@ def test_simplified_design_and_guest_mode():
     js=(ROOT/'site.js').read_text(encoding='utf-8')
     page=Page();page.feed(html)
     ids=set(page.ids)
-    assert {'guestDemo','guestBanner','guestUpgrade','dealStepper','why-not-gpt'} <= ids
+    assert {'guestDemo','guestBanner','guestUpgrade','guestQuickForm','guestQuickInput','dealStepper','why-not-gpt'} <= ids
+    assert html.count('data-preset=') == 3
     assert '/api/account/guest' in js
     assert 'verdictCard(' in js and 'updateStepper(' in js
     assert 'rg-tech-details' in js

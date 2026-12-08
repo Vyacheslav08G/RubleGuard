@@ -33,12 +33,19 @@ function passwordHints(){
  const match=$('passwordMatch');match.dataset.ok=String(!!confirm&&value===confirm);match.textContent=!confirm?'Введите пароль повторно.':value===confirm?'✓ Пароли совпадают.':'○ Пароли пока не совпадают.';
 }
 
+const presets={
+ laptop:()=>($('mode').value==='gigachat'?liveExample:offlineExample),
+ service:()=>($('mode').value==='gigachat'?'Заказ ремонта и настройки техники за 25 000 рублей. Оплата после приёмки услуги, если не выполнено за 14 дней — вернуть деньги.':'Услуга на 25000 рублей, возврат через 14 дней'),
+ trap:()=>'Оплата 45 000 рублей без возврата, деньги блокируются навсегда, если продавец перестанет отвечать.'
+};
 function openAuth(forceRegister=false){if(forceRegister)registration=true;authMode();$('loginDialog').showModal()}
 $('account').onclick=()=>user?action(async()=>{stopVoice();await api('/api/account/logout',{});user=null;tasks=[];renderedHistorySignature=null;summaryCache.clear();selected=null;newConversation=false;await refreshUser()}):openAuth(false);
 $('guestLogin').onclick=()=>openAuth(false);
 $('guestUpgrade').onclick=()=>openAuth(true);
-$('guestDemo').onclick=()=>action(async()=>{const d=await api('/api/account/guest',{});user=d.user;await refreshUser();$('quickIntent').focus()});
-$('heroCta').onclick=()=>{if(!user&&$('guestDemo')){$('agent').scrollIntoView({behavior:'smooth'})}};
+$('guestQuickForm').onsubmit=e=>{e.preventDefault();action(async()=>{const draft=$('guestQuickInput').value.trim();const d=await api('/api/account/guest',{});user=d.user;await refreshUser();if(draft){$('guestQuickInput').value='';const t=await startConversation();await api('/api/account/interview/message',{id:t.id,revision:t.revision,message:draft,auto_prepare:true});await refresh(true)}else{$('quickIntent').focus()}})};
+for(const chip of document.querySelectorAll('[data-preset]'))chip.onclick=()=>{const fn=presets[chip.dataset.preset];if(!fn)return;$('guestQuickInput').value=fn();$('guestDemo').focus()};
+for(const chip of document.querySelectorAll('[data-work-preset]'))chip.onclick=()=>{const fn=presets[chip.dataset.workPreset];if(!fn)return;$('quickIntent').value=fn();$('quickIntent').focus()};
+$('heroCta').onclick=()=>{requestAnimationFrame(()=>{(user?$('quickIntent'):$('guestQuickInput'))?.focus()})};
 $('closeAuth').onclick=()=>{if(!authBusy)$('loginDialog').close()};$('loginDialog').addEventListener('cancel',e=>{if(authBusy)e.preventDefault()});function authMode(){
  const p=$('password'),verify=!!emailChallenge;
  $('authTitle').textContent=verify?'Подтвердите почту':registration?'Создать аккаунт':'Вход';
