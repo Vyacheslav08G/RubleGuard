@@ -63,13 +63,14 @@ def extract_bounded(ext,raw):
 def submit(uid,data):
     name=data.get('name')
     mode=data.get('mode','gigachat')
+    bilateral=data.get('bilateral',False)
     encoded=data.get('file')
     request=data.get('message','Проверь и исправь контракт, проверь выплату и возврат.')
     if not isinstance(name,str) or not 1<=len(name)<=120 or '/' in name or '\\' in name or any(ord(c)<32 for c in name):
         raise accounts.AccountError('Некорректное имя файла.')
     ext=Path(name).suffix.lower()
     if ext not in EXTENSIONS:raise accounts.AccountError('Поддерживаются JSON DSL, TXT, MD, DOCX, CSV и текстовый PDF.')
-    if mode not in ('gigachat','offline') or not isinstance(request,str) or len(request)>2000:
+    if mode not in ('gigachat','offline') or type(bilateral) is not bool or not isinstance(request,str) or len(request)>2000:
         raise accounts.AccountError('Проверьте режим и описание задачи.')
     if mode=='gigachat' and not ai.configured():raise accounts.AccountError('GigaChat не настроен.',503)
     if not isinstance(encoded,str) or len(encoded)>((MAX_FILE+2)//3)*4:
@@ -93,7 +94,7 @@ def submit(uid,data):
         except (ValueError,TypeError,KeyError,RecursionError):
             raise accounts.AccountError('Нужен JSON DSL v1 с корректной структурой. Ошибочные правила внутри DSL допустимы.',422) from None
         meta.update(scope='dsl_repair',original=contract)
-        return rt.create(uid,{**{k:contract[k] for k in TERMS},'mode':mode,'draft':contract},document=meta)
+        return rt.create(uid,{**{k:contract[k] for k in TERMS},'mode':mode,'draft':contract,'bilateral':bilateral},document=meta)
     if ext=='.csv':
         # One deal, no implicit currency conversions or silently ignored rows.
         try:
@@ -110,12 +111,12 @@ def submit(uid,data):
         except (ValueError,csv.Error):
             raise accounts.AccountError('CSV: заголовок kind,amount_kopecks,deadline_days и одна строка сделки. Сумма в целых копейках, срок в днях.',422) from None
         meta.update(scope='structured_terms',source_text=text)
-        return rt.create(uid,{**terms,'mode':mode},document=meta)
+        return rt.create(uid,{**terms,'mode':mode,'bilateral':bilateral},document=meta)
     if len(text)>MAX_TEXT:
         raise accounts.AccountError('Текст длиннее 8000 символов. Загрузите только раздел с условиями платежа.',422)
     meta['source_text']=text
     meta['evidence']=document_evidence.inspect(text)
-    state=rt.new_state(None,mode,None,None)
+    state=rt.new_state(None,mode,None,None,bilateral=bilateral)
     state.update(document=meta,document_pending=True)
     return rt.enqueue_state(uid,state)
 

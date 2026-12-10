@@ -1,68 +1,167 @@
-/* RubleGuard Design Tokens — inspired by Sber Plasma Design System (developers.sber.ru / Sber ID).
- * Tonal surface hierarchy (#F4F5F6 canvas + #FFFFFF borderless cards),
- * deep forest-black (#06180E) hero, authentic Sber green (#21A038),
- * 1 font family, 2 weights (400 / 600), WCAG AA >= 4.5:1 contrast.
+/* RubleGuard Design Tokens — Official Sber Ecosystem Palette & Liquid Glass Surfaces.
+ * Self-hosted Golos Text & JetBrains Mono, #F3F7F5 airy canvas, pure #FFFFFF 24–32px cards,
+ * vibrant Sber emerald-teal hero gradient, #E5F2E8 mint proof block, #0A1B13 footer.
+ * WCAG AA >= 4.5:1 verified across light & dark themes.
  */
+
+@font-face {
+  font-family: "Golos Text";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/golos-text-cyrillic-ext.woff2") format("woff2");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: "Golos Text";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/golos-text-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Golos Text";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/golos-text-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Golos Text";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/golos-text-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-cyrillic-ext.woff2") format("woff2");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
   color-scheme: light;
 
-  /* Tonal surfaces — clean neutral cool gray canvas + pure white cards */
-  --rg-bg: #f4f5f6;
+  /* Official Sber light surfaces (#F3F7F5 airy canvas + pure #FFFFFF cards + #E5F2E8 mint) */
+  --rg-bg: #f3f7f5;
   --rg-surface: #ffffff;
-  --rg-surface-subtle: #eff1f2;
-  --rg-border: #e3e6e8;
-  --rg-border-strong: #cdd2d6;
-  --rg-ink: #14171a;
-  --rg-ink-muted: #5a626a;
+  --rg-surface-subtle: #eaf1ed;
+  --rg-mint-banner: #e5f2e8;
+  --rg-border: #dce6e0;
+  --rg-border-strong: #c2d1c8;
+  --rg-ink: #0c1a13;
+  --rg-ink-muted: #4b5d53;
 
-  /* Authentic Sber Green accent (high contrast >= 4.5:1 where used with text) */
+  /* Sber Ecosystem Accents — WCAG AA >= 4.5:1 on white/mint fills */
   --rg-sber: #21a038;
-  --rg-sber-hover: #19872e;
-  --rg-accent: #167c2c;
-  --rg-accent-hover: #116623;
-  --rg-accent-soft: #e7f6ea;
+  --rg-sber-hover: #17862c;
+  --rg-accent: #0d7322;
+  --rg-accent-top: #13842b;
+  --rg-accent-hover: #0a5c1b;
+  --rg-accent-soft: #e4f3e7;
   --rg-accent-ink: #ffffff;
 
-  /* Deep Sber Forest Hero & Matte Black Footer */
-  --rg-hero-bg: #06180e;
-  --rg-hero-glow: radial-gradient(ellipse 68% 85% at 78% 48%, rgba(33, 160, 56, 0.28), transparent 64%),
-                  radial-gradient(ellipse 45% 60% at 96% 14%, rgba(16, 185, 129, 0.16), transparent 58%);
+  /* Liquid Glass navigation surface */
+  --rg-glass-bg: rgba(255, 255, 255, 0.80);
+  --rg-glass-border: rgba(255, 255, 255, 0.86);
+  --rg-glass-shadow: 0 12px 34px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  --rg-glass-pill-hover: rgba(13, 115, 34, 0.08);
+  --rg-glass-pill-active: rgba(13, 115, 34, 0.14);
+
+  /* Motion curve & timing tokens */
+  --rg-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --rg-ease-snap: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --rg-dur-fast: 140ms;
+  --rg-dur-mid: 260ms;
+  --rg-dur-smooth: 340ms;
+
+  /* Supporting Sber product icon tints */
+  --rg-teal-bg: #e1f4f6;
+  --rg-teal-ink: #096470;
+  --rg-amber-bg: #fef3e1;
+  --rg-amber-ink: #8a4b06;
+  --rg-blue-bg: #e8f1fd;
+  --rg-blue-ink: #1158b8;
+
+  /* Bright Official Sber Emerald-Teal Hero & Deep Sber Forest Footer */
+  --rg-hero-bg: #085d3d;
+  --rg-hero-grad: linear-gradient(125deg, #054d3a 0%, #096442 52%, #0e763e 100%);
+  --rg-hero-border: rgba(255, 255, 255, 0.22);
   --rg-hero-ink: #ffffff;
-  --rg-hero-muted: rgba(255, 255, 255, 0.76);
-  --rg-footer-bg: #0a0d0b;
-  --rg-footer-ink: rgba(255, 255, 255, 0.72);
+  --rg-hero-muted: #ffffff;
+  --rg-hero-subtle: #f4fcf7;
+  --rg-footer-bg: #0a1b13;
+  --rg-footer-ink: rgba(255, 255, 255, 0.82);
 
   /* Semantic verdict tokens (WCAG AA >= 4.5:1) */
-  --rg-ok-ink: #116d28;
-  --rg-ok-bg: #e7f6ea;
-  --rg-ok-border: #b3e2bd;
-  --rg-warn-ink: #8a4b08;
-  --rg-warn-bg: #fef5e7;
-  --rg-warn-border: #edd09e;
-  --rg-danger-ink: #a8241c;
-  --rg-danger-bg: #fdeceb;
-  --rg-danger-border: #ecb5b1;
+  --rg-ok-ink: #0d6a21;
+  --rg-ok-bg: #e5f5e8;
+  --rg-ok-border: #b3e0bb;
+  --rg-warn-ink: #824505;
+  --rg-warn-bg: #fef4e4;
+  --rg-warn-border: #eccd98;
+  --rg-danger-ink: #a81f18;
+  --rg-danger-bg: #fdebe9;
+  --rg-danger-border: #ecb2ad;
 
-  /* Typography: 1 font family, 2 weights */
-  --rg-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --rg-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  /* Typography */
+  --rg-font: "Golos Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  --rg-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --rg-w-regular: 400;
+  --rg-w-medium: 500;
   --rg-w-bold: 600;
 
-  /* Spacing & radii */
+  /* Spacing, radii & Sber elevation */
   --rg-space-1: 4px;
   --rg-space-2: 8px;
   --rg-space-3: 12px;
   --rg-space-4: 16px;
   --rg-space-5: 24px;
   --rg-space-6: 40px;
-  --rg-space-7: 64px;
-  --rg-radius-sm: 12px;
-  --rg-radius-md: 20px;
-  --rg-radius-lg: 28px;
+  --rg-space-7: 56px;
+  --rg-radius-sm: 14px;
+  --rg-radius-md: 24px;
+  --rg-radius-lg: 32px;
   --rg-radius-pill: 999px;
-  --rg-shadow: 0 2px 12px rgba(16, 24, 20, 0.04);
-  --rg-container: 1160px;
+  --rg-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
+  --rg-container: 1240px;
 
   font-family: var(--rg-font);
   font-weight: var(--rg-w-regular);
@@ -72,37 +171,52 @@ body.dark,
 .studio-page:not(.light) {
   color-scheme: dark;
 
-  --rg-bg: #0b0e0c;
-  --rg-surface: #141916;
-  --rg-surface-subtle: #1d2420;
-  --rg-border: #262f2a;
-  --rg-border-strong: #37433c;
-  --rg-ink: #f2f5f3;
-  --rg-ink-muted: #9da8a1;
+  --rg-bg: #0b1410;
+  --rg-surface: #131e18;
+  --rg-surface-subtle: #1b2a22;
+  --rg-mint-banner: #102519;
+  --rg-border: #25362c;
+  --rg-border-strong: #374e41;
+  --rg-ink: #f1f6f3;
+  --rg-ink-muted: #9eb0a5;
 
-  --rg-sber: #2ec24c;
-  --rg-sber-hover: #3fd45d;
-  --rg-accent: #4ad667;
-  --rg-accent-hover: #6ae283;
-  --rg-accent-soft: #132c19;
-  --rg-accent-ink: #07190b;
+  --rg-sber: #38ca58;
+  --rg-sber-hover: #53da70;
+  --rg-accent: #38ca58;
+  --rg-accent-top: #46d766;
+  --rg-accent-hover: #53da70;
+  --rg-accent-soft: #14301f;
+  --rg-accent-ink: #04140b;
 
-  --rg-hero-bg: #071b10;
-  --rg-hero-glow: radial-gradient(ellipse 68% 85% at 78% 48%, rgba(46, 194, 76, 0.24), transparent 64%),
-                  radial-gradient(ellipse 45% 60% at 96% 14%, rgba(16, 185, 129, 0.14), transparent 58%);
-  --rg-footer-bg: #050706;
+  --rg-glass-bg: rgba(14, 24, 18, 0.74);
+  --rg-glass-border: rgba(255, 255, 255, 0.15);
+  --rg-glass-shadow: 0 12px 36px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --rg-glass-pill-hover: rgba(56, 202, 88, 0.14);
+  --rg-glass-pill-active: rgba(56, 202, 88, 0.22);
 
-  --rg-ok-ink: #6ee288;
-  --rg-ok-bg: #122a18;
-  --rg-ok-border: #22542e;
-  --rg-warn-ink: #f5c36c;
-  --rg-warn-bg: #2e2310;
-  --rg-warn-border: #61481c;
-  --rg-danger-ink: #f59a93;
-  --rg-danger-bg: #331614;
-  --rg-danger-border: #6c2d29;
+  --rg-teal-bg: #112b30;
+  --rg-teal-ink: #6ee0ec;
+  --rg-amber-bg: #2d210e;
+  --rg-amber-ink: #f7c772;
+  --rg-blue-bg: #12243b;
+  --rg-blue-ink: #82b8ff;
 
-  --rg-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+  --rg-hero-bg: #074734;
+  --rg-hero-grad: linear-gradient(125deg, #053e30 0%, #09563b 52%, #0e6939 100%);
+  --rg-hero-border: rgba(255, 255, 255, 0.18);
+  --rg-footer-bg: #050c08;
+
+  --rg-ok-ink: #72e68c;
+  --rg-ok-bg: #112a18;
+  --rg-ok-border: #235731;
+  --rg-warn-ink: #f7c772;
+  --rg-warn-bg: #2c210e;
+  --rg-warn-border: #63491b;
+  --rg-danger-ink: #ff9c94;
+  --rg-danger-bg: #311513;
+  --rg-danger-border: #6f2e29;
+
+  --rg-shadow: 0 6px 28px rgba(0, 0, 0, 0.36);
 }
 
 *,
@@ -113,7 +227,8 @@ body.dark,
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 84px;
+  scroll-padding-top: 92px;
+  scrollbar-color: var(--rg-border-strong) transparent;
 }
 
 body {
@@ -121,11 +236,22 @@ body {
   font-family: var(--rg-font);
   font-weight: var(--rg-w-regular);
   font-size: 15px;
-  line-height: 1.5;
+  line-height: 1.55;
   color: var(--rg-ink);
   background: var(--rg-bg);
+  caret-color: var(--rg-accent);
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--rg-accent-soft);
+  color: var(--rg-ink);
+}
+
+body.dark ::selection {
+  background: #1c4d2a;
+  color: #ffffff;
 }
 
 [hidden] {
@@ -133,8 +259,20 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--rg-sber);
+  outline: 2px solid var(--rg-accent);
   outline-offset: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -144,7 +282,7 @@ body {
   *,
   *::before,
   *::after {
-    transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }

@@ -40,7 +40,18 @@ window всегда строка "before" или "after", не число. actor
 """
 TERMS = ("kind", "amount", "deadline")
 REASONS = {"missing_amount", "missing_deadline", "missing_kind", "circular",
-           "contradiction", "no_exit", "unsafe_payout"}
+           "contradiction", "no_exit", "unsafe_payout", "unsupported_terms"}
+SAFETY_REASONS = ('circular', 'contradiction', 'no_exit', 'unsafe_payout', 'unsupported_terms')
+
+
+class IncompleteReview(OSError):
+    """The provider failed after semantic review had begun."""
+
+    def __init__(self, reason):
+        super().__init__('GigaChat semantic review interrupted')
+        self.reason = reason
+
+
 CLARIFY = """Если согласованного безопасного контракта нет, верни ровно
 {"action":"clarify","reason":"код","questions":["конкретный вопрос сторонам"]}.
 Коды: missing_amount — сумма не согласована; missing_deadline — срок не согласован;
@@ -106,6 +117,7 @@ QUESTIONS = {
     "contradiction": "Какое из несовместимых правил выплаты стороны выбирают?",
     "no_exit": "Согласуйте возврат покупателю при истечении срока без подтверждения.",
     "unsafe_payout": "Какое обязательное подтверждение исполнения должно предшествовать выплате?",
+    "unsupported_terms": "Уточните условия. Эта модель поддерживает одну полную выплату и один полный возврат в календарных днях.",
 }
 
 
@@ -135,6 +147,9 @@ def text_guard(intent):
                  r"(?:без (?:необходимого )?(?:подтверждени|приемки|получения)|"
                  r"даже если [^.!?;]{0,35}не принял)", text):
         return "unsafe_payout"
+    if re.search(r"\b(?:(?:оплата|выплата|платеж) частями|в (?:два|три|четыре|[2-9]) платежа|"
+                 r"первый транш|первый платеж|в рассрочку|\d+ рабочих дней|\d+ банковских дней)\b", text):
+        return "unsupported_terms"
     # Missing values only when the text itself explicitly says so.
     unknown = r"(?:не согласован|не определ|не установлен|не задан|неизвест|не назван|не оговор|надо выбрать|нужно выбрать|еще не решил|пока не решил|не выбрал|обсудим позже)"
     if re.search(r"(?:срок|дедлайн|дата истечения)[^.!?;]{0,60}" + unknown, text) or re.search(
@@ -227,7 +242,7 @@ def choose(initial, review, revision, *, intent="", imported=False):
 
 
 # Production-only: extract typed terms, compile rules deterministically.
-LIVE_PROTOCOL = "live-v1.2.6-disjoint-functions"
+LIVE_PROTOCOL = "live-v1.3-strict-agreement"
 # The experimental prompts remain frozen. Native function arguments replace
 # free-text JSON only for the working agent.
 LIVE_REVIEW = """Ты независимый аналитик учебного платежа. Выбери ровно одну функцию: propose_terms или request_clarification.
@@ -239,6 +254,7 @@ deposit — покупатель подтвердил возврат имуще�
 conditional — внешнее событие подтвердил оракул (даже если это доставка).
 propose_terms: kind, amount (копейки, рубли умножить на 100), deadline (дни), без reason и questions.
 request_clarification: reason, questions, если данные отсутствуют или условия несовместимы.
+Используй unsupported_terms, если существенное условие не представимо одной выплатой и одним возвратом.
 Не спрашивай повторно явно заданные данные. Выплата продавцу после подтверждения,
 возврат покупателю при истечении срока. Не выдумывай условия. Не игнорируй риск."""
 LIVE_GENERATOR = "Первичный извлекатель. " + LIVE_REVIEW
@@ -454,7 +470,7 @@ def model_evidence_summary(value):
     if review_terms(normalized):
         return {"action": "propose", **{k: normalized[k] for k in TERMS}}
     if clarification(normalized):
-        return {"action": "clarify", "reason": normalized["reason"], "questions": normalized["questions"]}
+        return clarify(normalized["reason"])
     if isinstance(value,dict) and value.get("action") == "clarify":
         return {"action":"invalid_clarification"}
     return {"action": "invalid"}
@@ -462,6 +478,14 @@ def model_evidence_summary(value):
 
 def live_cycle(intent, *, initial=None, use_initial=False, guard_intent=None):
     """Bounded semantic review. Return proposals, never execute a payment."""
+    from ai_engine import ai
+    with ai.collect_usage() as entries:
+        result = _live_cycle(intent, initial=initial, use_initial=use_initial, guard_intent=guard_intent)
+    result['consensus']['usage'] = ai.usage_summary(entries)
+    return result
+
+
+def _live_cycle(intent, *, initial, use_initial, guard_intent):
     from ai_engine import ai
     from ai_engine.experiment import parse
     from ai_engine.deal_risks import assess_risk
@@ -471,7 +495,8 @@ def live_cycle(intent, *, initial=None, use_initial=False, guard_intent=None):
         result = clarify(blocker)
         return {"questions": result["questions"], "consensus": {
             "protocol": PROTOCOL, "live_protocol": LIVE_PROTOCOL, "decision": "explicit_intent_guard",
-            "calls": 0, "reason": blocker, "requires_confirmation": True}}
+            "calls": 0, "reason": blocker, "requires_confirmation": True,
+            "checks": [{"stage": "intent", "status": "blocked"}]}}
     if not ai.configured():
         raise ValueError("GigaChat не настроен")
     # For dialogue, a current fragment must not override earlier user conditions.
@@ -486,30 +511,30 @@ def live_cycle(intent, *, initial=None, use_initial=False, guard_intent=None):
     calls = 0
     response_formats = []
 
-    def ask(prompt, system):
+    def ask(prompt, system, role):
         nonlocal calls
         calls += 1
-        response = ai.chat(prompt, system=system + evidence_note, structured=True)
+        response = ai.for_role(role, ai.chat, prompt, system=system + evidence_note, structured=True)
         response_formats.append(response.get("format", "text"))
         if response.get("mode") != "gigachat":
             raise ValueError("Live model required")
         try:
-            return response["answer"], parse(response["answer"])
-        except (ValueError, KeyError, TypeError):
-            return response.get("answer"), None
+            return parse(response["answer"])
+        except (ValueError, KeyError, TypeError, RecursionError):
+            return None
 
-    if use_initial:
-        raw = json.dumps(initial, ensure_ascii=False)
-    else:
-        raw, initial = ask(intent, LIVE_GENERATOR)
-    raw_review, review = ask(intent, LIVE_REVIEW)
-    diagnostic = compose(**{k: initial[k] for k in TERMS}) if review_terms(initial) else initial
-    # Use validated typed summaries rather than feeding malformed raw JSON or
-    # a large graph back into the model. The final verifier still runs locally.
-    context = {"intent": intent, "draft": model_evidence_summary(initial),
-               "independent_review": model_evidence_summary(review),
-               "verification_errors": verify(diagnostic)["errors"] if safe(diagnostic) else []}
-    _, revision = ask(json.dumps(context, ensure_ascii=False), LIVE_REVISION)
+    if not use_initial:
+        initial = ask(intent, LIVE_GENERATOR, "interviewer")
+    review = None
+    try:
+        review = ask(intent, LIVE_REVIEW, "critic")
+        # Typed summaries keep malformed model output out of the revision input.
+        context = {"intent": intent, "draft": model_evidence_summary(initial),
+                   "independent_review": model_evidence_summary(review)}
+        revision = ask(json.dumps(context, ensure_ascii=False), LIVE_REVISION, "revision")
+    except OSError as exc:
+        reasons = {v['reason'] for v in (normalized_decision(initial), normalized_decision(review)) if clarification(v)}
+        raise IncompleteReview(next((r for r in SAFETY_REASONS if r in reasons), None)) from exc
     initial_alias = corroborated_alias_terms(initial, review)
     revision_alias = corroborated_alias_terms(revision, review)
     values = (initial_alias or initial, review, revision_alias or revision)
@@ -535,11 +560,34 @@ def live_cycle(intent, *, initial=None, use_initial=False, guard_intent=None):
         chosen, decision = None, "reject_invalid_objection"
     if evidence and safe(chosen) and any(chosen[k] != evidence[k] for k in evidence):
         chosen, decision = None, "reject_numeric_evidence_conflict"
-    # Stronger production restriction: do not propose a single unsupported answer.
+    # A revision sees the original extraction. It cannot substitute for an independent vote.
+    typed = [normalized_decision(v) for v in values]
+    objections = {v['reason'] for v in typed if clarification(v)}
+    safety_reason = next((r for r in SAFETY_REASONS if r in objections), None)
+    if safety_reason:
+        chosen, decision = clarify(safety_reason), 'safety_objection'
+    proposals = {tuple(v[k] for k in TERMS) for v in typed if review_terms(v)}
+    if safe(chosen) and len(proposals) > 1:
+        chosen, decision = None, "reject_conflicting_terms"
+    grounded = decision in ("explicit_template_corroborated", "numeric_evidence_consensus")
+    if safe(chosen) and not grounded and not all(review_terms(v) for v in typed[:2]):
+        chosen, decision = None, "reject_missing_independent_review"
     if decision == "uncontested_review_compose":
         chosen, decision = None, "reject_single_source"
+    checks = [{"stage": "intent", "status": "passed"},
+              {"stage": "typed_decisions", "status": "passed" if any(v is not None for v in typed) else "blocked"},
+              {"stage": "semantic_agreement", "status": "passed" if safe(chosen) else "blocked"}]
     if safe(chosen):
         chosen = compose(**{k: chosen[k] for k in TERMS})
+        verdict = verify(chosen)
+        checks.append({"stage": "dsl_verifier", "status": "passed" if verdict["ok"] else "blocked"})
+        if verdict["ok"]:
+            graph_ok = not explore(chosen)["counterexamples"]
+            checks.append({"stage": "model_check", "status": "passed" if graph_ok else "blocked"})
+            if not graph_ok:
+                chosen, decision = None, "reject_counterexample"
+        else:
+            chosen, decision = None, "reject_contract_verification"
     meta = {"protocol": PROTOCOL, "live_protocol": LIVE_PROTOCOL,
             "decision": decision, "calls": calls,
             "requires_confirmation": True, "verified": safe(chosen),
@@ -548,6 +596,7 @@ def live_cycle(intent, *, initial=None, use_initial=False, guard_intent=None):
             "compiled_deterministically": safe(chosen),
             "numeric_evidence": evidence,
             "response_formats": response_formats,
+            "checks": checks,
             "explicit_template": template,
             "model_evidence": {name: model_evidence_summary(value)
                                for name, value in zip(("generator", "reviewer", "revision"), values)},
@@ -557,7 +606,7 @@ def live_cycle(intent, *, initial=None, use_initial=False, guard_intent=None):
                 for v in values) if template else None}
     if clarification(chosen):
         meta["reason"] = chosen["reason"]
-        return {"questions": chosen["questions"], "consensus": meta}
+        return {"questions": clarify(chosen["reason"])["questions"], "consensus": meta}
     if not safe(chosen):
         return {"questions": ["Не удалось согласовать условия. Уточните тип сделки, сумму и срок возврата или введите их вручную."], "consensus": meta}
     return {"proposal": chosen, "consensus": meta}

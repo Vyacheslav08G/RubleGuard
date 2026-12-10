@@ -27,6 +27,7 @@ def test_proactive_opt_in_dedup_and_owner(backend,monkeypatch):
     for _ in range(12):
         if not rt.run_once():break
     t=rt.listing(uid)[0];assert t['status']=='ready' and t['candidate']==compose('delivery',15000000,7)
+    assert t['bilateral'] and a('/api/account/agent-tasks/approve',{'id':t['id'],'seconds':5})[0]==409
     assert original in accounts.list_deals(uid) and not t['monitor']
     assert a('/api/account/watch/settings',{'enabled':False})[0]==200
     imported(a,'double');now+=60;assert not proactive.scan_once();assert len(rt.listing(uid))==1

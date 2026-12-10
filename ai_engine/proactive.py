@@ -73,7 +73,7 @@ def scan_once():
                     if mode=='gigachat':
                         used=db.execute("SELECT count(*) AS n FROM watch_records WHERE user_id=? AND outcome='queued_ai' AND created>=?",(uid,now-now%86400)).fetchone()['n']
                         if used>=AI_DAILY_BUDGET or not ai.configured():continue
-                    state=rt.new_state(terms,mode,None,c)
+                    state=rt.new_state(terms,mode,None,c,bilateral=True)
                     state['origin']={'kind':'proactive','deal_id':row['id'],'name':deal['name'],'snapshot_sha256':digest}
                     ident=secrets.token_hex(16)
                     db.execute('INSERT INTO agent_tasks(id,user_id,status,payload,available_at,updated_at) VALUES(?,?,?,?,?,?)',(ident,uid,'queued',rt.encode(state),now,now))

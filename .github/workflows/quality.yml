@@ -38,7 +38,17 @@ jobs:
           docker run --rm --mount source=rg-ci-artifacts,target=/app/artifacts rubleguard-ci python -c 'from pathlib import Path; assert Path("artifacts/smoke.json").read_text() == "ok"'
           docker volume rm rg-ci-artifacts
       - run: python -m compileall -q .
-      - run: python -m pytest -q
+      - name: Python tests with PostgreSQL
+        run: python -m pytest -q -rs --junitxml=artifacts/pytest.xml
+      - name: Synthetic DSL benchmark
+        run: python competition.py --require-targets --out artifacts/benchmark-synthetic.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-and-synthetic-benchmark-results
+          path: |
+            artifacts/pytest.xml
+            artifacts/benchmark-synthetic.json
       - name: PostgreSQL pool and concurrent claim smoke
         run: python scripts/postgres_pool_smoke.py
       - name: PostgreSQL backup and restore drill

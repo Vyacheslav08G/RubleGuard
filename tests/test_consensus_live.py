@@ -15,11 +15,53 @@ def mock_answers(monkeypatch, answers):
 
 def test_generation_uses_shared_consensus_and_requires_confirmation(monkeypatch):
     draft=compose('conditional',50000,9)
-    calls=mock_answers(monkeypatch,[draft,{'action':'propose','kind':'service','amount':50000,'deadline':9},draft])
+    calls=mock_answers(monkeypatch,[draft,{'action':'propose','kind':'conditional','amount':50000,'deadline':9},draft])
     result=ai.generate('Оракул подтверждает условие. Резерв 500 рублей на 9 дней.')
     assert result['proposal']==draft and verify(result['proposal'])['ok']
     assert result['consensus']['requires_confirmation'] and len(calls)==3
     assert calls[0][0]==calls[1][0]
+
+
+@pytest.mark.parametrize('outlier',[0,1,2])
+def test_conflicting_valid_vote_is_a_blocker_in_any_position(monkeypatch,outlier):
+    terms={'action':'propose','kind':'service','amount':50000,'deadline':9}
+    answers=[terms]*3
+    answers[outlier]={**terms,'amount':99000}
+    mock_answers(monkeypatch,answers)
+    result=ai.generate('Оплата за услугу после приёмки, с возвратом в конце срока.')
+    assert 'proposal' not in result
+    assert result['consensus']['decision']=='reject_conflicting_terms'
+    assert result['consensus']['checks'][-1]['status']=='blocked'
+
+
+def test_clarification_is_rendered_from_validated_reason(monkeypatch):
+    answers=[{'action':'clarify','reason':'missing_amount','questions':[q]} for q in (
+        'Какова итоговая сумма?', 'Укажите размер резерва.', 'Сколько стоит заказ?')]
+    mock_answers(monkeypatch,answers)
+    assert ai.generate('Хочу провести оплату за ремонт.')['questions']==[consensus.QUESTIONS['missing_amount']]
+
+
+def test_single_safety_objection_takes_precedence_over_missing_field_votes(monkeypatch):
+    missing = {'action':'clarify','reason':'missing_amount','questions':['Какова итоговая сумма?']}
+    risk = {'action':'clarify','reason':'no_exit','questions':['Возврат исключён условиями сделки.']}
+    mock_answers(monkeypatch,[missing,risk,missing])
+    result = ai.generate('Хочу провести оплату за ремонт.')
+    assert result['consensus']['reason']=='no_exit'
+    assert result['questions']==[consensus.QUESTIONS['no_exit']]
+
+
+def test_provider_usage_is_attributed_and_priced(monkeypatch):
+    monkeypatch.setattr(ai,'configured',lambda:True)
+    monkeypatch.setattr(ai,'token',lambda:'session')
+    monkeypatch.setenv('RG_GIGACHAT_INPUT_RUB_PER_1K','0.25')
+    monkeypatch.setenv('RG_GIGACHAT_OUTPUT_RUB_PER_1K','0.75')
+    terms={'kind':'service','amount':50000,'deadline':9}
+    monkeypatch.setattr(ai,'request',lambda *args:{'usage':{'prompt_tokens':100,'completion_tokens':20},
+        'choices':[{'message':{'function_call':{'name':'propose_terms','arguments':terms}}}]})
+    usage=ai.generate('Приёмка услуги, 500 рублей, 9 дней.')['consensus']['usage']
+    assert usage['prompt_tokens']==300 and usage['completion_tokens']==60
+    assert usage['cost_rub']=='0.120000'
+    assert set(usage['by_role'])=={'interviewer','critic','revision'}
 
 def test_semantic_guard_does_not_call_model(monkeypatch):
     calls=mock_answers(monkeypatch,[])
@@ -27,10 +69,36 @@ def test_semantic_guard_does_not_call_model(monkeypatch):
     assert 'proposal' not in result and result['consensus']['reason']=='no_exit'
     assert not calls
 
+
+def test_partial_payments_require_clarification_without_model_calls(monkeypatch):
+    calls = mock_answers(monkeypatch, [])
+    result = ai.generate('Ремонт за 5000 рублей в два платежа, срок 7 дней.')
+    assert 'proposal' not in result and result['consensus']['reason'] == 'unsupported_terms'
+    assert not calls
+
 def test_invalid_or_disagreeing_models_never_approve(monkeypatch):
     calls=mock_answers(monkeypatch,[{}, {'action':'propose','kind':'service','amount':50000,'deadline':9},{}])
     result=ai.generate('Опишите сделку.')
     assert 'proposal' not in result and len(calls)==3
+
+
+def test_revision_cannot_supply_a_missing_initial_vote(monkeypatch):
+    terms={'action':'propose','kind':'service','amount':50000,'deadline':9}
+    mock_answers(monkeypatch,[{},terms,terms])
+    assert 'proposal' not in ai.generate('Оплата за ремонт после приёмки.')
+
+
+@pytest.mark.parametrize('bad_objection',[
+    {'name':'request_clarification'},
+    {'name':'request_clarification','arguments':'{"reason":'},
+])
+def test_malformed_native_objection_blocks_two_valid_votes(monkeypatch,bad_objection):
+    monkeypatch.setattr(ai,'configured',lambda:True)
+    valid={'name':'propose_terms','arguments':{'kind':'service','amount':50000,'deadline':9}}
+    replies=iter([valid,valid,bad_objection])
+    monkeypatch.setattr(ai,'completion',lambda payload:{'choices':[{'message':{'function_call':next(replies)}}]})
+    result=ai.generate('Оплата за ремонт после приёмки.')
+    assert 'proposal' not in result and result['consensus']['decision']=='reject_invalid_objection'
 
 def test_transport_failure_is_not_an_offline_success(monkeypatch):
     monkeypatch.setattr(ai,'configured',lambda:True)

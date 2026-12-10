@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from ai_engine import ai, agent_runtime as rt, interview
+from ai_engine import ai, agent_runtime as rt, interview, purchase_dialogue
 from ai_engine.deal_risks import assess_risk
 from competition import load_cases
 from technical.audit import repair
@@ -131,3 +131,18 @@ def test_first_decision_wins(backend,monkeypatch,first):
         assert [s['to'] for s in m['trace']]==['disputed','refunded']
         assert m['balances']==dict(escrow=0,buyer=TERMS['amount'],seller=0)
         assert a(dispute,body)[1] == {'state':'refunded','duplicate':True}
+
+
+def test_upfront_prepayment_risk_and_ordinary_purchase(backend):
+    send = client(backend)
+    dangerous = 'Покупаю б/у iPhone за 45 000 ₽ на Авито, доставка СДЭК, продавец просит перевести всю предоплату сразу'
+    assert assess_risk(dangerous) == 'no_exit'
+    assert assess_risk('Оплата после получения товара, не переводить предоплату сразу.') is None
+    assert send('/api/compose', dict(TERMS, intent=dangerous))[0] == 422
+    _, proposal, questions = purchase_dialogue.step([], 'Покупаю б/у iPhone за 45 000 ₽, возврат через 7 дней')
+    assert proposal is None and questions and 'Подтверждаете' in questions[0]
+    _, proposal, questions = purchase_dialogue.step(
+        [{'user': 'Покупаю б/у iPhone за 45 000 ₽, возврат через 7 дней', 'questions': questions}],
+        'Да',
+    )
+    assert proposal == {'kind': 'delivery', 'amount': 4500000, 'deadline': 7} and not questions

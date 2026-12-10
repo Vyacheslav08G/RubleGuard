@@ -82,7 +82,7 @@ def choose(state):
                             {'role': 'user', 'content': json.dumps(planning_context(state), ensure_ascii=False)}]}
     # Supply a deterministic progress hint, while the model still selects the native tool.
     payload['messages'][0]['content'] += ' Следующий рекомендуемый шаг по текущему состоянию: '+allowed[0]+'.'
-    response = ai.completion(payload)
+    response = ai.for_role('planner', ai.completion, payload)
     try:
         call = response['choices'][0]['message']['function_call']
         name, args = call['name'], call['arguments']

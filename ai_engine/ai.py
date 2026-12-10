@@ -1,6 +1,77 @@
-import os,json,ssl,urllib.request,urllib.parse,urllib.error,uuid,time,threading
+import os,json,ssl,urllib.request,urllib.parse,urllib.error,uuid,time,threading,logging
+from contextlib import contextmanager
+from contextvars import ContextVar
+from decimal import Decimal, InvalidOperation
 from technical.engine import verify,compose
 _lock=threading.Lock(); _token=''; _until=0
+_usage_role = ContextVar('gigachat_usage_role', default='assistant')
+_usage_entries = ContextVar('gigachat_usage_entries', default=None)
+_logger = logging.getLogger(__name__)
+
+
+@contextmanager
+def collect_usage():
+    entries = []
+    previous = _usage_entries.get()
+    token = _usage_entries.set(entries)
+    try:
+        yield entries
+    finally:
+        _usage_entries.reset(token)
+        if previous is not None:
+            previous.extend(entries)
+
+
+def for_role(role, call, *args, **kwargs):
+    token = _usage_role.set(role)
+    try:
+        return call(*args, **kwargs)
+    finally:
+        _usage_role.reset(token)
+
+
+def _tariff(name):
+    try:
+        value = Decimal(os.getenv(name, ''))
+        if value.is_finite() and 0 <= value <= 1_000_000:
+            return value
+    except InvalidOperation:
+        pass
+    return None
+
+
+def _record_usage(payload, response):
+    usage = response.get('usage') if isinstance(response, dict) else None
+    prompt = usage.get('prompt_tokens') if isinstance(usage, dict) else None
+    output = usage.get('completion_tokens') if isinstance(usage, dict) else None
+    measured = all(type(n) is int and 0 <= n <= 100_000_000 for n in (prompt, output))
+    cost = None
+    if measured:
+        input_rate = _tariff('RG_GIGACHAT_INPUT_RUB_PER_1K')
+        output_rate = _tariff('RG_GIGACHAT_OUTPUT_RUB_PER_1K')
+        if input_rate is not None and output_rate is not None:
+            cost = str((prompt * input_rate + output * output_rate) / 1000)
+    entry = {'role': _usage_role.get(), 'model': payload.get('model'),
+             'prompt_tokens': prompt if measured else None,
+             'completion_tokens': output if measured else None, 'cost_rub': cost}
+    entries = _usage_entries.get()
+    if entries is not None:
+        entries.append(entry)
+    _logger.info('gigachat_usage %s', json.dumps(entry, ensure_ascii=False))
+
+
+def usage_summary(entries):
+    def totals(records):
+        priced = all(r['cost_rub'] is not None for r in records)
+        return {'calls': len(records), 'measured_calls': sum(r['prompt_tokens'] is not None for r in records),
+                'prompt_tokens': sum(r['prompt_tokens'] or 0 for r in records),
+                'completion_tokens': sum(r['completion_tokens'] or 0 for r in records),
+                'cost_rub': format(sum(Decimal(r['cost_rub']) for r in records), '.6f') if priced else None}
+
+    by_role = {}
+    for entry in entries:
+        by_role.setdefault(entry['role'], []).append(entry)
+    return {**totals(entries), 'by_role': {role: totals(records) for role, records in by_role.items()}}
 
 def configured(): return bool(os.getenv('GIGACHAT_CREDENTIALS') or os.getenv('GIGACHAT_ACCESS_TOKEN'))
 def request(url, data, headers):
@@ -21,16 +92,21 @@ def completion(payload):
     """Refresh an expired cached OAuth token once; never silently use offline mode."""
     global _until
     raw=json.dumps(payload,ensure_ascii=False).encode()
-    current=token()
     def send(value):
         return request('https://api.giga.chat/v1/chat/completions',raw,{'Authorization':'Bearer '+value,'Content-Type':'application/json','Accept':'application/json'})
+    response = None
     try:
-        return send(current)
-    except urllib.error.HTTPError as exc:
-        if exc.code!=401 or os.getenv('GIGACHAT_ACCESS_TOKEN'):raise
-        with _lock:
-            if _token==current:_until=0
-        return send(token())
+        current=token()
+        try:
+            response = send(current)
+        except urllib.error.HTTPError as exc:
+            if exc.code!=401 or os.getenv('GIGACHAT_ACCESS_TOKEN'):raise
+            with _lock:
+                if _token==current:_until=0
+            response = send(token())
+        return response
+    finally:
+        _record_usage(payload, response)
 
 def chat(prompt,context=None,system=None,history=None,structured=False):
     if not configured():
@@ -78,6 +154,7 @@ def intent_function(prompt, system, model):
                "messages":[{"role":"system","content":system or "Проверь намерение учебной сделки. Выбери ровно одну функцию."},
                            {"role":"user","content":prompt}]}
     response = completion(payload)
+    name = args = None
     try:
         call = response["choices"][0]["message"]["function_call"]
         name = call["name"]
@@ -91,14 +168,12 @@ def intent_function(prompt, system, model):
             decision = {"action":"clarify",**args}
             if clarification(decision):
                 return {"mode":"gigachat","model":model,"answer":json.dumps(decision,ensure_ascii=False),"format":"function_call"}
-        # An explicit but invalid clarification is a veto, not an absent vote.
-        # So is a mixed proposal carrying a substantive objection.
-        if (name == "request_clarification" or
-                isinstance(args,dict) and ("reason" in args or "questions" in args)):
-            return {"mode":"gigachat","model":model,"answer":json.dumps({"action":"clarify","reason":"invalid_objection"},ensure_ascii=False),"format":"invalid_function_call"}
     except (ValueError,TypeError,KeyError,IndexError,RecursionError):
         pass
-    return {"mode":"gigachat","model":model,"answer":"{}","format":"invalid_function_call"}
+    # Even when the arguments cannot be parsed, the named objection must survive.
+    veto = name == 'request_clarification' or isinstance(args,dict) and bool({'reason','questions'} & args.keys())
+    decision = {'action':'clarify','reason':'invalid_objection'} if veto else {}
+    return {"mode":"gigachat","model":model,"answer":json.dumps(decision,ensure_ascii=False),"format":"invalid_function_call"}
 
 
 def generate(intent):

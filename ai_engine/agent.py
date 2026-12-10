@@ -13,11 +13,13 @@ def run(d):
     source=d.get('source','manual'); intent=str(d.get('intent',''))[:4000]
     risk = assess_risk(intent)
     if risk:
-        return {'status':'needs_input','mode':'deterministic','questions':[QUESTIONS[risk]],'steps':steps}
+        result={'status':'needs_input','mode':'deterministic','questions':[QUESTIONS[risk]],'steps':steps}
+        if source=='ai':result['consensus']=ai.generate(intent)['consensus']
+        return result
     if source=='ai':
         if not ai.configured(): return {'status':'needs_input','mode':'offline','questions':['Подключите GigaChat или выберите ручные параметры.'],'steps':steps}
         proposal=ai.generate(intent)
-        if 'questions' in proposal: return {'status':'needs_input','mode':'gigachat','questions':proposal['questions'],'steps':steps}
+        if 'questions' in proposal: return {'status':'needs_input','mode':'gigachat','questions':proposal['questions'],'steps':steps,'consensus':proposal.get('consensus')}
         c=proposal['proposal'];step('Интервьюер','ok','Параметры предложены GigaChat; требуется сверка человеком.')
         if proposal.get('consensus'):step('Независимая смысловая проверка','ok','Согласование параметров и проверка DSL; подтверждение пользователя обязательно.')
     elif source=='manual':

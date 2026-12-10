@@ -18,6 +18,7 @@ ROOT=Path(__file__).resolve().parent
 login_limit=RateLimit(40,60)
 api_limit=RateLimit(30,60)
 event_limit=RateLimit(40,60)
+agreement_limit=RateLimit(90,60)
 class Handler(BaseHTTPRequestHandler):
     timeout=15
     def log_message(self,format,*args):
@@ -101,16 +102,29 @@ class Handler(BaseHTTPRequestHandler):
         if path=='/api/health':
             health=agent_runtime.health();return self.send_json(health,200 if health['worker']=='active' else 503)
         if path=='/api/status':return self.send_json({'version':'28.0','auth_mode':'password','database':'postgresql' if accounts.DB is None else ('demo-sqlite' if os.getenv('RG_DEMO_DB') else 'test-sqlite'),'configured':configured(),'model':os.getenv('GIGACHAT_MODEL','GigaChat-3-Lightning'),'environment':'public' if os.getenv('RG_PUBLIC_ORIGIN') else 'local','bank_integration':False})
-        files={'/tokens.css':'tokens.css','/voice-capture.js':'voice-capture.js','/example-contract.csv':'example-contract.csv','/experience.css':'experience.css','/site.js':'site.js','/site.css':'site.css','/autonomous.js':'autonomous.js','/autonomous.css':'autonomous.css','/lab17.js':'lab17.js','/lab17.css':'lab17.css','/agent.js':'agent.js','/agent.css':'agent.css','/account.js':'account.js','/account.css':'account.css','/i18n.js':'i18n.js','/insights.js':'insights.js','/insights.css':'insights.css','/edition.css':'edition.css','/edition.js':'edition.js','/polish.css':'polish.css','/polish.js':'polish.js','/mint.css':'mint.css','/mint.js':'mint.js','/navigation.css':'navigation.css','/navigation.js':'navigation.js','/shared.css':'shared.css','/shared.js':'shared.js','/analytics.js':'analytics.js','/':'index.html','/index.html':'index.html','/studio':'index.html','/studio/':'index.html','/studio.html':'index.html','/advanced':'studio.html','/advanced/':'studio.html','/studio.css':'studio.css','/studio.js':'studio.js','/manifest.webmanifest':'manifest.webmanifest','/sw.js':'sw.js','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/app.js':'app.js'}
+        files={'/tokens.css':'tokens.css','/sber-lab.css':'sber-lab.css','/voice-capture.js':'voice-capture.js','/example-contract.csv':'example-contract.csv','/experience.css':'experience.css','/site.js':'site.js','/site.css':'site.css','/autonomous.js':'autonomous.js','/autonomous.css':'autonomous.css','/lab17.js':'lab17.js','/lab17.css':'lab17.css','/agent.js':'agent.js','/agent.css':'agent.css','/account.js':'account.js','/account.css':'account.css','/i18n.js':'i18n.js','/insights.js':'insights.js','/insights.css':'insights.css','/edition.css':'edition.css','/edition.js':'edition.js','/polish.css':'polish.css','/polish.js':'polish.js','/mint.css':'mint.css','/mint.js':'mint.js','/navigation.css':'navigation.css','/navigation.js':'navigation.js','/shared.css':'shared.css','/shared.js':'shared.js','/analytics.js':'analytics.js','/':'index.html','/index.html':'index.html','/studio':'index.html','/studio/':'index.html','/studio.html':'index.html','/advanced':'studio.html','/advanced/':'studio.html','/studio.css':'studio.css','/studio.js':'studio.js','/manifest.webmanifest':'manifest.webmanifest','/sw.js':'sw.js','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/app.js':'app.js'}
         for image in ('contract-sculpture', 'tool-interview', 'tool-contract', 'tool-simulation', 'tool-laboratory'):
             files[f'/{image}.webp'] = f'{image}.webp'
+        for font in (
+            'golos-text-cyrillic', 'golos-text-cyrillic-ext', 'golos-text-latin', 'golos-text-latin-ext',
+            'jetbrains-mono-cyrillic', 'jetbrains-mono-cyrillic-ext', 'jetbrains-mono-latin', 'jetbrains-mono-latin-ext',
+        ):
+            files[f'/fonts/{font}.woff2'] = f'fonts/{font}.woff2'
+        for media in ('hero-rings', 'mint-shield'):
+            files[f'/media/{media}.png'] = f'media/{media}.png'
         if path not in files:return self.send_json({'error':'Not found'},404)
-        f=ROOT/'frontend'/files[path]; raw=f.read_bytes();self.send_response(200);self.send_header('Content-Type',{'html':'text/html','js':'application/javascript','css':'text/css','webmanifest':'application/manifest+json','svg':'image/svg+xml','png':'image/png','webp':'image/webp','csv':'text/csv'}[f.suffix[1:]] + ('' if f.suffix in {'.png','.webp'} else '; charset=utf-8'));self.send_header('Content-Length',str(len(raw)));self.send_header('X-Content-Type-Options','nosniff');self.send_header('Cache-Control','no-store, max-age=0');self.send_header('Pragma','no-cache');self.end_headers();self.wfile.write(raw)
+        f=ROOT/'frontend'/files[path]; raw=f.read_bytes();self.send_response(200);self.send_header('Content-Type',{'html':'text/html','js':'application/javascript','css':'text/css','webmanifest':'application/manifest+json','svg':'image/svg+xml','png':'image/png','webp':'image/webp','csv':'text/csv','woff2':'font/woff2'}[f.suffix[1:]] + ('' if f.suffix in {'.png','.webp','.woff2'} else '; charset=utf-8'));self.send_header('Content-Length',str(len(raw)));self.send_header('X-Content-Type-Options','nosniff');self.send_header('Cache-Control','public, max-age=31536000, immutable' if (f.suffix=='.woff2' or path.startswith('/media/')) else 'no-store, max-age=0');self.send_header('Pragma','no-cache');self.end_headers();self.wfile.write(raw)
     def do_POST(self):
         try:
             validate_request(self,post=True)
             p=urlsplit(self.path).path
             d=read_json(self,maximum=2600000 if p=='/api/account/speech' else 750000 if p=='/api/account/agent-tasks/document' else 100000)
+            if p in ('/api/agreement/view','/api/agreement/decision','/api/agreement/shipped'):
+                from technical import agreements
+                if not agreement_limit.allow(self.client_address[0]):raise accounts.AccountError('Слишком много запросов. Повторите позже.',429)
+                visitor=accounts.who(self.token())
+                return self.send_json(agreements.seller_access(d.get('id'),d.get('token'),p.rsplit('/',1)[1],
+                                                               visitor['id'] if visitor else None,d.get('accept')))
             if p=='/api/sandbox/event':
                 if not event_limit.allow(self.client_address[0]):raise accounts.AccountError('Слишком много событий.',429)
                 key=self.headers.get('Authorization','')
@@ -145,7 +159,7 @@ class Handler(BaseHTTPRequestHandler):
                 if p=='/api/account/watch/settings':return self.send_json(proactive.settings(u['id'],d.get('enabled'),d.get('mode','offline')))
                 if p=='/api/account/watch/import':return self.send_json({'deal':proactive.import_draft(u['id'],d)},201)
                 if p=='/api/account/agent-tasks/source-key':return self.send_json(agent_runtime.issue_source_key(u['id'],d.get('id')))
-                if p=='/api/account/interview/start':return self.send_json(interview.create(u['id'],d.get('mode')),201)
+                if p=='/api/account/interview/start':return self.send_json(interview.create(u['id'],d.get('mode'),bilateral=d.get('bilateral',False)),201)
                 if p=='/api/account/interview/message' and not api_limit.allow(u['id']):raise accounts.AccountError('Слишком много запросов. Повторите позже.',429)
                 if p=='/api/account/interview/message':return self.send_json(interview.update(u['id'],d['id'],d['revision'],d.get('message'),d.get('terms'),d.get('replace_conditions',False),d.get('auto_prepare',False)))
                 if p=='/api/account/interview/confirm':return self.send_json(interview.confirm(u['id'],d['id'],d['revision'],d.get('trap')))
@@ -163,7 +177,16 @@ class Handler(BaseHTTPRequestHandler):
                 if p=='/api/account/agent-tasks/create':return self.send_json(agent_runtime.create(u['id'],d),201)
                 if p=='/api/account/agent-tasks/dispute':return self.send_json(agent_runtime.open_dispute(u['id'],d['id']))
                 if p=='/api/account/agent-tasks/enqueue-event':return self.send_json(agent_runtime.enqueue_event(u['id'],d['id'],d['event_id']))
-                if p=='/api/account/agent-tasks/confirm-event':return self.send_json(agent_runtime.confirm_event(u['id'],d['id']))
+                if p in ('/api/account/agent-tasks/invite','/api/account/agent-tasks/delivery-code'):
+                    from technical import agreements
+                    if not api_limit.allow(u['id']):raise accounts.AccountError('Слишком много запросов. Повторите позже.',429)
+                    operation=agreements.invite if p.endswith('/invite') else agreements.delivery_code
+                    return self.send_json(operation(u['id'],d.get('id')))
+                if p in ('/api/account/agent-tasks/arbiter-view','/api/account/agent-tasks/arbiter-refund'):
+                    from technical import agreements
+                    if not api_limit.allow(u['id']):raise accounts.AccountError('Слишком много запросов. Повторите позже.',429)
+                    return self.send_json(agreements.arbitration(u['id'],d.get('id'),refund=p.endswith('/arbiter-refund')))
+                if p=='/api/account/agent-tasks/confirm-event':return self.send_json(agent_runtime.confirm_event(u['id'],d['id'],d.get('code')))
                 if p=='/api/account/agent-tasks/cancel':return self.send_json(agent_runtime.cancel(u['id'],d['id']))
                 if p=='/api/account/agent-tasks/retry-monitor':return self.send_json(agent_runtime.retry_monitor(u['id'],d['id']))
                 if p=='/api/account/agent-tasks/approve':return self.send_json(agent_runtime.approve(u['id'],d['id'],d['seconds']))
@@ -215,12 +238,41 @@ class Handler(BaseHTTPRequestHandler):
         except socket.timeout:self.send_json({'error':'Превышено время ожидания.'},408)
         except accounts.AccountError as e:self.send_json({'error':str(e)},e.status)
         except accounts.DB_ERRORS:self.send_json({'error':'База данных недоступна.'},503)
-        except (urllib.error.URLError,TimeoutError,OSError,subprocess.SubprocessError):self.send_json({'error':'GigaChat недоступен: проверьте ключ, сеть, модель и доверенный CA'},502)
+        except (urllib.error.URLError,TimeoutError,OSError,subprocess.SubprocessError):self.send_json({'error':'GigaChat сейчас недоступен. Выберите локальный разбор и проверьте условия сделки.'},502)
         except (ValueError,KeyError,TypeError,AttributeError,IndexError,RecursionError):self.send_json({'error':'Некорректные данные или формат ответа. Проверьте параметры.'},400)
         except Exception:
             logging.exception('POST failed');self.send_json({'error':'Внутренняя ошибка сервера.'},500)
 if __name__=='__main__':
+    import secrets
+    logging.basicConfig(level=logging.INFO)
     accounts.init();platform_extra.init();agent_runtime.init();port=int(os.getenv('PORT','8250'));host=os.getenv('RG_BIND','127.0.0.1')
     if os.getenv('RG_PUBLIC_ORIGIN') and not os.environ['RG_PUBLIC_ORIGIN'].startswith('https://'):raise SystemExit('Public mode requires HTTPS origin')
     if host!='127.0.0.1' and not os.getenv('RG_PUBLIC_ORIGIN'):raise SystemExit('Set RG_PUBLIC_ORIGIN for non-loopback binding')
-    print(f'RubleGuard 28.0 | {ROOT} | http://{host}:{port}',flush=True);LimitedHTTPServer((host,port),Handler).serve_forever()
+    demo_stop=threading.Event(); demo_worker_id=None
+    if accounts.DB is not None and os.getenv('RG_DEMO_DB') and os.getenv('RG_NO_DEMO_WORKER')!='1':
+        demo_worker_id='demo-'+secrets.token_hex(8)
+        agent_runtime.heartbeat(demo_worker_id)
+        def _demo_worker():
+            last_pulse=time_mod.monotonic()
+            while not demo_stop.is_set():
+                try:
+                    now=time_mod.monotonic()
+                    if now-last_pulse>=4:
+                        agent_runtime.heartbeat(demo_worker_id); last_pulse=now
+                    worked=agent_runtime.run_once(worker_id=demo_worker_id)
+                except accounts.DB_ERRORS:
+                    logging.warning('Demo worker database temporarily unavailable'); worked=False
+                except Exception:
+                    logging.exception('Demo worker step failed'); worked=False
+                if not worked:demo_stop.wait(0.5)
+        import time as time_mod
+        threading.Thread(target=_demo_worker,daemon=True).start()
+    print(f'RubleGuard 28.0 | {ROOT} | http://{host}:{port}',flush=True)
+    try:
+        LimitedHTTPServer((host,port),Handler).serve_forever()
+    finally:
+        demo_stop.set()
+        if demo_worker_id:
+            try:
+                with accounts.connection() as db:db.execute('DELETE FROM worker_heartbeat WHERE id=?',(demo_worker_id,))
+            except accounts.DB_ERRORS:pass

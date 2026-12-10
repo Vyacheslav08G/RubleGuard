@@ -3,12 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#ffffff">
-  <title>RubleGuard — безопасные сделки с цифровым рублём</title>
-  <link rel="stylesheet" href="/tokens.css?v=66">
-  <link rel="stylesheet" href="/site.css?v=66">
+  <meta name="theme-color" content="#0b6e49">
+  <title>RubleGuard — проверка сделок до оплаты</title>
+  <link rel="stylesheet" href="/tokens.css?v=70">
+  <link rel="stylesheet" href="/site.css?v=72">
 </head>
-<body class="rg-home">
+<body id="top" class="rg-home">
+  <a class="skip-link" href="#main" data-i18n="skip">Перейти к&nbsp;содержимому</a>
+
   <header class="site-bar">
     <div class="site-bar-inner">
       <a class="brand" href="/" aria-label="RubleGuard — главная">
@@ -23,152 +25,159 @@
           <circle cx="16" cy="16" r="13.5" stroke="url(#rgSberArc)" stroke-width="3" stroke-dasharray="68 18" stroke-linecap="round"/>
           <path d="M12.5 22.5V10.5H17.2C19.4 10.5 20.8 11.7 20.8 13.7C20.8 15.7 19.4 16.9 17.2 16.9H10.5M10.5 19.6H17.2" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
-        RubleGuard
+        <span>RubleGuard</span>
       </a>
 
       <nav aria-label="Основные разделы">
-        <a href="#agent">Проверить сделку</a>
-        <a href="#how">Как это работает</a>
-        <a href="/advanced">Лаборатория</a>
+        <a href="#agent" data-nav-target="agent" data-i18n="nav_check">Проверить сделку</a>
+        <a href="/advanced" data-i18n="nav_lab">Лаборатория</a>
       </nav>
 
       <div class="bar-tools">
-        <button id="catalogOpen" class="quiet" type="button" aria-haspopup="dialog" aria-label="Меню разделов">
+        <button id="catalogOpen" class="icon-btn" type="button" aria-haspopup="dialog" aria-controls="catalog" aria-label="Открыть меню разделов">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
-          <span>Меню</span>
         </button>
-        <button id="catalogFind" class="icon-btn" type="button" aria-label="Поиск по сайту">
+        <button id="catalogFind" class="icon-btn" type="button" aria-haspopup="dialog" aria-controls="catalog" aria-label="Поиск по сайту (⌘K или /)" title="Поиск по сайту (⌘K или /)">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6"/><path d="m15.2 15.2 4.6 4.6"/></svg>
         </button>
-        <button id="theme" class="icon-btn" type="button" aria-label="Тёмная тема" aria-pressed="false">
+        <button id="langToggle" class="lang-btn" type="button" aria-label="Переключить язык на английский" title="Switch language (RU / EN)">EN</button>
+        <button id="theme" class="icon-btn" type="button" aria-label="Включить тёмную тему" aria-pressed="false" title="Переключить тему">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.8"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
         </button>
-        <button id="account" type="button">Войти</button>
+        <button id="account" type="button" data-i18n="login_btn">Войти</button>
       </div>
     </div>
   </header>
 
-  <main>
-    <section class="hero" aria-labelledby="hero-title">
+  <!-- Full-bleed Bright Sber Emerald-Teal Hero (Liquid Glass pill floats above) -->
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-inner">
       <div class="hero-copy">
-        <p class="hero-eyebrow">Кейс Сбера · Программируемый цифровой рубль</p>
-        <h1 id="hero-title">Безопасная сделка за&nbsp;2&nbsp;минуты</h1>
-        <p class="lead">Опишите покупку с рук своими словами. Проверим условия до перевода — деньги точно дойдут продавцу или вернутся вам.</p>
+        <h1 id="hero-title" data-i18n="hero_title">Проверяйте сделки до&nbsp;оплаты</h1>
+        <p class="lead" data-i18n="hero_lead">Найдём скрытые ловушки в&nbsp;условиях и&nbsp;покажем, когда деньги уйдут продавцу или вернутся&nbsp;вам.</p>
         <div class="hero-actions">
           <a class="cta hero-cta-white" href="#agent" id="heroCta">
-            Проверить сделку
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+            <span data-i18n="hero_cta">Проверить сделку</span>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
           </a>
-          <span class="hero-meta">Без регистрации · виртуальные суммы</span>
         </div>
+        <p class="hero-meta" data-i18n="hero_meta">Кейс Сбера №7 · без регистрации · все суммы виртуальные, без Банка России.</p>
       </div>
 
-      <aside class="hero-stage" aria-label="Пример безопасной сделки">
-        <div class="hero-stage-top">
-          <div class="hero-stage-deal">
-            <span class="hero-ruble-orb" aria-hidden="true">₽</span>
-            <div>
-              <small>Ноутбук с рук</small>
-              <strong>45&nbsp;000&nbsp;₽</strong>
+      <!-- Crisp White Demo Card modeled on rubleguard.ru clarity -->
+      <aside class="hero-stage" aria-label="Пример проверки сделки">
+        <div class="hero-stage-tabs" data-active="trap" role="tablist" aria-label="Сравнение сделки с ловушкой и после проверки">
+          <span class="hero-tab-thumb" aria-hidden="true"></span>
+          <button id="heroTabTrap" type="button" role="tab" aria-selected="true" aria-controls="heroStagePanel" data-hero-mode="trap" data-i18n="tab_trap">С&nbsp;ловушкой</button>
+          <button id="heroTabSafe" type="button" role="tab" aria-selected="false" aria-controls="heroStagePanel" data-hero-mode="safe" data-i18n="tab_safe">После проверки</button>
+        </div>
+
+        <div id="heroStagePanel" class="hero-stage-panel" role="tabpanel" aria-labelledby="heroTabTrap" data-mode="trap">
+          <div class="hero-stage-top">
+            <div class="hero-stage-deal">
+              <span class="hero-ruble-orb" aria-hidden="true">₽</span>
+              <div>
+                <small data-i18n="demo_item">Ноутбук с&nbsp;рук</small>
+                <strong>45&nbsp;000&nbsp;₽</strong>
+              </div>
             </div>
+            <span id="heroStagePill" class="hero-stage-pill" data-tone="danger" data-i18n="pill_trap">Деньги зависнут</span>
           </div>
-          <span class="hero-stage-pill">В резерве</span>
-        </div>
 
-        <div class="hero-stage-split">
-          <div class="hero-stage-branch">
-            <small>Если товар подошёл</small>
-            <strong>Вы подтвердили</strong>
-            <span>→ 45&nbsp;000&nbsp;₽ продавцу</span>
-          </div>
-          <div class="hero-stage-branch refund">
-            <small>Если 7 дней тишины</small>
-            <strong>Срок истёк</strong>
-            <span>→ 45&nbsp;000&nbsp;₽ обратно вам</span>
-          </div>
-        </div>
+          <ul class="hero-outcome-list">
+            <li class="hero-outcome-row">
+              <span class="hero-outcome-cond" data-i18n="demo_cond_ok">Если товар подошёл</span>
+              <strong data-i18n="demo_act_ok">Вы подтвердили → 45&nbsp;000&nbsp;₽ продавцу</strong>
+            </li>
+            <li class="hero-outcome-row" data-hero-branch="risk">
+              <span class="hero-outcome-cond" data-i18n="demo_cond_trap">Если продавец исчез</span>
+              <strong data-i18n="demo_act_trap">Нет срока возврата — деньги заблокированы</strong>
+            </li>
+            <li class="hero-outcome-row" data-hero-branch="safe" hidden>
+              <span class="hero-outcome-cond" data-i18n="demo_cond_safe">Через 7&nbsp;дней тишины</span>
+              <strong data-i18n="demo_act_safe">Автовозврат 45&nbsp;000&nbsp;₽ на&nbsp;ваш счёт</strong>
+            </li>
+          </ul>
 
-        <div class="hero-stage-foot">
-          <i aria-hidden="true"></i>
-          <span>Условия проверены: деньги не заблокируются навсегда</span>
+          <div class="hero-stage-foot" data-hero-foot="trap">
+            <span class="hero-foot-msg">
+              <span class="hero-dot danger" aria-hidden="true"></span>
+              <span data-i18n="foot_trap">Поймана ловушка: забыт автовозврат</span>
+            </span>
+            <button id="heroFixBtn" type="button" class="hero-inline-btn" data-i18n="btn_fix">Исправить →</button>
+          </div>
+          <div class="hero-stage-foot" data-hero-foot="safe" hidden>
+            <span class="hero-foot-msg">
+              <span class="hero-dot ok" aria-hidden="true"></span>
+              <span data-i18n="foot_safe">Оба исхода защищены — деньги не&nbsp;зависнут</span>
+            </span>
+          </div>
         </div>
       </aside>
-    </section>
+    </div>
+  </section>
 
-    <section id="how" class="section" aria-labelledby="howTitle">
-      <h2 id="howTitle" class="section-title">Как это работает</h2>
-      <div class="rg-how-grid">
-        <article>
-          <span class="rg-how-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/></svg>
-          </span>
-          <h3>Опишите сделку</h3>
-          <p>Напишите условия обычными словами, продиктуйте голосом или приложите договор.</p>
-        </article>
-        <article>
-          <span class="rg-how-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.8-3 8.4-7 10-4-1.6-7-5.2-7-10V6l7-3z"/><path d="m9 12 2 2 4-4"/></svg>
-          </span>
-          <h3>Проверим риски</h3>
-          <p>Найдём ловушки до оплаты: забытый срок возврата или спорную приёмку товара.</p>
-        </article>
-        <article>
-          <span class="rg-how-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-          </span>
-          <h3>Увидите исход</h3>
-          <p>Покажем, когда деньги уйдут продавцу, а когда вернутся вам. Можно прогнать демо и скачать PDF.</p>
-        </article>
+  <main id="main" tabindex="-1">
+    <section id="agreementPage" class="section rg-agreement-page" aria-labelledby="agreementTitle" hidden>
+      <div class="rg-agent-shell">
+        <h1 id="agreementTitle" tabindex="-1">Согласие продавца</h1>
+        <p class="muted">Виртуальная сделка RubleGuard</p>
+        <div id="agreementContent"></div>
+        <p id="agreementStatus" role="status"></p>
+        <div id="agreementActions" class="actions"></div>
       </div>
     </section>
-
-    <section id="agent" class="section" aria-labelledby="agentTitle">
+    <!-- BAND 1 IN MAIN: Immediate Action First ("Что вы покупаете или заказываете?") -->
+    <section id="agent" class="section rg-agent-first" aria-labelledby="agentTitle">
       <div class="rg-agent-shell">
         <div class="rg-agent-top">
           <div>
-            <h2 id="agentTitle">Проверить сделку</h2>
-            <p>Напишите, что покупаете, за какую сумму и когда нужно платить.</p>
+            <h2 id="agentTitle" data-i18n="agent_title">Что вы покупаете или заказываете?</h2>
+            <p data-i18n="agent_lead">Напишите своими словами или выберите пример — сразу покажем риски.</p>
           </div>
         </div>
 
         <ol id="dealStepper" class="rg-stepper" aria-label="Шаги проверки сделки">
-          <li data-step="1" data-state="active"><span class="step-num">1</span><span class="step-label">Описать</span></li>
-          <li data-step="2" data-state="pending"><span class="step-num">2</span><span class="step-label">Уточнить</span></li>
-          <li data-step="3" data-state="pending"><span class="step-num">3</span><span class="step-label">Проверка</span></li>
-          <li data-step="4" data-state="pending"><span class="step-num">4</span><span class="step-label">Согласие</span></li>
-          <li data-step="5" data-state="pending"><span class="step-num">5</span><span class="step-label">Исполнение</span></li>
+          <li data-step="1" data-state="active" aria-current="step"><span class="step-num">1</span><span class="step-label" data-i18n="step_1">Условия</span></li>
+          <li data-step="2" data-state="pending" aria-current="false"><span class="step-num">2</span><span class="step-label" data-i18n="step_2">Уточнение</span></li>
+          <li data-step="3" data-state="pending" aria-current="false"><span class="step-num">3</span><span class="step-label" data-i18n="step_3">Проверка</span></li>
+          <li data-step="4" data-state="pending" aria-current="false"><span class="step-num">4</span><span class="step-label" data-i18n="step_4">Согласие</span></li>
+          <li data-step="5" data-state="pending" aria-current="false"><span class="step-num">5</span><span class="step-label" data-i18n="step_5">Итог</span></li>
         </ol>
 
-        <p id="demoNotice" class="message" hidden>Локальный демо-режим: данные хранятся до перезапуска.</p>
+        <p id="demoNotice" class="message" hidden>Локальный демо-режим: данные хранятся до&nbsp;перезапуска.</p>
 
         <div id="guest" class="rg-guest-box">
-          <form id="guestQuickForm" class="rg-instant-form">
+          <form id="guestQuickForm" class="rg-instant-form" novalidate>
+            <label for="guestQuickInput" class="sr-only" data-i18n="input_label">Описание вашей сделки</label>
             <div class="rg-instant-row">
-              <input id="guestQuickInput" type="text" maxlength="2000" aria-label="Опишите вашу сделку" placeholder="Например: ноутбук с рук за 45 000 ₽, оплата после получения, возврат через 7 дней">
-              <button id="guestDemo" class="primary" type="submit">Проверить →</button>
+              <input id="guestQuickInput" type="text" maxlength="2000" aria-describedby="guestQuickHint guestQuickError" placeholder="Ноутбук 45 000 ₽, возврат 7 дней">
+              <button id="guestDemo" class="primary" type="submit" data-i18n="check_btn">Проверить →</button>
             </div>
-            <div class="rg-quick-chips" aria-label="Примеры сделок">
-              <span class="rg-chip-label">Примеры:</span>
-              <button type="button" class="rg-chip" data-preset="laptop">Ноутбук · 45 000 ₽</button>
-              <button type="button" class="rg-chip" data-preset="service">Услуга · 25 000 ₽</button>
-              <button type="button" class="rg-chip" data-preset="trap">Сделка без возврата</button>
+            <p id="guestQuickError" class="rg-field-error" role="alert" hidden></p>
+            <div class="rg-quick-chips" role="group" aria-label="Готовые примеры сделок">
+              <span class="rg-chip-label" data-i18n="examples_label">Примеры:</span>
+              <button type="button" class="rg-chip" data-preset="laptop" aria-pressed="false" data-i18n="preset_laptop">Ноутбук · 45&nbsp;000&nbsp;₽</button>
+              <button type="button" class="rg-chip" data-preset="service" aria-pressed="false" data-i18n="preset_service">Услуга · 25&nbsp;000&nbsp;₽</button>
+              <button type="button" class="rg-chip" data-preset="trap" aria-pressed="false" data-i18n="preset_trap">Без возврата</button>
             </div>
+            <p id="guestQuickHint" class="rg-safety-note" data-i18n="safety_note">Виртуальная песочница — без номеров карт и&nbsp;паспорта.</p>
           </form>
 
           <div class="rg-guest-alt">
-            <span>Проверка работает сразу без регистрации. Аккаунт нужен только для сохранения истории.</span>
-            <button id="guestLogin" class="quiet" type="button">Войти или создать аккаунт</button>
+            <span data-i18n="guest_alt">Работает без регистрации.</span>
+            <button id="guestLogin" class="quiet" type="button" data-i18n="guest_login">Войти</button>
           </div>
         </div>
 
         <div id="work" hidden>
           <div id="guestBanner" class="rg-guest-banner" hidden>
-            <span>Гостевой режим без регистрации. Чтобы сохранить историю сделок, создайте аккаунт.</span>
-            <button id="guestUpgrade" class="quiet" type="button">Создать аккаунт</button>
+            <span data-i18n="guest_banner">Гостевой режим. Создайте аккаунт, чтобы сохранить историю.</span>
+            <button id="guestUpgrade" class="quiet" type="button" data-i18n="create_account">Создать аккаунт</button>
           </div>
 
           <div class="workspace">
-            <aside class="card task-list">
+            <aside class="card task-list" aria-label="Список сделок">
               <h3>Мои сделки</h3>
               <button id="start" class="primary full" type="button">Новая сделка</button>
               <details class="rg-task-options">
@@ -194,19 +203,20 @@
             <article class="card task-detail">
               <div id="empty">
                 <div class="rg-compose-head">
-                  <h3>Опишите сделку своими словами</h3>
-                  <p>Укажите товар или услугу, сумму и срок возврата.</p>
+                  <h3>Опишите сделку</h3>
+                  <p>Товар или услуга, сумма и&nbsp;срок возврата.</p>
                 </div>
                 <form id="quickForm" class="rg-chat-compose">
-                  <div class="rg-quick-chips" aria-label="Быстрые примеры">
+                  <div class="rg-quick-chips" role="group" aria-label="Быстрые примеры">
                     <span class="rg-chip-label">Примеры:</span>
-                    <button type="button" class="rg-chip" data-work-preset="laptop">Ноутбук · 45 000 ₽</button>
-                    <button type="button" class="rg-chip" data-work-preset="service">Услуга · 25 000 ₽</button>
-                    <button type="button" class="rg-chip" data-work-preset="trap">Сделка без возврата</button>
+                    <button type="button" class="rg-chip" data-work-preset="laptop" aria-pressed="false">Ноутбук · 45&nbsp;000&nbsp;₽</button>
+                    <button type="button" class="rg-chip" data-work-preset="service" aria-pressed="false">Услуга · 25&nbsp;000&nbsp;₽</button>
+                    <button type="button" class="rg-chip" data-work-preset="trap" aria-pressed="false">Без возврата</button>
                   </div>
 
                   <label for="quickIntent">Условия договорённости</label>
-                  <textarea id="quickIntent" maxlength="2000" placeholder="Например: купить ноутбук с рук за 45 000 рублей. Оплата после получения, если не получил за 7 дней — вернуть деньги."></textarea>
+                  <textarea id="quickIntent" maxlength="2000" aria-describedby="workSafetyNote" placeholder="Например: ноутбук с рук за 45 000 ₽. Оплата после получения, через 7 дней возврат."></textarea>
+                  <p id="workSafetyNote" class="rg-safety-note">Не вводите номера карт и&nbsp;паспортные данные — все расчёты виртуальные.</p>
 
                   <div class="rg-input-tools" aria-label="Голосовой ввод и загрузка договора">
                     <div id="quickVoice" class="rg-voice">
@@ -226,12 +236,12 @@
 
                   <div class="actions">
                     <button type="submit" class="primary" id="quickSend">Проверить сделку →</button>
-                    <button type="button" class="quiet" id="quickExample">Подставить пример</button>
+                    <button type="button" class="quiet" id="quickExample">Пример</button>
                   </div>
 
                   <details class="rg-compact-help">
-                    <summary>Форматы файлов и голосовой ввод</summary>
-                    <small>Голос до 60 сек., распознаётся на сервере. Файлы: PDF (до 10 стр.), DOCX, TXT, MD, CSV, JSON до 512 КБ. <a href="/example-contract.csv" download>Пример CSV</a>. Не загружайте пароли и реальные реквизиты.</small>
+                    <summary>Форматы файлов и&nbsp;голос</summary>
+                    <small>Голос до 60 сек. Файлы: PDF (до 10 стр.), DOCX, TXT, MD, CSV, JSON до 512 КБ. <a href="/example-contract.csv" download>Пример CSV</a>.</small>
                   </details>
                 </form>
               </div>
@@ -240,11 +250,11 @@
           </div>
 
           <details id="watchPanel">
-            <summary>Автоконтроль сохранённых сделок <span id="watchBadge" class="pill">Выключен</span></summary>
-            <p class="muted">Фоновая перепроверка сохранённых контрактов без изменения исходной сделки.</p>
+            <summary>Автоконтроль сделок <span id="watchBadge" class="pill">Выключен</span></summary>
+            <p class="muted">Фоновая перепроверка сохранённых контрактов.</p>
             <div class="actions">
-              <label><input id="watchEnabled" type="checkbox"> Включить мониторинг</label>
-              <label>Режим
+              <label class="rg-checkbox-label"><input id="watchEnabled" type="checkbox"> <span>Включить мониторинг</span></label>
+              <label for="watchMode">Режим
                 <select id="watchMode">
                   <option value="offline">Локально (без LLM)</option>
                   <option value="gigachat">GigaChat (AI-аудит)</option>
@@ -258,7 +268,7 @@
               <label for="watchName">Название <input id="watchName" maxlength="100" value="Контракт для аудита"></label>
               <label for="watchDraft">JSON контракта <textarea id="watchDraft" rows="5" placeholder="Вставьте JSON контракта"></textarea></label>
               <div class="actions">
-                <button id="watchExample" class="quiet" type="button">Пример контракта с ошибкой</button>
+                <button id="watchExample" class="quiet" type="button">Пример с&nbsp;ошибкой</button>
                 <button id="watchImport" class="primary" type="button">Сохранить черновик</button>
               </div>
             </details>
@@ -267,59 +277,69 @@
         </div>
       </div>
 
-      <p id="status" role="status" class="message"></p>
+      <p id="status" role="status" aria-live="polite" class="message"></p>
     </section>
 
     <details id="expertTools" class="rg-expert-tools">
-      <summary>Для экспертов · техническая лаборатория и проверка 50 сценариев</summary>
+      <summary data-i18n="expert_summary">Для экспертов: статус сервисов и&nbsp;50&nbsp;проверок</summary>
       <div class="rg-expert-body">
-        <div class="rg-expert-banner">
-          <div>
-            <strong>Лаборатория RubleGuard</strong>
-            <p>Ручной конструктор правил (DSL), граф состояний, симулятор атак и сравнение сценариев.</p>
-          </div>
-          <a class="cta" href="/advanced">Открыть лабораторию →</a>
+        <div class="rg-service-status" aria-label="Статус локальных сервисов">
+          <span id="workerStatus" class="pill">Фоновая проверка: определяем…</span>
+          <span id="apiStatus" class="pill">ИИ-помощник: проверяем…</span>
         </div>
-
-        <div class="rg-service-status">
-          <span id="workerStatus" class="pill">Проверка фона…</span>
-          <span id="apiStatus" class="pill">Проверяем подключение…</span>
+        <div class="rg-expert-bench">
+          <button id="bench" class="quiet" type="button" data-i18n="bench_btn">Запустить 50 проверок</button>
+          <a class="quiet cta-inline" href="/advanced" data-i18n="bench_lab">Открыть лабораторию →</a>
         </div>
-
-        <section id="quality">
-          <div class="row">
-            <div>
-              <h3>Проверка верификатора (50 сценариев)</h3>
-              <p class="muted">Тестовый набор: 30 корректных сделок и 20 ловушек.</p>
-            </div>
-            <button id="bench" class="quiet" type="button">Запустить 50 проверок</button>
-          </div>
-          <div class="card" id="benchResult">Нажмите «Запустить 50 проверок», чтобы увидеть отчёт верификатора.</div>
-        </section>
+        <div class="rg-bench-result" id="benchResult" aria-live="polite" data-i18n="bench_idle">Нажмите, чтобы воспроизвести отчёт.</div>
       </div>
     </details>
   </main>
 
+  <div id="mobileStickyCta" class="rg-mobile-sticky" hidden>
+    <a class="primary full" href="#agent" data-i18n="mobile_cta">Проверить сделку →</a>
+  </div>
+
+  <!-- Footer -->
   <footer>
     <div class="rg-footer-inner">
-      <div>
-        <span class="rg-footer-brand">RubleGuard</span>
-        <span>Учебный прототип кейса Сбера. Все суммы виртуальные, реальных переводов нет.</span>
+      <div class="rg-footer-cols">
+        <div class="rg-footer-col">
+          <strong data-i18n="ft_col_1">Проверка</strong>
+          <a href="#agent" data-i18n="nav_check">Проверить сделку</a>
+          <a href="#expertTools" data-i18n="status_link">Статус и&nbsp;тесты</a>
+        </div>
+        <div class="rg-footer-col">
+          <strong data-i18n="ft_col_2">Лаборатория</strong>
+          <a href="/advanced#workspace" data-i18n="menu_builder">Конструктор</a>
+          <a href="/advanced#sim" data-i18n="menu_sim">Симулятор</a>
+          <a href="/advanced#auditpanel" data-i18n="menu_audit">Аудит и&nbsp;граф</a>
+          <a href="/advanced#quality" data-i18n="nav_proof">Ловушки и&nbsp;50&nbsp;проверок</a>
+        </div>
+        <div class="rg-footer-col">
+          <strong data-i18n="ft_col_3">О&nbsp;проекте</strong>
+          <span class="rg-footer-meta" data-i18n="ft_case">Учебный прототип кейса Сбера №7 «Программируемый цифровой рубль».</span>
+          <a href="#top" data-i18n="footer_top">Наверх ↑</a>
+        </div>
       </div>
-      <div class="rg-footer-links">
-        <a href="/advanced">Лаборатория</a>
-        <a href="#agent">Проверить сделку</a>
+
+      <div class="rg-footer-bottom">
+        <div class="rg-footer-copy">
+          <span class="rg-footer-brand">RubleGuard</span>
+          <span data-i18n="footer_note">Виртуальная песочница. Подключения к&nbsp;Банку России&nbsp;нет.</span>
+        </div>
       </div>
     </div>
   </footer>
 
-  <dialog id="loginDialog">
+  <dialog id="loginDialog" aria-labelledby="authTitle">
     <form id="auth">
       <div class="row">
         <h2 id="authTitle">Вход</h2>
         <button class="quiet" type="button" id="closeAuth">Закрыть</button>
       </div>
       <p id="authIntro" class="muted">Войдите, чтобы сохранять историю проверенных сделок.</p>
+      <p id="authDraftNotice" class="rg-draft-notice" hidden></p>
       <div id="regName" hidden>
         <label for="displayName">Имя (необязательно)</label>
         <input id="displayName" maxlength="80" autocomplete="name" placeholder="Как к вам обращаться">
@@ -342,7 +362,7 @@
         <small id="pwLogin" data-ok="false">○ Не совпадает с логином</small>
         <small id="pwCommon" data-ok="false">○ Не входит в список слабых паролей</small>
       </div>
-      <label class="muted"><input id="showPassword" type="checkbox"> Показать пароль</label>
+      <label class="rg-checkbox-label muted"><input id="showPassword" type="checkbox"> <span>Показать пароль</span></label>
       <div id="regConfirm" hidden>
         <label for="passwordConfirm">Повторите пароль</label>
         <input id="passwordConfirm" type="password" maxlength="128" autocomplete="new-password" placeholder="Введите тот же пароль" aria-describedby="passwordMatch">
@@ -353,43 +373,50 @@
         <input id="emailCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
         <small>Код действует 10 минут.</small>
       </div>
+      <p class="rg-safety-note">Учебный прототип: не используйте пароль от&nbsp;банка и&nbsp;не&nbsp;вводите реальные реквизиты.</p>
       <button class="primary full" type="submit" id="authSubmit">Войти</button>
       <button class="quiet full" type="button" id="authSwitch">Создать аккаунт</button>
-      <p id="authError" role="status"></p>
+      <p id="authError" role="alert"></p>
     </form>
   </dialog>
 
-  <dialog id="sourceDialog">
-    <h2>Ключ внешнего события</h2>
-    <p>Используется только для текущей виртуальной сделки. Скопируйте ключ — после закрытия он не показывается повторно.</p>
+  <dialog id="sourceDialog" aria-labelledby="sourceDialogTitle">
+    <h2 id="sourceDialogTitle">Ключ внешнего события</h2>
+    <p>Используется только для текущей виртуальной сделки. Скопируйте ключ — после закрытия он не&nbsp;показывается повторно.</p>
     <label for="sourceToken">Токен <input id="sourceToken" readonly autocomplete="off"></label>
     <button class="quiet" type="button" id="closeSource">Закрыть</button>
   </dialog>
 
   <dialog id="catalog" class="rg-menu" aria-labelledby="catalogTitle">
     <div class="rg-menu-head">
-      <h2 id="catalogTitle">Навигация</h2>
+      <h2 id="catalogTitle" data-i18n="menu_title">Навигация</h2>
       <button id="catalogClose" class="quiet" type="button" aria-label="Закрыть меню">×</button>
     </div>
-    <label for="catalogSearch">Поиск по разделам</label>
-    <input id="catalogSearch" type="search" placeholder="Например, симулятор или проверка">
+    <label for="catalogSearch" data-i18n="menu_search_label">Поиск по&nbsp;разделам</label>
+    <input id="catalogSearch" type="search" placeholder="Например: ловушка, возврат, симулятор или проверка">
+    <p id="catalogStatus" class="sr-only" aria-live="polite"></p>
     <div class="rg-menu-grid">
       <section>
-        <h3>Основное</h3>
-        <a href="#agent">Проверить сделку</a>
-        <a href="#how">Как это работает</a>
+        <h3 data-i18n="menu_main">Основное</h3>
+        <a href="#agent" data-keywords="помощник проверка сделка покупка услуга голос договор эскроу возврат" data-i18n="nav_check">Проверить сделку</a>
+        <a href="/advanced#quality" data-keywords="ловушка ловушки 50 проверок тесты бенчмарк верификатор критик риски" data-i18n="menu_proof">Ловушки и&nbsp;50&nbsp;проверок</a>
       </section>
       <section>
-        <h3>Для экспертов</h3>
-        <a href="/advanced#workspace">Конструктор правил</a>
-        <a href="/advanced#sim">Симулятор платежей</a>
-        <a href="/advanced#auditpanel">Аудит и граф состояний</a>
-        <a href="#quality">Проверка 50 сценариев</a>
+        <h3 data-i18n="menu_expert">Для экспертов</h3>
+        <a href="/advanced#workspace" data-keywords="конструктор правила договор dsl контракт json настройка" data-i18n="menu_builder">Конструктор</a>
+        <a href="/advanced#sim" data-keywords="симулятор платежи выплата возврат эскроу атака просрочка" data-i18n="menu_sim">Симулятор</a>
+        <a href="/advanced#auditpanel" data-keywords="аудит граф состояний критик безопасность pdf отчёт сравнение" data-i18n="menu_audit">Аудит и&nbsp;граф</a>
       </section>
     </div>
-    <p id="catalogEmpty" hidden>Нет подходящих разделов.</p>
+    <div id="catalogEmpty" class="rg-catalog-empty" hidden>
+      <p data-i18n="menu_empty">Ничего не&nbsp;нашлось. Попробуйте один из&nbsp;основных разделов:</p>
+      <div class="actions">
+        <a class="quiet cta-inline" href="#agent" data-i18n="nav_check">Проверить сделку</a>
+        <a class="quiet cta-inline" href="/advanced" data-i18n="nav_lab">Лаборатория</a>
+      </div>
+    </div>
   </dialog>
 
-  <script src="/site.js?v=66"></script>
+  <script src="/site.js?v=73"></script>
 </body>
 </html>

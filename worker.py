@@ -4,6 +4,7 @@ from technical import accounts; from technical import platform_extra; from ai_en
 
 
 def main():
+    logging.basicConfig(level=logging.INFO)
     p=argparse.ArgumentParser();p.add_argument('--once',action='store_true');args=p.parse_args()
     accounts.init();platform_extra.init();agent_runtime.init()
     worker_id=secrets.token_hex(16); stop=threading.Event()

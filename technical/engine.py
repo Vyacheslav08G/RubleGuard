@@ -114,6 +114,8 @@ def execute(c,state,event,actor,day):
     if state == 'locked' and event == 'dispute_opened' and actor == 'buyer' and window == 'before':
         return 'disputed'
     if state == 'disputed':
+        if (event, actor, window) == ('dispute_refund', 'arbiter', 'before'):
+            return 'refunded'
         if (event, actor, window) != ('timeout', 'clock', 'after'):
             return state
         # The disputed reserve inherits the contract's verified timeout rule.
