@@ -17,9 +17,12 @@
 
 ## Профильные модули (читай только когда дошёл до этапа)
 
-- Планирование под Orchestrator: `.agents/skills/neon-orchestrator-plan/SKILL.md`
+- Оркестрация Neon → Hydrogen (3+ файлов, пакеты работ): `.agents/skills/neon-orchestrator-plan/SKILL.md`
+- Узкое исполнение рабочего пакета Hydrogen: `.agents/skills/hydrogen-worker-exec/SKILL.md`
+- Инварианты DSL, денег, споров и ПДн (Кейс Сбер 7): `.agents/skills/sber7-dsl-guard/SKILL.md`
+- Слепой Spec-Driven + Black-Box TDD по `SPEC.md`: `.agents/skills/sdd-blackbox-tdd/SKILL.md`
 - Жёсткая приёмка и сверка с эталоном: `.agents/skills/verify-strict/SKILL.md`
-- Дизайн-код интерфейса: `.agents/skills/design-system-slot/SKILL.md`
+- Дизайн-код интерфейса (только для UI): `.agents/skills/design-system-slot/SKILL.md`
 
 ## RubleGuard
 
