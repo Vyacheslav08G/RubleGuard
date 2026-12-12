@@ -795,27 +795,6 @@ $('quickForm').onsubmit=e=>{e.preventDefault();action(async()=>{if(activeRecordi
 function newDeal(){if(!mayNavigate())return false;stopVoice();refreshSeq++;renderedTaskId=null;selected=null;updateStepper(null);$('empty').hidden=false;$('detail').hidden=true;$('quickIntent').value='';$('quickFile').value='';updateFileStatus();$('quickIntent').focus();newConversation=true;return true} $('start').onclick=newDeal;$('startVoice').onclick=()=>{if(!newDeal())return;$('quickMic').scrollIntoView({block:'center',behavior:'smooth'});if(!$('quickMic').disabled){$('quickMic').focus();$('quickMic').click()}};$('reload').onclick=()=>{if(mayNavigate())action(()=>refresh(true))};$('bench').onclick=()=>action(async()=>{const r=await api('/api/benchmark',{});let h=$('benchResult');h.replaceChildren(E('h3',r.correct+' / '+r.total+' верных вердиктов'),E('p',r.property_passed+' / '+r.property_checks+' проверок свойств прошли. Исходники без возврата по сроку отклонены: '+r.deadlocks_rejected+' / '+r.deadlocks+'.'),E('p',r.valid_cases+' корректных сделок и '+(r.total-r.valid_cases)+' ловушек. Ответ интервьюера: '+r.interviews_correct+' / '+r.total+'. Совпадение с эталонными свойствами: '+r.gold_matches+' / '+r.total+'.','muted'));jsonBox(h,'Результаты по сделкам',r.rows)});
 function ruPlural(n,one,few,many){const m10=n%10,m100=n%100;return m10===1&&m100!==11?one:m10>=2&&m10<=4&&(m100<12||m100>14)?few:many}
 
-function applyHomeTheme(dark) {
- document.body.classList.toggle('dark',dark);
- document.querySelector('meta[name=theme-color]').content=dark?'#101716':'#ffffff';
- $('theme').querySelector('use').setAttribute('href',dark?'#sun':'#moon');
- $('theme').setAttribute('aria-pressed',String(dark));
- $('theme').setAttribute('aria-label',(dark?'Включить светлую тему':'Включить тёмную тему'));
-}
-try {
- const saved=localStorage.getItem('rg-theme-v10') || localStorage.getItem('rg-site24-theme');
- applyHomeTheme(saved==='dark');
- if(saved && !localStorage.getItem('rg-theme-v10')) localStorage.setItem('rg-theme-v10',saved);
-} catch { applyHomeTheme(false); }
-$('theme').onclick=()=>{
- const dark=!document.body.classList.contains('dark');
- applyHomeTheme(dark);
- try {localStorage.setItem('rg-theme-v10',dark?'dark':'light')} catch {}
-};
-window.addEventListener('storage',e=>{
- if(e.key==='rg-theme-v10')applyHomeTheme(e.newValue==='dark');
-});
-
 (async()=>{try{let status=await api('/api/status');configured=status.configured;
  if(status.database==='demo-sqlite')$('demoNotice').hidden=false;
  for(const select of [$('mode'),$('watchMode')])select.querySelector('[value="gigachat"]').disabled=!configured;
@@ -1040,10 +1019,7 @@ function simulate(event){
    button.setAttribute('aria-pressed',String(button.dataset.event===(fromDispute?'dispute':event)));
   }
  }
- const flow=$('flow');
- flow.dataset.side='1';
- if(side!==1)void flow.offsetWidth;
- flow.dataset.side=String(side);
+ $('flow').dataset.side=String(side);
  parties.forEach((party,i)=>{
   party.classList.toggle('current',i===side);
   party.querySelector('strong').textContent=sampleRub(i===side?amount:0);

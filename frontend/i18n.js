@@ -410,5 +410,5 @@ el('rgSettingsOpen').onclick=()=>{fill();dialog.showModal()};dialog.querySelecto
 for(const [id,k] of [['rgLanguage','lang'],['rgFont','font'],['rgSize','size']])el(id).onchange=()=>{pref[k]=el(id).value;save()};
 el('rgAppearance').onchange=()=>{if((el('rgAppearance').value==='light')!==document.body.classList.contains('light'))theme.click()};el('rgResetSettings').onclick=()=>{pref={...defaults};if(!document.body.classList.contains('light'))theme.click();save();fill()};
 let queued=false;const observer=new MutationObserver(records=>{if(pref.lang!=='en')return;for(const r of records){if(r.type==='characterData')textNode(r.target);else for(const n of r.addedNodes)translate(n)}});observer.observe(document.body,{childList:true,subtree:true,characterData:true});
-window.addEventListener('storage',e=>{if(e.key===key){try{pref={...defaults,...JSON.parse(e.newValue||'{}')};sync();fill()}catch{}}if(e.key==='rg-theme-v10'&&((e.newValue!=='dark')!==document.body.classList.contains('light')))theme.click()});sync();
+window.addEventListener('storage',e=>{if(e.key===key){try{pref={...defaults,...JSON.parse(e.newValue||'{}')};sync();fill()}catch{}}});sync();
 })();

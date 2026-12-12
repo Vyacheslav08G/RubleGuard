@@ -1913,8 +1913,11 @@ body.rg-home.dark {
 }
 .transfer {
   position: absolute;
-  left: 50%;
-  top: -1px;
+  inset: -1px 0 auto;
+  transform: translateY(-50%);
+}
+.transfer span {
+  margin-inline: auto;
   display: grid;
   place-items: center;
   width: 34px;
@@ -1923,11 +1926,9 @@ body.rg-home.dark {
   font-weight: 600;
   background: var(--rg-accent);
   color: var(--rg-bg);
-  transform: translate(-50%,-50%);
 }
-.flow[data-side="0"] .transfer { left: 0; animation: travel .72s cubic-bezier(.36,.03,.24,1); }
-.flow[data-side="2"] .transfer { left: 100%; animation: travel .72s cubic-bezier(.36,.03,.24,1); }
-@keyframes travel{from{left:50%}}
+.flow[data-side="0"] .transfer { transform: translate(-50%,-50%); }
+.flow[data-side="2"] .transfer { transform: translate(50%,-50%); }
 .events,.decisions {
   display: flex;
   justify-content: center;
@@ -2010,7 +2011,7 @@ body.rg-home.dark {
  .party { font-size: clamp(11px,3.2vw,14px); }
  .party span { margin-bottom: 4px; }
  .party strong { font-size: clamp(15px,4.2vw,21px); }
- .transfer {
+ .transfer span {
    height: 25px;
    width: 25px;
    font-size: 14px;
@@ -2149,6 +2150,57 @@ body.rg-home.dark {
 }
 @media(prefers-reduced-motion:reduce){
  .case-art,.mint button { transition: none; }
- .flow[data-side] .transfer,dialog[open] { animation: none; }
+ dialog[open] { animation: none; }
  .primary::after { display: none; }
+}
+
+/* Motion is decorative. All controls remain usable during entry. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero h1, .hero .lead, #guestQuickForm, .hero .note {
+    animation: rg-enter var(--rg-dur-smooth) var(--rg-ease-out) backwards;
+  }
+  .hero .lead { animation-delay: 45ms; }
+  #guestQuickForm, .hero .note { animation-delay: 85ms; }
+  .hero .art::after {
+    animation: rg-art-in 560ms var(--rg-ease-out) backwards;
+  }
+  @keyframes rg-art-in {
+    from { opacity: 0; transform: translateY(14px) scale(.96); }
+  }
+  .examples .case {
+    transition: transform var(--rg-dur-mid) var(--rg-ease-out),
+                box-shadow var(--rg-dur-mid) ease;
+  }
+  .case span svg, #advance svg, .mint .main svg, .questions summary svg {
+    transition: transform var(--rg-dur-mid) var(--rg-ease-snap);
+  }
+  .steps b, .party span, .party strong, .hero .lead {
+    transition: background-color var(--rg-dur-mid), color var(--rg-dur-mid);
+  }
+  .transfer { transition: transform 540ms cubic-bezier(.36,.03,.24,1); }
+  #scene > *, #guestSamples, .decisions, #guestUndoPreset, #work {
+    animation: rg-enter var(--rg-dur-mid) var(--rg-ease-out);
+  }
+  .questions details {
+    interpolate-size: allow-keywords;
+  }
+  .questions details::details-content {
+    overflow: hidden;
+    block-size: 0;
+    opacity: 0;
+    transition: block-size var(--rg-dur-mid) var(--rg-ease-snap),
+                opacity var(--rg-dur-mid) ease,
+                content-visibility var(--rg-dur-mid) allow-discrete;
+  }
+  .questions details[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+  @media (hover: hover) {
+    .examples .case:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--rg-shadow);
+    }
+    .case:hover span svg, .mint .main:hover svg { transform: translateX(3px); }
+  }
 }
