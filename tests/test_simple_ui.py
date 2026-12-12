@@ -53,3 +53,19 @@ def test_simplified_design_and_guest_mode():
     assert 'ChatGPT' not in html
     assert (ROOT/'tokens.css').exists()
     assert not (ROOT/'landing.css').exists() and not (ROOT/'pro.css').exists()
+
+
+def test_mint_landing_sections_and_simulator():
+    html = (ROOT / 'index.html').read_text(encoding='utf-8')
+    page = Page()
+    page.feed(html)
+    sections = ['guestQuickForm', 'benefits', 'how', 'simulator', 'faq', 'expertTools']
+    assert [key for key in page.ids if key in sections] == sections
+    assert set(re.findall(r'href="#([^"]+)"', html)) <= set(page.ids)
+    assert set(re.findall(r'aria-controls="([^"]+)"', html)) <= set(page.ids)
+    assert html.count('aria-controls="feature"') == 3
+    assert html.count('aria-controls="scene"') == 4
+    assert set(re.findall(r'data-event="([^"]+)"', html)) == {
+        'paid', 'refund', 'dispute', 'release', 'return', 'expiry',
+    }
+    assert {'guestFile', 'guestMic', 'guestUndoPreset', 'guestSamples', 'restart'} <= set(page.ids)

@@ -36,12 +36,13 @@ function passwordHints(){
  const match=$('passwordMatch');match.dataset.ok=String(!!confirm&&value===confirm);match.textContent=!confirm?'Введите пароль повторно.':value===confirm?'✓ Пароли совпадают.':'○ Пароли пока не совпадают.';
 }
 
+let segment=0;
 const presets={
- laptop:()=>($('mode').value==='gigachat'?liveExample:offlineExample),
- service:()=>($('mode').value==='gigachat'?'Заказ ремонта и настройки техники за 25 000 рублей. Оплата после приёмки услуги, если не выполнено за 14 дней — вернуть деньги.':'Услуга на 25000 рублей, возврат через 14 дней'),
- trap:()=>'Оплата 45 000 рублей без возврата, деньги блокируются навсегда, если продавец перестанет отвечать.'
+ laptop:()=>segment?'Поставка на 180000 рублей, возврат через 21 день':($('mode').value==='gigachat'?liveExample:offlineExample),
+ service:()=>segment?'Услуга на 80000 рублей, возврат через 10 дней':($('mode').value==='gigachat'?'Заказ ремонта и настройки техники за 25 000 рублей. Оплата после приёмки услуги, если не выполнено за 14 дней — вернуть деньги.':'Услуга на 25000 рублей, возврат через 14 дней'),
+ trap:()=>segment?'Оплата 180 000 рублей без возврата.':'Оплата 45 000 рублей без возврата, деньги блокируются навсегда, если продавец перестанет отвечать.'
 };
-let pendingGuestDraft='';
+let pendingGuestDraft='',guestPrevDraft=null;
 function clearGuestError(){
  const inp=$('guestQuickInput'),err=$('guestQuickError');
  inp.removeAttribute('aria-invalid');
@@ -58,7 +59,7 @@ function syncDraftNotice(){
  const draft=(pendingGuestDraft||$('guestQuickInput').value.trim());
  if(!draft||user){box.hidden=true;box.textContent='';return}
  const clipped=draft.length>90?draft.slice(0,90)+'…':draft;
- box.textContent=(currentLang==='en'?'Saved draft: «':'Черновик сохранён: «')+clipped+(currentLang==='en'?'» — it will appear in the checker after sign-in.':'» — после входа он появится в форме проверки.');
+ box.textContent='Черновик сохранён: «'+clipped+'» — после входа он появится в форме проверки.';
  box.hidden=false;
 }
 function openAuth(forceRegister=false){
@@ -72,17 +73,45 @@ async function signOut(){
  clearWorkspace();await refreshUser();
 }
 $('account').onclick=()=>user?action(signOut):openAuth(false);
-$('guestLogin').onclick=()=>openAuth(false);
+async function ensureGuest(){
+ if(user)return;
+ const d=await api('/api/account/guest',{});
+ user=d.user;pendingGuestDraft='';guestPrevDraft=null;$('guestUndoPreset').hidden=true;await refreshUser();
+}
+$('guestFile').onchange=()=>{
+ const file=$('guestFile').files[0];
+ if(!file)return;
+ const draft=$('guestQuickInput').value.trim();
+ action(async()=>{
+  await ensureGuest();
+  $('quickIntent').value=draft;
+  await uploadDocument(file,draft,$('mode').value);
+  $('guestQuickInput').value=$('guestFile').value=$('quickIntent').value='';
+ });
+};
+$('guestMic').onclick=()=>action(async()=>{
+ const draft=$('guestQuickInput').value.trim();
+ await ensureGuest();
+ $('quickIntent').value=draft;
+ $('guestQuickInput').value='';
+ $('quickMic').scrollIntoView({block:'center'});
+ if(!$('quickMic').disabled)requestAnimationFrame(()=>$('quickMic').click());
+});
+$('guestUndoPreset').onclick=()=>{
+ $('guestQuickInput').value=guestPrevDraft||'';
+ guestPrevDraft=null;$('guestUndoPreset').hidden=true;
+ clearGuestError();$('guestQuickInput').focus();
+};
+
 $('guestUpgrade').onclick=()=>openAuth(true);
-$('guestQuickInput').oninput=()=>{clearGuestError();for(const c of document.querySelectorAll('[data-preset]'))c.setAttribute('aria-pressed','false')};
+$('guestQuickInput').oninput=()=>{clearGuestError();guestPrevDraft=null;$('guestUndoPreset').hidden=true;for(const c of document.querySelectorAll('[data-preset]'))c.setAttribute('aria-pressed','false')};
 $('guestQuickForm').onsubmit=e=>{
  e.preventDefault();
  const draft=$('guestQuickInput').value.trim();
- if(!draft){showGuestError(currentLang==='en'?'Describe the item or service, amount, and refund term — or pick an example below.':'Опишите товар или услугу, сумму и срок возврата — или выберите готовый пример ниже.');return}
+ if(!draft){showGuestError('Опишите товар или услугу, сумму и срок возврата — или нажмите «Вставить пример».');return}
  clearGuestError();
  action(async()=>{
-  const d=await api('/api/account/guest',{});
-  user=d.user;pendingGuestDraft='';await refreshUser();
+  await ensureGuest();
   $('guestQuickInput').value='';
   for(const c of document.querySelectorAll('[data-preset]'))c.setAttribute('aria-pressed','false');
   const t=await startConversation();
@@ -92,6 +121,8 @@ $('guestQuickForm').onsubmit=e=>{
 };
 for(const chip of document.querySelectorAll('[data-preset]'))chip.onclick=()=>{
  const fn=presets[chip.dataset.preset];if(!fn)return;
+ const prev=$('guestQuickInput').value;
+ if(prev.trim()&&guestPrevDraft===null){guestPrevDraft=prev;$('guestUndoPreset').hidden=false}
  $('guestQuickInput').value=fn();clearGuestError();
  for(const other of document.querySelectorAll('[data-preset]'))other.setAttribute('aria-pressed',String(other===chip));
  $('guestDemo').focus();
@@ -102,7 +133,6 @@ for(const chip of document.querySelectorAll('[data-work-preset]'))chip.onclick=(
  for(const other of document.querySelectorAll('[data-work-preset]'))other.setAttribute('aria-pressed',String(other===chip));
  $('quickIntent').focus();
 };
-$('heroCta').onclick=()=>{requestAnimationFrame(()=>{(user?$('quickIntent'):$('guestQuickInput'))?.focus()})};
 $('closeAuth').onclick=()=>{if(!authBusy)$('loginDialog').close()};$('loginDialog').addEventListener('cancel',e=>{if(authBusy)e.preventDefault()});function authMode(){
  const p=$('password'),verify=!!emailChallenge;
  $('authTitle').textContent=verify?'Подтвердите почту':registration?'Создать аккаунт':'Вход';
@@ -153,7 +183,7 @@ function updateStepper(t){
  }
 }
 function clearWorkspace(){stopVoice();refreshSeq++;tasks=[];selected=null;sharedInvite=null;newConversation=false;archiveOffset=0;renderedTaskId=null;renderedTaskSignature=null;renderedHistorySignature=null;summaryCache.clear();$('quickIntent').value=$('quickFile').value=$('watchDraft').value='';$('watchName').value='Контракт для аудита';$('watchEnabled').checked=false;$('watchBadge').textContent='Выключен';$('watchMode').value='offline';$('taskView').value='active';$('archiveNext').hidden=$('archivePrev').hidden=true;$('watchPanel').open=false;updateFileStatus();$('tasks').replaceChildren();$('detail').replaceChildren();$('detail').hidden=true;$('empty').hidden=false;$('sourceToken').value='';if($('sourceDialog').open)$('sourceDialog').close();updateStepper(null)}
-async function refreshUser(){const account=await api('/api/account/me');if(user?.id!==account.user?.id)clearWorkspace();user=account.user;emailRequired=!!account.email_required;$('account').textContent=user?(user.guest?'Выйти · Гость':'Выйти · '+user.login):'Войти';$('guest').hidden=!!user;$('work').hidden=!user;$('guestBanner').hidden=!user?.guest;if(user){await refresh(true);await refreshWatch(true)}else{clearWorkspace();$('watchHistory').replaceChildren();$('watchSummary').textContent='';$('sourceToken').value='';if($('sourceDialog').open)$('sourceDialog').close();$('tasks').replaceChildren();$('detail').replaceChildren();$('detail').hidden=true;$('empty').hidden=false}}
+async function refreshUser(){const account=await api('/api/account/me');if(user?.id!==account.user?.id)clearWorkspace();user=account.user;emailRequired=!!account.email_required;document.body.classList.toggle('rg-signed-in',!!user);$('agent').hidden=!user;$('account').textContent=user?(user.guest?'Выйти · Гость':'Выйти · '+user.login):'Войти';$('guest').hidden=!!user;$('work').hidden=!user;$('guestBanner').hidden=!user?.guest;if(user){await refresh(true);await refreshWatch(true)}else{clearWorkspace();$('watchHistory').replaceChildren();$('watchSummary').textContent='';$('sourceToken').value='';if($('sourceDialog').open)$('sourceDialog').close();$('tasks').replaceChildren();$('detail').replaceChildren();$('detail').hidden=true;$('empty').hidden=false}}
 const riskCopy={
  no_exit:['Поймана ловушка: деньги могут зависнуть или уйти без возврата','В условиях указана полная предоплата сразу или нет срока возврата. Если продавец пропадёт, вернуть деньги не получится.'],
  circular:['Поймана ловушка: круговая блокировка','Товар ждёт оплаты, а оплата ждёт товара — сделка не сможет начаться.'],
@@ -501,6 +531,10 @@ function voiceOutput(host,getText){
  stop.onclick=()=>{if(activeSpeech)stopVoice()};controls.append(play,stop);host.append(controls,status)
 }
 serverVoice($('quickVoice'),$('quickIntent'));
+if($('quickMic').disabled){
+ $('guestMic').disabled=true;
+ $('guestMic').title=$('guestVoiceStatus').textContent='Для голосового ввода нужны HTTPS и доступ к микрофону.';
+}
 window.addEventListener('pagehide',stopVoice);
 // Permission prompts may temporarily hide a tab; cancellation is explicit.
 function followup(host,t){
@@ -761,177 +795,18 @@ $('quickForm').onsubmit=e=>{e.preventDefault();action(async()=>{if(activeRecordi
 function newDeal(){if(!mayNavigate())return false;stopVoice();refreshSeq++;renderedTaskId=null;selected=null;updateStepper(null);$('empty').hidden=false;$('detail').hidden=true;$('quickIntent').value='';$('quickFile').value='';updateFileStatus();$('quickIntent').focus();newConversation=true;return true} $('start').onclick=newDeal;$('startVoice').onclick=()=>{if(!newDeal())return;$('quickMic').scrollIntoView({block:'center',behavior:'smooth'});if(!$('quickMic').disabled){$('quickMic').focus();$('quickMic').click()}};$('reload').onclick=()=>{if(mayNavigate())action(()=>refresh(true))};$('bench').onclick=()=>action(async()=>{const r=await api('/api/benchmark',{});let h=$('benchResult');h.replaceChildren(E('h3',r.correct+' / '+r.total+' верных вердиктов'),E('p',r.property_passed+' / '+r.property_checks+' проверок свойств прошли. Исходники без возврата по сроку отклонены: '+r.deadlocks_rejected+' / '+r.deadlocks+'.'),E('p',r.valid_cases+' корректных сделок и '+(r.total-r.valid_cases)+' ловушек. Ответ интервьюера: '+r.interviews_correct+' / '+r.total+'. Совпадение с эталонными свойствами: '+r.gold_matches+' / '+r.total+'.','muted'));jsonBox(h,'Результаты по сделкам',r.rows)});
 function ruPlural(n,one,few,many){const m10=n%10,m100=n%100;return m10===1&&m100!==11?one:m10>=2&&m10<=4&&(m100<12||m100>14)?few:many}
 
-// Interactive 2-state Hero Verifier Stage (WAI-ARIA tablist + sliding thumb + row crossfade)
-const heroTabs=[$('heroTabTrap'),$('heroTabSafe')];
-const heroTabList=$('heroTabTrap').parentElement;
-heroTabList.classList.add('is-animated');
-let heroSwitchTimer=null;
-function setHeroMode(mode,moveFocus=false){
- const isTrap=mode==='trap';
- const panel=$('heroStagePanel');
- const changed=panel.dataset.mode!==mode;
- heroTabList.dataset.active=mode;
- $('heroTabTrap').setAttribute('aria-selected',String(isTrap));
- $('heroTabTrap').tabIndex=isTrap?0:-1;
- $('heroTabSafe').setAttribute('aria-selected',String(!isTrap));
- $('heroTabSafe').tabIndex=isTrap?-1:0;
- panel.dataset.mode=mode;
- panel.setAttribute('aria-labelledby',isTrap?'heroTabTrap':'heroTabSafe');
- const pill=$('heroStagePill');
- pill.dataset.tone=isTrap?'danger':'ok';
- pill.textContent=currentLang==='en'?(isTrap?'Funds will freeze':'Protected'):(isTrap?'Деньги зависнут':'Защищено');
- for(const el of panel.querySelectorAll('[data-hero-branch]'))el.hidden=el.dataset.heroBranch!==(isTrap?'risk':'safe');
- for(const el of panel.querySelectorAll('[data-hero-foot]'))el.hidden=el.dataset.heroFoot!==mode;
- if(changed){
-  panel.classList.remove('is-switching');
-  void panel.offsetWidth;
-  panel.classList.add('is-switching');
-  clearTimeout(heroSwitchTimer);
-  heroSwitchTimer=setTimeout(()=>panel.classList.remove('is-switching'),340);
- }
- if(moveFocus)(isTrap?$('heroTabTrap'):$('heroTabSafe')).focus();
-}
-for(const tab of heroTabs){
- tab.onclick=()=>setHeroMode(tab.dataset.heroMode);
- tab.onkeydown=e=>{
-  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const next=tab===$('heroTabTrap')?'safe':'trap';setHeroMode(next,true)}
-  else if(e.key==='Home'){e.preventDefault();setHeroMode('trap',true)}
-  else if(e.key==='End'){e.preventDefault();setHeroMode('safe',true)}
- };
-}
-$('heroFixBtn').onclick=()=>setHeroMode('safe',true);
-
-// Bilingual RU / EN switcher synced with i18n.js (rg-preferences-v13)
-const I18N_KEY='rg-preferences-v13';
-const EN_COPY={
- skip:'Skip to content',
- nav_scenarios:'Scenarios',
- nav_check:'Check a deal',
- nav_proof:'Traps & tests',
- nav_lab:'Laboratory',
- login_btn:'Sign in',
- hero_title:'Verify deals before paying',
- hero_lead:'We catch hidden traps in terms and show when funds go to the seller or return to you.',
- hero_cta:'Check a deal',
- mobile_cta:'Check a deal →',
- hero_lab:'Laboratory',
- hero_meta:'Sber Case #7 · no sign-up · virtual amounts only, not connected to the Bank of Russia.',
- tab_trap:'With a trap',
- tab_safe:'After check',
- demo_item:'Used laptop',
- pill_trap:'Funds will freeze',
- demo_cond_ok:'If the item checks out',
- demo_act_ok:'You confirm → 45 000 ₽ to seller',
- demo_cond_trap:'If the seller disappears',
- demo_act_trap:'No refund deadline — funds locked',
- demo_cond_safe:'After 7 days of silence',
- demo_act_safe:'Auto-refund 45 000 ₽ to your account',
- foot_trap:'Trap caught: missing auto-refund',
- btn_fix:'Fix →',
- foot_safe:'Both outcomes protected — funds cannot lock',
- scenarios_title:'Ready scenarios',
- sc_1_t:'Secondhand purchase',
- sc_1_d:'Pay after delivery with 7-day auto-refund.',
- sc_2_t:'Service order',
- sc_2_d:'Payout after acceptance and deadline check.',
- sc_3_t:'Spot a trap',
- sc_3_d:'Run a no-refund deal and catch the lockup.',
- agent_title:'What are you buying or ordering?',
- agent_lead:'Write in your own words or pick a preset — risks appear right away.',
- step_1:'Terms',
- step_2:'Clarify',
- step_3:'Verify',
- step_4:'Approve',
- step_5:'Result',
- input_label:'Describe your deal',
- check_btn:'Check →',
- examples_label:'Examples:',
- preset_laptop:'Laptop · 45 000 ₽',
- preset_service:'Service · 25 000 ₽',
- preset_trap:'No refund',
- safety_note:'Virtual sandbox — no card numbers or passport details.',
- guest_alt:'Works without sign-up.',
- guest_login:'Sign in',
- guest_banner:'Guest mode. Create an account to save history.',
- create_account:'Create account',
- proof_title:'6 traps our verifier catches',
- proof_lead:'We mathematically verify money transitions before payment.',
- trap_1_t:'Missing refund',
- trap_1_d:'Funds lock if the seller goes silent.',
- trap_2_t:'Unilateral release',
- trap_2_d:'Seller withdraws funds alone.',
- trap_3_t:'Double payout',
- trap_3_d:'Repeated event pays out twice.',
- trap_4_t:'Amount error',
- trap_4_d:'Balances fail to match escrow.',
- trap_5_t:'Graph deadlock',
- trap_5_d:'Promised refund is unreachable.',
- trap_6_t:'Conflicting rules',
- trap_6_d:'Two transitions collide.',
- bench_title:'50 test scenarios',
- bench_lead:'30 valid deals and 20 traps.',
- bench_btn:'Run 50 checks',
- bench_lab:'Open laboratory →',
- bench_idle:'Click to reproduce the report.',
- lab_title:'Expert laboratory',
- lab_desc:'Rule builder, payment simulator, and state graph.',
- status_link:'Status & tests',
- expert_summary:'For experts: service status & 50 checks',
- ft_col_1:'Checks',
- ft_col_2:'Laboratory',
- ft_col_3:'About',
- ft_case:'Educational prototype for Sber Case #7 "Programmable Digital Ruble".',
- footer_note:'Virtual sandbox. Not connected to the Bank of Russia.',
- footer_top:'Back to top ↑',
- menu_title:'Navigation',
- menu_search_label:'Search sections',
- menu_main:'Main',
- menu_proof:'Traps & 50 checks',
- menu_expert:'For experts',
- menu_builder:'Builder',
- menu_sim:'Simulator',
- menu_audit:'Audit & graph',
- menu_empty:'Nothing matched. Jump to a main section:'
-};
-const RU_COPY={};
-for(const el of document.querySelectorAll('[data-i18n]'))if(!(el.dataset.i18n in RU_COPY))RU_COPY[el.dataset.i18n]=el.textContent;
-let currentLang='ru';
-function loadSavedLang(){
- try{const p=JSON.parse(localStorage.getItem(I18N_KEY)||'{}');return p.lang==='en'?'en':'ru'}catch{return 'ru'}
-}
-function saveLang(lang){
- try{const p=JSON.parse(localStorage.getItem(I18N_KEY)||'{}');p.lang=lang;localStorage.setItem(I18N_KEY,JSON.stringify(p))}catch{}
-}
-function applyLang(lang){
- currentLang=lang==='en'?'en':'ru';
- document.documentElement.lang=currentLang;
- document.title=currentLang==='en'?'RubleGuard — verify deals before paying':'RubleGuard — проверка сделок до оплаты';
- for(const el of document.querySelectorAll('[data-i18n]')){
-  const key=el.dataset.i18n;
-  if(key==='login_btn'&&user)continue;
-  const txt=currentLang==='en'?EN_COPY[key]:RU_COPY[key];
-  if(txt!==undefined)el.textContent=txt;
- }
- $('guestQuickInput').placeholder=currentLang==='en'?'Laptop 45 000 ₽, 7-day refund':'Ноутбук 45 000 ₽, возврат 7 дней';
- $('catalogSearch').placeholder=currentLang==='en'?'e.g. trap, refund, simulator, or check':'Например: ловушка, возврат, симулятор или проверка';
- $('langToggle').textContent=currentLang==='en'?'RU':'EN';
- $('langToggle').setAttribute('aria-label',currentLang==='en'?'Переключить язык на русский':'Switch language to English');
- setHeroMode($('heroStagePanel').dataset.mode||'trap');
- applyHomeTheme(document.body.classList.contains('dark'));
-}
-$('langToggle').onclick=()=>{const next=currentLang==='ru'?'en':'ru';saveLang(next);applyLang(next)};
-
 function applyHomeTheme(dark) {
  document.body.classList.toggle('dark',dark);
+ document.querySelector('meta[name=theme-color]').content=dark?'#101716':'#ffffff';
+ $('theme').querySelector('use').setAttribute('href',dark?'#sun':'#moon');
  $('theme').setAttribute('aria-pressed',String(dark));
- $('theme').setAttribute('aria-label',currentLang==='en'?(dark?'Switch to light theme':'Switch to dark theme'):(dark?'Включить светлую тему':'Включить тёмную тему'));
+ $('theme').setAttribute('aria-label',(dark?'Включить светлую тему':'Включить тёмную тему'));
 }
 try {
  const saved=localStorage.getItem('rg-theme-v10') || localStorage.getItem('rg-site24-theme');
  applyHomeTheme(saved==='dark');
  if(saved && !localStorage.getItem('rg-theme-v10')) localStorage.setItem('rg-theme-v10',saved);
 } catch { applyHomeTheme(false); }
-applyLang(loadSavedLang());
 $('theme').onclick=()=>{
  const dark=!document.body.classList.contains('dark');
  applyHomeTheme(dark);
@@ -939,7 +814,6 @@ $('theme').onclick=()=>{
 };
 window.addEventListener('storage',e=>{
  if(e.key==='rg-theme-v10')applyHomeTheme(e.newValue==='dark');
- if(e.key===I18N_KEY)applyLang(loadSavedLang());
 });
 
 (async()=>{try{let status=await api('/api/status');configured=status.configured;
@@ -986,7 +860,7 @@ function filterCatalog(){
   sec.hidden=visibleInSection===0;
  }
  $('catalogEmpty').hidden=count>0;
- $('catalogStatus').textContent=q?(count?(currentLang==='en'?'Found sections: ':'Найдено разделов: ')+count:(currentLang==='en'?'No sections matched':'Ничего не найдено')):'';
+ $('catalogStatus').textContent=q?(count?('Найдено разделов: ')+count:('Ничего не найдено')):'';
 }
 $('catalogOpen').onclick=()=>openCatalog(false,$('catalogOpen'));
 $('catalogFind').onclick=()=>openCatalog(true,$('catalogFind'));
@@ -998,43 +872,30 @@ $('catalogSearch').addEventListener('keydown',e=>{
 catalog.addEventListener('close',()=>{if(catalogOpener&&typeof catalogOpener.focus==='function'&&catalogOpener.offsetParent!==null)catalogOpener.focus()});
 catalog.addEventListener('click',e=>{
  const link=e.target.closest('a');
- if(link)catalog.close();
+ if(link){
+  catalogOpener=null;
+  catalog.close();
+  if(!user&&link.hash==='#agent')$('guestQuickInput').focus();
+ }
 });
 document.addEventListener('keydown',e=>{
- if(catalog.open||$('loginDialog').open||$('sourceDialog').open)return;
+ if($('feature').open||catalog.open||$('loginDialog').open||$('sourceDialog').open)return;
  const tag=document.activeElement?.tagName;
  const editable=tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||document.activeElement?.isContentEditable;
  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openCatalog(true,$('catalogFind'))}
  else if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!editable){e.preventDefault();openCatalog(true,$('catalogFind'))}
 });
 
-// Frosted header shadow on scroll + scroll-spy + offscreen idle-float pause + mobile sticky CTA
-const siteBar=document.querySelector('.site-bar');
-const syncBarScroll=()=>{if(siteBar)siteBar.classList.toggle('is-scrolled',window.scrollY>8)};
-window.addEventListener('scroll',syncBarScroll,{passive:true});
-syncBarScroll();
-
 if('IntersectionObserver' in window){
- const navLinks=new Map(Array.from(document.querySelectorAll('.site-bar nav a[data-nav-target]')).map(a=>[a.dataset.navTarget,a]));
- const spy=new IntersectionObserver(entries=>{
-  for(const entry of entries){
-   if(!entry.isIntersecting)continue;
-   for(const [id,link] of navLinks)link.setAttribute('aria-current',id===entry.target.id?'location':'false');
-  }
- },{rootMargin:'-30% 0px -55% 0px'});
- for(const id of navLinks.keys()){const el=$(id);if(el)spy.observe(el)}
-
  const sticky=$('mobileStickyCta');
  const heroEl=document.querySelector('.hero');
- const heroArt=document.querySelector('.hero-art');
  const agentEl=$('agent');
  let heroVisible=true,agentVisible=false;
- const updateSticky=()=>{sticky.hidden=heroVisible||agentVisible||catalog.open||$('loginDialog').open};
+ const updateSticky=()=>{sticky.hidden=!!user||heroVisible||agentVisible||catalog.open||$('loginDialog').open};
  const stickyObs=new IntersectionObserver(entries=>{
   for(const entry of entries){
    if(entry.target===heroEl){
     heroVisible=entry.isIntersecting;
-    if(heroArt)heroArt.classList.toggle('is-offscreen',!entry.isIntersecting);
    }
    if(entry.target===agentEl)agentVisible=entry.isIntersecting;
   }
@@ -1050,3 +911,149 @@ function revealExpert(){
 }
 window.addEventListener('hashchange',revealExpert);revealExpert();
 for(const link of document.querySelectorAll('a[href="#expertTools"]'))link.onclick=()=>{$('expertTools').open=true};
+
+for(const link of document.querySelectorAll('a[href="#agent"]'))link.onclick=e=>{if(!user){e.preventDefault();$('guestQuickInput').scrollIntoView({block:'center'});$('guestQuickInput').focus()}};
+
+// The educational simulator never sends events to a live task.
+(()=>{
+const sampleRub=cents=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',minimumFractionDigits:0}).format(cents/100);
+const draft=$('guestQuickInput');
+const picker=$('guestSamples');
+const sampleButtons=[...picker.querySelectorAll('[data-preset]')];
+const workExamples=[...document.querySelectorAll('[data-work-preset]')];
+const originalLead=$('lead').textContent,originalHint=draft.placeholder;
+function audience(n){
+ segment=n;
+ $('personal').setAttribute('aria-pressed',String(!n));
+ $('business').setAttribute('aria-pressed',String(!!n));
+ $('lead').textContent=n?'Проверьте условия оплаты поставки или работ и узнайте, когда деньги вернутся компании.':originalLead;
+ draft.placeholder=n?'Мебель за 180 000 ₽. Оплата после приёмки, возврат через 21 день.':originalHint;
+ sampleButtons[0].textContent=n?'Поставка':'Ноутбук';
+ sampleButtons[1].textContent=n?'Работы':'Ремонт';
+ workExamples[0].textContent=n?'Поставка · 180 000 ₽':'Ноутбук · 45 000 ₽';
+ workExamples[1].textContent=n?'Работы · 80 000 ₽':'Услуга · 25 000 ₽';
+ for(const b of [...sampleButtons,...workExamples])b.setAttribute('aria-pressed','false');
+ showStep(0);
+ simulate('locked');
+}
+$('personal').onclick=()=>audience(0);
+$('business').onclick=()=>audience(1);
+$('guestLogin').onclick=()=>{
+ if(!user){openAuth(false);return}
+ const history=$('tasks').closest('details');
+ if(history)history.open=true;
+ const list=$('tasks').closest('aside');
+ list.tabIndex=-1;list.focus({preventScroll:true});list.scrollIntoView({block:'center'});
+};
+$('attach').onclick=()=>$('guestFile').click();
+function toggleExamples(show){
+ picker.hidden=!show;
+ $('sample').setAttribute('aria-expanded',String(show));
+}
+$('sample').onclick=()=>toggleExamples(picker.hidden);
+for(const button of sampleButtons)button.addEventListener('click',()=>toggleExamples(false));
+function resizeDraft(){
+ draft.style.height='';
+ if(draft.scrollHeight>draft.clientHeight)draft.style.height=Math.min(180,draft.scrollHeight)+'px';
+}
+draft.addEventListener('input',resizeDraft);
+picker.addEventListener('click',resizeDraft);
+$('guestUndoPreset').addEventListener('click',resizeDraft);
+const feature=$('feature');
+$('featureClose').onclick=()=>feature.close();
+for(const [i,card] of [...document.querySelectorAll('#benefits .case')].entries()){
+ card.onclick=()=>{
+  const [detail,label]=[
+   ['Без срока возврата деньги могут остаться в резерве. Проверьте пример и посмотрите, какое условие стоит добавить.','Вставить пример без возврата'],
+   [configured?'Опишите, за что и когда нужно платить. Помощник уточнит недостающие условия и подготовит их к проверке.':'Сейчас доступна локальная проверка по шаблону. Если подключён GigaChat, помощник также может уточнять условия сделки.','Вставить пример услуги'],
+   ['Сравните выплату, возврат и спор на одной виртуальной сделке. Симулятор не меняет ваши проверки.','Открыть симулятор']
+  ][i];
+  $('featureTitle').textContent=card.querySelector('strong').textContent;
+  $('featureBody').textContent=detail;
+  $('featureAction').textContent=label;
+  $('featureAction').onclick=()=>{
+   feature.close();
+   if(i===2){openSimulator();return}
+   if(user){
+    if(!newDeal())return;
+    const input=$('quickIntent');
+    input.value=presets[i===0?'trap':'service']();
+    input.dispatchEvent(new Event('input'));
+    input.focus();input.scrollIntoView({block:'center'});
+   }else{
+    sampleButtons[i===0?2:1].click();
+    draft.focus();draft.scrollIntoView({block:'center'});
+   }
+  };
+  feature.showModal();
+ };
+}
+const steps=[...$('how').querySelectorAll('.steps button')];
+const parties=[...$('flow').querySelectorAll('.party')];
+const eventButtons=[...$('simulator').querySelectorAll('[data-event]')];
+let currentStep=0;
+function sampleDeal(){
+ return segment
+  ? {title:'Поставка мебели',amount:18000000,days:21,description:'Заказываем мебель за 180 000 ₽. Поставщику платим после приёмки.'}
+  : {title:'Ноутбук с рук',amount:4500000,days:7,description:'Покупаю ноутбук за 45 000 ₽. Продавец получит оплату, когда я подтвержу получение.'};
+}
+function showStep(index){
+ currentStep=index;
+ const {title,amount,days,description}=sampleDeal();
+ const sum=sampleRub(amount),deadline=days+' '+ruPlural(days,'день','дня','дней');
+ const scenes=[
+  ['sheet',title,'<p class="quote">'+description+'</p><p>Опишите покупку своими словами. Можно также продиктовать условия или прикрепить договор.</p>','Проверить условия'],
+  ['info','Нет срока возврата','<p>Если товар не придёт, деньги могут остаться в резерве. В договорённости нет правила, когда их вернуть.</p><p><strong>Вариант для примера</strong> — вернуть '+sum+', если за '+deadline+' нет подтверждения.</p>','Добавить срок и продолжить'],
+  ['checkIcon','Условия для обеих сторон','<dl><div><dt>Сумма</dt><dd>'+sum+'</dd></div><div><dt>Выплата</dt><dd>После приёмки</dd></div><div><dt>Возврат</dt><dd>Через '+deadline+'</dd></div></dl><p>Обе стороны сверяют условия и подтверждают одну версию сделки.</p>','Показать согласованный пример'],
+  ['lock','Деньги в резерве','<p>В примере обе стороны согласились. Пока покупатель не подтвердил получение, '+sum+' остаются в виртуальном резерве.</p><p>Выберите событие в симуляторе и посмотрите, как изменятся балансы.</p>','Перейти к симулятору']
+ ];
+ const [icon,heading,body,action]=scenes[index];
+ steps.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+ $('scene').innerHTML='<h3 class="stage-top'+(index===1?' warn':'')+'"><svg><use href="#'+icon+'"/></svg>'+heading+'</h3>'+body;
+ $('advance').querySelector('span').textContent=action;
+}
+steps.forEach((button,index)=>button.onclick=()=>showStep(index));
+function openSimulator(){
+ simulate('locked');
+ $('simulator').scrollIntoView({block:'start'});
+ eventButtons[0].focus({preventScroll:true});
+}
+$('advance').onclick=()=>currentStep===3?openSimulator():showStep(currentStep+1);
+
+function simulate(event){
+ const {title,amount,days}=sampleDeal();
+ const sum=sampleRub(amount),deadline=days+' '+ruPlural(days,'день','дня','дней');
+ const states={
+  locked:[1,'Деньги в резерве','Выберите, что произошло с товаром. Чтобы сравнить исходы, переключайтесь между событиями.'],
+  paid:[2,'Продавец получил '+sum,'Покупатель подтвердил получение товара. Виртуальный резерв перечислен продавцу.'],
+  refund:[0,'Покупателю вернулись '+sum,'За '+deadline+' подтверждение не поступило. Сработал автоматический возврат.'],
+  dispute:[1,'Выплата приостановлена','Деньги останутся в резерве до решения арбитра или окончания срока спора. Выберите, чем закончился спор.'],
+  release:[2,'Выплата по решению арбитра','Арбитр подтвердил исполнение сделки. Продавцу перечислены '+sum+'.'],
+  return:[0,'Возврат по решению арбитра','Арбитр решил спор в пользу покупателя. Покупателю вернулись '+sum+'.'],
+  expiry:[0,'Срок рассмотрения истёк','Арбитр не принял решение вовремя. По условиям примера '+sum+' вернулись покупателю.']
+ };
+ const [side,heading,why]=states[event];
+ $('scenario').innerHTML=title+' за '+sum+'<i> · </i><span>Срок возврата — '+deadline+'</span>';
+ const fromDispute=['release','return','expiry'].includes(event);
+ for(const button of eventButtons){
+  if(button.parentElement.classList.contains('events')){
+   button.setAttribute('aria-pressed',String(button.dataset.event===(fromDispute?'dispute':event)));
+  }
+ }
+ const flow=$('flow');
+ flow.dataset.side='1';
+ if(side!==1)void flow.offsetWidth;
+ flow.dataset.side=String(side);
+ parties.forEach((party,i)=>{
+  party.classList.toggle('current',i===side);
+  party.querySelector('strong').textContent=sampleRub(i===side?amount:0);
+ });
+ $('resultTitle').textContent=heading;
+ $('resultText').textContent=why;
+ $('simulator').querySelector('.decisions').hidden=event!=='dispute';
+ if(fromDispute)$('simulator').querySelector('[data-event="dispute"]').focus({preventScroll:true});
+}
+eventButtons.forEach(button=>button.onclick=()=>simulate(button.dataset.event));
+$('restart').onclick=()=>simulate('locked');
+audience(0);
+})();
