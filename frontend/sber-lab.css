@@ -10,7 +10,7 @@ body.studio-page.light {
   --rg-surface-subtle: #eaf1ed;
   --rg-border: #dce6e0;
   --rg-border-strong: #c2d1c8;
-  --rg-accent: #0d7322;
+  --rg-accent: #087934;
   --rg-accent-top: #13842b;
   --rg-accent-hover: #0a5c1b;
   --rg-accent-soft: #e4f3e7;
@@ -54,7 +54,7 @@ body.studio-page:not(.light) {
   --rg-surface-subtle: #1b2a22;
   --rg-border: #25362c;
   --rg-border-strong: #374e41;
-  --rg-accent: #38ca58;
+  --rg-accent: #73e795;
   --rg-accent-top: #46d766;
   --rg-accent-hover: #53da70;
   --rg-accent-soft: #14301f;
@@ -116,7 +116,7 @@ body.studio-page {
 .studio-page aside.nav {
   background: var(--rg-surface);
   border-right: 1px solid var(--rg-border);
-  border-radius: 0 !important;
+  border-radius: 0;
   box-shadow: none !important;
   padding: 20px 14px;
   gap: 4px;
@@ -357,14 +357,63 @@ body.studio-page {
 .studio-page .viewtools {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   margin: 0;
+}
+
+.studio-page .viewtools-menu {
+  position: relative;
+  margin: 0;
+}
+
+.studio-page .viewtools-menu > summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  color: #ffffff !important;
+  font-size: 13px;
+  font-weight: var(--rg-w-bold);
+}
+
+.studio-page .viewtools-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  min-width: 196px;
+  padding: 8px;
+  border-radius: 14px;
+  background: var(--rg-surface);
+  border: 1px solid var(--rg-border);
+  box-shadow: var(--rg-shadow);
+  display: grid;
+  gap: 6px;
+}
+
+.studio-page .viewtools-dropdown button {
+  width: 100%;
+  justify-content: flex-start;
+  background: var(--rg-surface-subtle) !important;
+  color: var(--rg-ink) !important;
+  box-shadow: none;
+}
+
+.studio-page .library-group-title {
+  margin: 14px 0 6px;
+  font-size: 14px;
+  color: var(--rg-ink-muted);
 }
 
 .studio-page .viewtools button,
 .studio-page .viewtools button:not(.secondary) {
   margin: 0;
-  min-height: 40px;
+  min-height: 44px;
   padding: 8px 14px;
   border-radius: 12px;
   border: 0;
@@ -470,7 +519,7 @@ body.studio-page {
 .studio-page .panel .graph,
 .studio-page .panel .rg-chart,
 .studio-page .panel .rg-compare,
-.studio-page .panel .has-ui-icon {
+.studio-page .panel :is(h2, h3).has-ui-icon {
   box-shadow: none !important;
   border: 0 !important;
   border-radius: 0 !important;
@@ -551,6 +600,13 @@ body.studio-page {
 }
 
 /* Tactile Sber Buttons */
+.studio-page main :is(.examples, .editor-tools, .actions) {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.studio-page main button { min-height: 44px; }
 .studio-page button {
   border-radius: 12px;
   font-weight: var(--rg-w-bold);
@@ -559,13 +615,13 @@ body.studio-page {
 }
 
 .studio-page button:not(.secondary):not(.rg-nav-button):not(.mint-side-ai):not([data-search-close]):not(.contract-tabs button) {
-  background: linear-gradient(180deg, var(--rg-accent-top) 0%, var(--rg-accent) 100%);
+  background: var(--rg-accent);
   color: var(--rg-accent-ink);
   border: 0;
 }
 
 .studio-page button:not(.secondary):not(.rg-nav-button):not(.mint-side-ai):not([data-search-close]):not(.contract-tabs button):hover:not(:disabled) {
-  background: linear-gradient(180deg, var(--rg-accent) 0%, var(--rg-accent-hover) 100%);
+  background: var(--rg-accent-hover);
   filter: none;
 }
 
@@ -575,8 +631,8 @@ body.studio-page {
   background: var(--rg-surface-subtle);
   color: var(--rg-ink);
   border: 1px solid var(--rg-border);
-  font-size: 12px;
-  min-height: 36px;
+  font-size: 13px;
+  min-height: 44px;
 }
 
 .studio-page button.secondary:hover,
@@ -599,7 +655,7 @@ body.studio-page {
 
 .studio-page .contract-tabs button {
   margin: 0;
-  min-height: 34px;
+  min-height: 44px;
   padding: 6px 14px;
   border-radius: var(--rg-radius-pill);
   background: transparent;
@@ -686,9 +742,21 @@ body.studio-page {
   text-wrap: pretty;
 }
 
-@media (min-width: 761px) {
-  .studio-page .rg-chat-launch {
-    display: none !important;
+.studio-page .rg-chat-launch {
+  display: none !important;
+}
+
+@media (max-width: 1080px) {
+  .studio-page > header :is(button, .rg-nav-button, .rg-studio-search, #theme, #rgSettingsOpen, #rgAccountOpen) {
+    min-width: 44px;
+    min-height: 44px;
+    height: 44px;
+  }
+  .studio-page .overview strong,
+  .studio-page .overview .status-title strong {
+    font-size: clamp(16px, 2vw, 20px);
+    overflow-wrap: normal;
+    word-break: normal;
   }
 }
 
@@ -699,21 +767,73 @@ body.studio-page {
 }
 
 @media (max-width: 760px) {
-  .studio-page > header {
-    margin: 10px 12px 0;
-    padding: 8px 14px;
-    border-radius: 20px;
+  body.studio-page { overflow-x: clip; }
+  .studio-page aside.nav {
+    position: sticky;
+    inset: auto;
+    top: 0;
+    width: calc(100% - 20px);
+    margin: 8px 10px 0;
+    flex-flow: row nowrap;
+    align-items: center;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 4px;
+    border: 1px solid var(--rg-border);
+    border-radius: 16px;
+    scroll-padding-inline: 8px 60px;
   }
-  .studio-page > header button {
-    min-width: 44px;
+  .studio-page aside.nav :is(.brand, .workspace-label, small, .mint-side-ai) { display: none; }
+  .studio-page aside.nav a:not(.brand) {
+    white-space: nowrap;
+    flex: none;
     min-height: 44px;
-  }
-  .studio-page .rg-chat-launch {
-    bottom: 12px;
-    right: 12px;
-    padding: 10px 14px;
-    min-height: 44px;
+    padding: 8px 10px;
     font-size: 13px;
+    gap: 6px;
+  }
+  .studio-page > header {
+    position: static;
+    margin: 8px 10px 0;
+    padding: 6px 8px;
+    border-radius: 18px;
+  }
+  .studio-page > header .topline:first-child,
+  .studio-page > header .topline:last-child {
+    gap: 2px;
+    flex-wrap: nowrap;
+    max-width: 100%;
+  }
+  .studio-page > header .mint-mobile-brand {
+    margin: 0 auto 0 2px;
+    font-size: clamp(15px,4.4vw,18px);
+  }
+  .studio-page > header :is(.rg-nav-button,#theme,#rgSettingsOpen,#rgAccountOpen) {
+    width: 44px;
+    padding: 0;
+    margin: 0;
+    border-radius: 50%;
+  }
+  .studio-page #rgChatOpen {
+    display: inline-flex !important;
+    position: sticky;
+    order: 10;
+    inset: auto 0 auto auto;
+    margin: 0;
+    flex: none;
+    box-shadow: 0 0 0 5px var(--rg-surface);
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border-radius: 50%;
+    justify-content: center;
+  }
+  .studio-page #rgChatOpen span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
   }
   .studio-page main#workspace {
     margin-left: 0;
@@ -732,13 +852,46 @@ body.studio-page {
 }
 
 @media (max-width: 600px) {
+  .studio-page main :is(input, textarea, select) { font-size: 16px; }
+  .studio-page .page-heading .viewtools {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    gap: 8px;
+    width: 100%;
+  }
+  .studio-page .viewtools-menu > summary { justify-content: center; }
+  .studio-page main .editor-tools button { flex: 1 1 120px; }
+  .studio-page .steps { display: none; }
+  .studio-page .contract-tabs { width: 100%; }
+  .studio-page .contract-tabs button { flex: 1; min-width: 0; padding-inline: 6px; }
   .studio-page .overview {
     grid-template-columns: 1fr !important;
+    gap: 0;
   }
+  .studio-page main .overview > div.has-ui-icon {
+    display: flex;
+    flex-direction: row;
+    min-height: 48px;
+    margin: 0;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    gap: 8px;
+    border-radius: 0;
+    box-shadow: none;
+    border-width: 0 0 1px;
+  }
+  .studio-page main .overview > div.has-ui-icon:last-child { border-bottom: none; }
   .studio-page .overview strong,
   .studio-page .overview .status-title strong {
-    white-space: nowrap;
-    overflow-wrap: normal;
+    font-size: 16px;
+    text-align: right;
+    white-space: normal;
+    overflow-wrap: anywhere;
     font-variant-numeric: tabular-nums;
   }
+}
+@media (max-width: 380px) {
+  .studio-page aside.nav a:not(.brand) { padding-inline: 8px; }
+  .studio-page aside.nav a[data-view] :is(.ui-icon,.nav-count) { display: none; }
 }

@@ -10,7 +10,7 @@
 
 ### 1. Что приложение уже умеет
 
-1. **Формальный язык контрактов JSON DSL v1 ([engine.py](file:///Users/mac/Учеба/Хакатон/RubleGuard/technical/engine.py#L3-L73)):**
+1. **Формальный язык контрактов JSON DSL v1 ([engine.py](technical/engine.py#L3-L73)):**
    - Описывает условный резерв в целых копейках `int` (`1..10^14`, т.е. до `1 трлн ₽`), со сроком `deadline` от `1` до `365` дней, начальным состоянием `'locked'`, набором правил переходов `rules` и опциональным графом предпосылок `requires`.
    - Поддерживает 5 базовых типов сделок (`CLASSES`):
      - `delivery` — выплата продавцу по `delivery_confirmed` от `buyer`;
@@ -20,33 +20,33 @@
      - `conditional` — выплата по `condition_confirmed` от внешнего `oracle`.
    - Умеет детерминированно синтезировать эталонный контракт (`compose`) и инжектировать 6 учебных классов ловушек (`deadlock`, `unauthorized`, `double`, `circular`, `contradiction`, `unconditional`).
 
-2. **Детерминированный верификатор и Model Checker ([engine.py](file:///Users/mac/Учеба/Хакатон/RubleGuard/technical/engine.py#L74-L108), [modelcheck.py](file:///Users/mac/Учеба/Хакатон/RubleGuard/technical/modelcheck.py#L5-L53), [audit.py](file:///Users/mac/Учеба/Хакатон/RubleGuard/technical/audit.py#L4-L33)):**
+2. **Детерминированный верификатор и Model Checker ([engine.py](technical/engine.py#L74-L108), [modelcheck.py](technical/modelcheck.py#L5-L53), [audit.py](technical/audit.py#L4-L33)):**
    - Без участия LLM проверяет 11 формальных свойств безопасности (`schema_and_authority`, `conservation`, `timeout_exit`, `terminal_finality`, `no_circular_wait`, `supported_dependencies`, `consistent_outcomes`, `dispute_refund_reachable`, `conditional_payout`, `determinism`, `release_path`).
    - Обходит конечный граф состояний в ширину (BFS) по двум временным окнам (`before` / `after`) и выдаёт воспроизводимые трассы контрпримеров.
    - Вычисляет криптографический отпечаток `SHA-256` канонического JSON контракта и прогоняет 6 базовых сценариев аудита (`audit(c)`).
 
-3. **Детерминированный эмулятор и фоновый рантайм ([engine.py](file:///Users/mac/Учеба/Хакатон/RubleGuard/technical/engine.py#L109-L140), [agent_runtime.py](file:///Users/mac/Учеба/Хакатон/RubleGuard/ai_engine/agent_runtime.py), [worker.py](file:///Users/mac/Учеба/Хакатон/RubleGuard/worker.py)):**
+3. **Детерминированный эмулятор и фоновый рантайм ([engine.py](technical/engine.py#L109-L140), [agent_runtime.py](ai_engine/agent_runtime.py), [worker.py](worker.py)):**
    - Исполняет события оплаты, просрочки и открытия спора с пересчётом виртуальных остатков (`escrow`, `buyer`, `seller`) и проверкой сохранения суммы.
-   - Поддерживает долговечную очередь задач `agent_tasks` в SQLite и PostgreSQL 16 с lease-fencing (`300 с`), heartbeat воркера (`20 с`), идемпотентностью по `event_id` и маршрутизацией шагов через `LangGraph StateGraph` и `MCP stdio` сервер ([mcp_server.py](file:///Users/mac/Учеба/Хакатон/RubleGuard/mcp_server.py)).
-   - Включает фоновый проактивный сканер сохранённых черновиков сделок ([proactive.py](file:///Users/mac/Учеба/Хакатон/RubleGuard/ai_engine/proactive.py)).
+   - Поддерживает долговечную очередь задач `agent_tasks` в SQLite и PostgreSQL 16 с lease-fencing (`300 с`), heartbeat воркера (`20 с`), идемпотентностью по `event_id` и маршрутизацией шагов через `LangGraph StateGraph` и `MCP stdio` сервер ([mcp_server.py](mcp_server.py)).
+   - Включает фоновый проактивный сканер сохранённых черновиков сделок ([proactive.py](ai_engine/proactive.py)).
 
-4. **Мультиагентный ИИ-контур и консенсус ([ai.py](file:///Users/mac/Учеба/Хакатон/RubleGuard/ai_engine/ai.py), [interview.py](file:///Users/mac/Учеба/Хакатон/RubleGuard/ai_engine/interview.py), [consensus.py](file:///Users/mac/Учеба/Хакатон/RubleGuard/ai_engine/consensus.py)):**
+4. **Мультиагентный ИИ-контур и консенсус ([ai.py](ai_engine/ai.py), [interview.py](ai_engine/interview.py), [consensus.py](ai_engine/consensus.py)):**
    - Интегрирован с `GigaChat API` (`GigaChat-3-Lightning`, OAuth + кэш токена + учёт токенов и стоимости по ролям) через нативный `function_call` (`propose_terms` / `request_clarification`).
-   - Трёхшаговый цикл `live_cycle` (`interviewer` → `critic` → `revision`) дополнен предварительным regex-фильтром ловушек ([deal_risks.py](file:///Users/mac/Учеба/Хакатон/RubleGuard/ai_engine/deal_risks.py)) и независимой проверкой скомпилированного контракта (`independent_review`).
-   - Имеет локальные детерминированные диалоговые автоматы для типовых покупок ([purchase_dialogue.py](file:///Users/mac/Учеба/Хакатон/RubleGuard/ai_engine/purchase_dialogue.py)), пошагового дозаполнения ([guided_dialogue.py](file:///Users/mac/Учеба/Хакатон/RubleGuard/ai_engine/guided_dialogue.py)) и синтетического шаблона ([local_interview.py](file:///Users/mac/Учеба/Хакатон/RubleGuard/ai_engine/local_interview.py)).
+   - Трёхшаговый цикл `live_cycle` (`interviewer` → `critic` → `revision`) дополнен предварительным regex-фильтром ловушек ([deal_risks.py](ai_engine/deal_risks.py)) и независимой проверкой скомпилированного контракта (`independent_review`).
+   - Имеет локальные детерминированные диалоговые автоматы для типовых покупок ([purchase_dialogue.py](ai_engine/purchase_dialogue.py)), пошагового дозаполнения ([guided_dialogue.py](ai_engine/guided_dialogue.py)) и синтетического шаблона ([local_interview.py](ai_engine/local_interview.py)).
 
-5. **Мультимодальный ввод и экспорт ([document_input.py](file:///Users/mac/Учеба/Хакатон/RubleGuard/ai_engine/document_input.py), [speech_input.py](file:///Users/mac/Учеба/Хакатон/RubleGuard/technical/speech_input.py), [document_exports.py](file:///Users/mac/Учеба/Хакатон/RubleGuard/technical/document_exports.py)):**
+5. **Мультимодальный ввод и экспорт ([document_input.py](ai_engine/document_input.py), [speech_input.py](technical/speech_input.py), [document_exports.py](technical/document_exports.py)):**
    - Загрузка файлов `.pdf` (текстовый до 10 стр.), `.docx`, `.txt`, `.md`, `.csv`, `.json` до `512 КБ` в изолированном подпроцессе с защитой от XXE и скрытого текста.
    - Серверное распознавание голоса до 60 с через локальный `Vosk` (`16 kHz PCM`) и браузерная озвучка ответов (`speechSynthesis`).
    - Выгрузка отчётов аудита в 7 форматов: `PDF` (с кириллицей), `DOCX`, `JSON`, `ZIP`, `TXT`, `MD`, `CSV`.
 
-6. **Личные кабинеты и двустороннее согласование ([accounts.py](file:///Users/mac/Учеба/Хакатон/RubleGuard/technical/accounts.py), [agreements.py](file:///Users/mac/Учеба/Хакатон/RubleGuard/technical/agreements.py)):**
+6. **Личные кабинеты и двустороннее согласование ([accounts.py](technical/accounts.py), [agreements.py](technical/agreements.py)):**
    - Регистрация/вход (`scrypt`), опциональное подтверждение email по OTP-коду и гостевой вход в 1 клик.
    - Выпуск одноразовой capability-ссылки для продавца (`/#invite=...`), фиксация согласия по `frozen_sha256`, отметка отправки (`shipped`), выпуск 8-значного кода подтверждения доставки (TTL 120 с) и интерфейс возврата резерва арбитром (`is_admin=1`).
 
 7. **Две веб-поверхности без сборщика (`frontend/`):**
-   - `/` ([index.html](file:///Users/mac/Учеба/Хакатон/RubleGuard/frontend/index.html)) — пользовательский 5-шаговый мастер проверки и проведения сделки в дизайн-системе Sber Plasma (`RU/EN`, светлая/тёмная тема).
-   - `/advanced` ([studio.html](file:///Users/mac/Учеба/Хакатон/RubleGuard/frontend/studio.html)) — экспертная лаборатория: визуальный конструктор, симулятор по дням, граф состояний, бенчмарк 50 сделок и A/B эксперименты критика.
+   - `/` ([index.html](frontend/index.html)) — пользовательский 5-шаговый мастер проверки и проведения сделки в дизайн-системе Sber Plasma (`RU/EN`, светлая/тёмная тема).
+   - `/advanced` ([studio.html](frontend/studio.html)) — экспертная лаборатория: визуальный конструктор, симулятор по дням, граф состояний, бенчмарк 50 сделок и A/B эксперименты критика.
 
 ---
 
@@ -107,7 +107,7 @@
 
 ### 5. Критерии успешности и готовности (согласовано: Тема 3)
 
-1. **Метрика M1 (Точность вердиктов):** `>= 90%` (`>= 45/50`) верных решений (`ACCEPT` / `REJECT`) на эталонном корпусе из 50 сделок (как на внутреннем `benchmarks/synthetic.json`, так и на слепом наборе `SBER7_CORPUS_50` в [test_blackbox_sber7_spec.py](file:///Users/mac/Учеба/Хакатон/RubleGuard/tests/test_blackbox_sber7_spec.py)).
+1. **Метрика M1 (Точность вердиктов):** `>= 90%` (`>= 45/50`) верных решений (`ACCEPT` / `REJECT`) на эталонном корпусе из 50 сделок (как на внутреннем `benchmarks/synthetic.json`, так и на слепом наборе `SBER7_CORPUS_50` в [test_blackbox_sber7_spec.py](tests/test_blackbox_sber7_spec.py)).
 2. **Метрика M2 (Свойства безопасности):** `100%` прохождения всех обязательных детерминированных свойств всеми допущенными корректными контрактами.
 3. **Метрика M3 (Эффект агента-критика `>= +25%`):** предварительно зафиксированный парный A/B протокол (`Single-Pass LLM → DSL` vs `LLM + Verifier + Critic Repair Cycle`), измеряющий относительный прирост качества `100 * (B - A) / A >= 25%` (и относительное сокращение ошибок `100 * (Err_A - Err_B) / Err_A >= 25%` при высоком baseline `A > 80%`) с сохранением сырых ответов модели.
 4. **Метрика M4 (Защита от блокировки средств):** `100%` тестовых контрактов с необратимой блокировкой средств (`deadlock` / «без выхода») корректно отклоняются.
@@ -119,12 +119,12 @@
 
 ### 6. Трассировка к слепому тест-набору (`tests/test_blackbox_sber7_spec.py`)
 
-| Требование ТЗ | Слепой тест в `tests/test_blackbox_sber7_spec.py` | Текущее покрытие в коде `a7fbde4` |
+| Требование ТЗ | Слепой тест в `tests/test_blackbox_sber7_spec.py` | Покрытие после WP-1..WP-7 (`dev/rubleguard-improvements`) |
 |---|---|---|
-| 5 классов сделок + 3 ловушки (50 кейсов) | `test_tz_corpus_contains_exact_50_deals_across_5_classes_and_3_traps` | Частично (`delivery/service/conditional` есть; транши `milestone`, возвратный `deposit`, `crowdfund`, регулярный лимит требуют расширения DSL v2) |
-| Виртуальные деньги и 0 реальных ПДн | `test_tz_corpus_strictly_uses_virtual_funds_and_zero_real_pii` | В корпусе соблюдено; в `document_input.py` / `interview.py` нужен runtime PII-фильтр |
-| Закон сохранения денег и `>= 0` | `test_spec_law_money_conservation_accepts_exact_and_rejects_drift_or_negative` | В `engine.py` соблюдено (`int` копейки); в `accounts.py:deals` нужно убрать `float` |
-| Отсутствие тупиков (`No Deadlock`) | `test_spec_law_deadlock_detector_catches_irreversible_fund_locks` | `modelcheck.py` ловит deadlock, но `disputed` не имеет выхода в `paid` |
-| Формула `+25%` критика | `test_spec_law_critic_25_percent_improvement_metric_definition` | Требует выравнивания `holdout_benchmark.py` и `consensus.py` (режим repair вместо чистого veto) |
-| Двусторонний акцепт и сброс подписи | `test_spec_law_bilateral_agreement_resets_counterparty_signature_on_edit` | В `agreements.py` есть `frozen_sha256`, но нужен запрет самоподписания без cookie и фиксация таймера |
-| End-to-End приёмка чёрного ящика | `test_sut_*` (5 сквозных тестов через `RUBLEGUARD_BLACKBOX_ADAPTER`) | Готовы к подключению адаптера после утверждения плана доработок |
+| 5 классов сделок + 3 ловушки (50 кейсов) | `test_tz_corpus_contains_exact_50_deals_across_5_classes_and_3_traps` | Закрыто (`technical/dsl_v2.py` + `ai_engine/nl_parser.py` + `ai_engine/local_interview.py`: все 5 классов, включая транши, возвратный залог, складчину и лимит, плюс 3 семейства ловушек при сохранении v1) |
+| Виртуальные деньги и 0 реальных ПДн | `test_tz_corpus_strictly_uses_virtual_funds_and_zero_real_pii` | Закрыто (`technical/pii.py`: автоматическое маскирование карт/счетов/паспорта/СНИЛС в `interview.py`, `document_input.py`, `accounts.py`, `ai.py` + предупреждение в UI) |
+| Закон сохранения денег и `>= 0` | `test_spec_law_money_conservation_accepts_exact_and_rejects_drift_or_negative` | Закрыто (целые копейки `int` в `engine.py`, `dsl_v2.py` и `amount_kopecks` в `accounts.py:deals`; проверка непустого журнала для `paid`/`refunded`) |
+| Отсутствие тупиков (`No Deadlock`) | `test_spec_law_deadlock_detector_catches_irreversible_fund_locks` | Закрыто (`technical/engine.py` + `modelcheck.py`: добавлен симметричный выход `dispute_release` в `paid`, пауза таймера при споре `ARBITRATION_GRACE`, безопасный `audit.py`) |
+| Формула `+25%` критика | `test_spec_law_critic_25_percent_improvement_metric_definition` | Закрыто для метрик/прогона (`critic_benchmark.py` и `holdout_benchmark.py` считают `relative_error_reduction_pct` и `target_error_reduction_25`; живой прогон с `RG_USAGE_LOG` ожидает квоту) |
+| Двусторонний акцепт и сброс подписи | `test_spec_law_bilateral_agreement_resets_counterparty_signature_on_edit` | Закрыто (`technical/agreements.py` + `frontend/site.js`: отдельная сессия продавца `401/403`, привязка `seller_user_id`, запрет самоподписания и `agreed_seconds` freeze) |
+| End-to-End приёмка чёрного ящика | `test_sut_*` (5 сквозных тестов через `RUBLEGUARD_BLACKBOX_ADAPTER`) | Закрыто (`ai_engine/blackbox_adapter.py`: **`11 passed, 0 skipped`** при запуске `tests/test_blackbox_sber7_spec.py`) |

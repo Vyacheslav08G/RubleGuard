@@ -1,6 +1,7 @@
 """Bounded opt-in Russian speech transcription; no audio persistence."""
 import base64
 import binascii
+import importlib.util
 import json
 import os
 import threading
@@ -12,6 +13,21 @@ MAX_SECONDS=60
 MAX_BYTES=SAMPLE_RATE*2*MAX_SECONDS
 _lock=threading.Lock()
 _model=None
+
+
+def resolve_model_path() -> Path | None:
+    env_val = os.getenv('RG_VOSK_MODEL')
+    if env_val:
+        candidate = Path(env_val)
+        return candidate if (candidate / 'am' / 'final.mdl').is_file() else None
+    for candidate in (Path('/opt/rg-speech/vosk-model-small-ru-0.22'), Path('/opt/rg-speech')):
+        if (candidate / 'am' / 'final.mdl').is_file():
+            return candidate
+    return None
+
+
+def available() -> bool:
+    return importlib.util.find_spec('vosk') is not None and resolve_model_path() is not None
 
 def decode_audio(data):
     encoded=data.get('pcm')
@@ -29,8 +45,8 @@ def transcribe(data):
         raise AccountError('Распознавание занято. Попробуйте ещё раз.',429)
     try:
         global _model
-        path=Path(os.getenv('RG_VOSK_MODEL','/opt/rg-speech/vosk-model-small-ru-0.22'))
-        if not (path/'am'/'final.mdl').is_file():
+        path=resolve_model_path()
+        if path is None:
             raise AccountError('Русская модель распознавания ещё не установлена на сервере.',503)
         try:
             from vosk import Model,KaldiRecognizer,SetLogLevel

@@ -9,6 +9,7 @@ def checked_deal(backend):
     buyer, seller = client(backend), client(backend)
     status, result, _ = buyer('/api/account/register', person('buyer'))
     assert status == 201
+    assert seller('/api/account/guest', {})[0] == 201
     uid = result['user']['id']
     _, talk, _ = buyer('/api/account/interview/start', {'mode': 'offline', 'bilateral': True})
     ident = talk['id']
@@ -29,6 +30,11 @@ def test_buyer_seller_and_code(backend):
     assert buyer(prefix+'approve', approve)[0] == 409
     _, invite, _ = buyer(prefix+'invite', {'id': ident})
     credentials = {'id': ident, 'token': invite['token']}
+    anon = client(backend)
+    other = client(backend)
+    assert other('/api/account/guest', {})[0] == 201
+    assert anon('/api/agreement/view', credentials)[1]['contract']['amount'] == 4500000
+    assert anon('/api/agreement/decision', {**credentials, 'accept': True})[0] == 401
     assert seller('/api/agreement/view', credentials)[1]['contract']['amount'] == 4500000
     assert buyer('/api/agreement/decision', {**credentials, 'accept': True})[0] == 403
     assert buyer(prefix+'approve', approve)[0] == 409
@@ -36,13 +42,17 @@ def test_buyer_seller_and_code(backend):
     assert seller('/api/agreement/decision', {**credentials, 'accept': False})[0] == 409
     public = rt.listing(uid)[0]['agreement']
     assert public['sha256'] == invite['agreement']['sha256']
+    assert public['seller_bound'] is True
     assert 'token_hash' not in public
+    assert buyer(prefix+'approve', {'id': ident, 'seconds': 60})[0] == 409
     assert buyer(prefix+'approve', approve)[0] == 200
     assert buyer(prefix+'delivery-code', {'id': ident})[0] == 409
     assert buyer(prefix+'enqueue-event', {'id': ident, 'event_id': 'skip-code'})[0] == 403
+    assert other('/api/agreement/shipped', credentials)[0] == 403
     assert seller('/api/agreement/shipped', credentials)[0] == 200
     _, reply, _ = buyer(prefix+'delivery-code', {'id': ident})
-    assert seller(prefix+'confirm-event', {'id': ident, 'code': reply['code']})[0] == 401
+    assert anon(prefix+'confirm-event', {'id': ident, 'code': reply['code']})[0] == 401
+    assert seller(prefix+'confirm-event', {'id': ident, 'code': reply['code']})[0] == 404
     assert buyer(prefix+'confirm-event', {'id': ident, 'code': 'wrong'})[0] == 403
     assert buyer(prefix+'confirm-event', {'id': ident, 'code': reply['code']})[0] == 200
     assert buyer(prefix+'confirm-event', {'id': ident, 'code': reply['code']})[0] == 409

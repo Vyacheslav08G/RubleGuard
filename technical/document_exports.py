@@ -13,28 +13,42 @@ MIME={'json':'application/json','txt':'text/plain; charset=utf-8','md':'text/mar
       'csv':'text/csv; charset=utf-8','docx':'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       'pdf':'application/pdf','zip':'application/zip'}
 KINDS={'delivery':'Получение товара покупателем','service':'Приёмка услуги покупателем','milestone':'Приёмка этапа покупателем',
-       'deposit':'Возврат имущества, подтверждённый покупателем','conditional':'Событие доверенного источника'}
-FINAL={'paid':'Выплата продавцу','refunded':'Возврат покупателю','locked':'В резерве','disputed':'Открыт спор'}
-STATES={'paid':'выплачено','refunded':'возвращено','locked':'в резерве','disputed':'спор открыт'}
+       'deposit':'Возврат имущества, подтверждённый покупателем','conditional':'Событие доверенного источника',
+       'escrow_delivery':'Получение товара покупателем (DSL v2)','milestone_service':'Поэтапная услуга (DSL v2)',
+       'rental_deposit':'Аренда с возвратным залогом (DSL v2)','crowdfund_refund':'Целевой сбор с возвратом (DSL v2)',
+       'conditional_recurring':'Регулярная выплата с лимитом (DSL v2)'}
+FINAL={'created':'Создан','locked':'В резерве','partial':'Частичное исполнение','disputed':'Открыт спор',
+       'paid':'Выплата продавцу','refunded':'Возврат покупателю','cancelled':'Отменён'}
+STATES={'created':'создан','locked':'в резерве','partial':'частичное исполнение','disputed':'спор открыт',
+        'paid':'выплачено','refunded':'возвращено','cancelled':'отменено'}
 EVENTS={'delivery_confirmed':'Получение товара подтверждено','service_accepted':'Услуга принята',
         'milestone_accepted':'Этап работ принят','asset_returned':'Имущество возвращено',
         'condition_confirmed':'Внешнее условие подтверждено','timeout':'Срок истёк',
-        'dispute_opened':'Открытие спора','request_payment':'Запрос выплаты'}
-ACTORS={'buyer':'покупатель','seller':'продавец','clock':'таймер','oracle':'доверенный источник'}
+        'dispute_opened':'Открытие спора','request_payment':'Запрос выплаты',
+        'FUND':'Резервирование средств','CONTRIBUTE':'Взнос участника',
+        'CONFIRM_DELIVERY':'Подтверждение доставки','APPROVE_TRANCHE':'Приёмка этапа',
+        'ASSET_RETURNED_OK':'Возврат имущества без ущерба','GOAL_REACHED':'Цель сбора проверена',
+        'CONFIRM_STEP':'Подтверждение шага','TIMEOUT_EXPIRED':'Срок истёк',
+        'CANCEL':'Отмена сделки','OPEN_DISPUTE':'Открытие спора','DAMAGE_CLAIM':'Акт ущерба',
+        'ARBITER_RELEASE':'Выплата по решению арбитра','ARBITER_REFUND':'Возврат по решению арбитра',
+        'ARBITER_SPLIT':'Разделение суммы арбитром','MAX_STEPS_REFUND':'Автовозврат неиспользованного остатка'}
+ACTORS={'buyer':'покупатель','seller':'продавец','clock':'таймер','oracle':'доверенный источник','arbiter':'арбитр'}
 def trace_lines(traces):
     for trace in traces:
         yield (trace['name']+' — '+FINAL.get(trace['final'],trace['final']),True)
         for i,step in enumerate(trace['steps'],1):
             b=step['balances']
-            yield (f"Шаг {i}: {EVENTS.get(step['event'],step['event'])}; инициатор: {ACTORS.get(step['actor'],step['actor'])}; день {step['day']}. "
+            actor=step.get('actor','—')
+            day=step.get('day',0)
+            yield (f"Шаг {i}: {EVENTS.get(step['event'],step['event'])}; инициатор: {ACTORS.get(actor,actor)}; день {day}. "
                    f"Состояние: {STATES.get(step['from'],step['from'])} → {STATES.get(step['to'],step['to'])}. "
                    f"Резерв: {money({'amount':b['escrow']})}; покупатель: {money({'amount':b['buyer']})}; продавец: {money({'amount':b['seller']})}.",False)
 
 PROPERTIES={'schema_and_authority':'Схема и полномочия','conservation':'Сохранение средств','timeout_exit':'Возврат по сроку',
             'terminal_finality':'Защита от повторной выплаты','no_circular_wait':'Нет круговой зависимости',
             'supported_dependencies':'Поддерживаемые зависимости','consistent_outcomes':'Совместимость исходов',
-            'dispute_refund_reachable':'Возврат при споре','conditional_payout':'Выплата после исполнения',
-            'determinism':'Однозначность переходов','release_path':'Путь выплаты'}
+            'dispute_refund_reachable':'Возврат при споре','dispute_symmetry':'Симметричность спора',
+            'conditional_payout':'Выплата после исполнения','determinism':'Однозначность переходов','release_path':'Путь выплаты'}
 
 def admitted(state,status):
     return (status in ('ready','monitoring','completed') and state.get('verified') is True
@@ -105,9 +119,10 @@ def summary(state,status):
         lines.extend((PROPERTIES.get(k,k)+': '+('выполнено' if v else 'не подтверждено'),False) for k,v in result['verdict']['properties'].items())
         lines.append(('Сценарии эмуляции',True))
         lines.extend(trace_lines(result['traces']))
-        repeat=result['traces'][3]['steps']
-        if repeat[0]['balances']==repeat[1]['balances']:
-            lines.append(('Повторное событие не изменило баланс: повторной выплаты нет.',False))
+        if len(result['traces']) > 3 and len(result['traces'][3]['steps']) >= 2:
+            repeat=result['traces'][3]['steps']
+            if repeat[0]['balances']==repeat[1]['balances']:
+                lines.append(('Повторное событие не изменило баланс: повторной выплаты нет.',False))
         lines.append(('SHA-256 проверенной модели: '+rt.fingerprint(c),False))
     names={'compose_contract':'Создание DSL','verify_contract':'Верификация','critic':'Критика','repair_contract':'Исправление','simulate_contract':'Симуляция','search_knowledge':'Поиск источников','finish':'Итоговый допуск'}
     if state.get('steps'):

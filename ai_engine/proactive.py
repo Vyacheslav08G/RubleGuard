@@ -1,7 +1,8 @@
 """Opt-in durable supervision of saved DSL snapshots. No real payment authority."""
+from decimal import Decimal, InvalidOperation
 import hashlib,json,secrets
 from technical import accounts; from ai_engine import agent_runtime as rt; from ai_engine import ai
-from technical.engine import valid_terms, verify
+from technical.engine import valid_terms
 from ai_engine.experiment import parse
 
 PAGE=10
@@ -37,12 +38,43 @@ def status(uid):
         history=[dict(x) for x in db.execute('SELECT deal_id,outcome,task_id,created FROM watch_records WHERE user_id=? ORDER BY created DESC,deal_id LIMIT 20',(uid,))]
     return {'enabled':bool(r and r['enabled']),'mode':r['mode'] if r else 'offline','last_scan':r['last_scan'] if r else None,'scanned':r['scanned'] if r else 0,'history':history,'ai_daily_budget':AI_DAILY_BUDGET}
 
+def _deal_kopecks(deal):
+    if type(deal.get('amount_kopecks')) is int:
+        return deal['amount_kopecks']
+    try:
+        dec = Decimal(str(deal['amount'])) * 100
+        if dec == dec.to_integral_value():
+            return int(dec)
+    except (InvalidOperation, KeyError, TypeError, ValueError):
+        pass
+    return None
+
+
 def import_draft(uid,d):
     c=d.get('contract');name=d.get('name','Контракт для мониторинга')
     if not valid_terms(c):raise accounts.AccountError('DSL должен содержать допустимые тип, сумму и срок.')
     raw=rt.encode(c)
     if len(raw.encode())>24000:raise accounts.AccountError('DSL слишком большой.')
-    return accounts.put_deal(uid,{'id':'watch-'+secrets.token_hex(12),'name':name,'amount':c['amount']/100,'status':'draft','data':{'intent':'Импорт для фонового аудита','kind':c['kind'],'amount':str(c['amount']/100),'deadline':str(c['deadline']),'trap':'','dsl':raw,'dealName':name}})
+    return accounts.put_deal(uid,{'id':'watch-'+secrets.token_hex(12),'name':name,'amount_kopecks':c['amount'],'status':'draft','data':{'intent':'Импорт для фонового аудита','kind':c['kind'],'amount':str(Decimal(c['amount'])/100),'deadline':str(c['deadline']),'trap':'','dsl':raw,'dealName':name}})
+
+def _legacy_digest_payload(raw, deal, kopecks, kind, deadline):
+    if 'amount' in deal:
+        amount_token = json.dumps(deal['amount'], ensure_ascii=False, allow_nan=False)
+    elif kopecks is not None:
+        dec = Decimal(kopecks) / Decimal(100)
+        if dec == dec.to_integral_value():
+            amount_token = f'{int(dec)}.0'
+        else:
+            amount_token = format(dec.normalize(), 'f')
+    else:
+        amount_token = 'null'
+    return '[' + ', '.join((
+        json.dumps(raw, ensure_ascii=False, allow_nan=False),
+        amount_token,
+        json.dumps(kind, ensure_ascii=False, allow_nan=False),
+        json.dumps(deadline, ensure_ascii=False, allow_nan=False),
+    )) + ']'
+
 
 def scan_once():
     """One bounded page, atomic audit scheduling + history + notifications.
@@ -50,6 +82,8 @@ def scan_once():
     """
     now=rt.stamp()
     with accounts.connection() as db:
+        if not db.execute('SELECT 1 FROM watch_policies WHERE enabled=1 AND next_scan<=? LIMIT 1', (now,)).fetchone():
+            return False
         accounts.lock(db,'agent_tasks')
         policy=db.execute('SELECT * FROM watch_policies WHERE enabled=1 AND next_scan<=? ORDER BY next_scan,user_id LIMIT 1',(now,)).fetchone()
         if not policy:return False
@@ -58,13 +92,15 @@ def scan_once():
         for row in rows:
             deal=json.loads(row['payload']);raw=deal['data']['dsl']
             if not raw.strip():continue  # no contract yet
-            digest=hashlib.sha256(rt.encode([AUDIT_SCHEMA,raw,deal['amount'],deal['data']['kind'],deal['data']['deadline']]).encode()).hexdigest()
-            legacy=hashlib.sha256(rt.encode([raw,deal['amount'],deal['data']['kind'],deal['data']['deadline']]).encode()).hexdigest() if AUDIT_SCHEMA==1 else digest
+            kopecks=_deal_kopecks(deal)
+            digest=hashlib.sha256(rt.encode([AUDIT_SCHEMA,raw,kopecks,deal['data']['kind'],deal['data']['deadline']]).encode()).hexdigest()
+            legacy_raw=_legacy_digest_payload(raw,deal,kopecks,deal['data']['kind'],deal['data']['deadline'])
+            legacy=hashlib.sha256(legacy_raw.encode()).hexdigest() if AUDIT_SCHEMA==1 else digest
             if db.execute('SELECT 1 FROM watch_records WHERE user_id=? AND deal_id=? AND digest IN (?,?)',(uid,row['id'],digest,legacy)).fetchone():continue
             outcome='invalid';ident=None
             try:c=parse(raw)
             except (ValueError,TypeError,RecursionError):c=None
-            if valid_terms(c) and c['amount']/100==deal['amount'] and c['kind']==deal['data']['kind'] and str(c['deadline'])==deal['data']['deadline'].strip():
+            if valid_terms(c) and c['amount']==_deal_kopecks(deal) and c['kind']==deal['data']['kind'] and str(c['deadline'])==deal['data']['deadline'].strip():
                 terms={k:c[k] for k in ('kind','amount','deadline')}
                 if rt.safe(c,terms):outcome='safe'
                 elif type(c.get('version')) is int and c['version']==1 and c.get('initial')=='locked' and len(raw.encode())<=24000:

@@ -1,4 +1,5 @@
 """PostgreSQL accounts; SQLite adapter for explicit local demos and tests."""
+from decimal import Decimal, InvalidOperation
 import hashlib
 import hmac
 import json
@@ -12,7 +13,7 @@ import threading
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from technical import db_pool, db_schema
+from technical import db_pool, db_schema, pii
 
 DB = None
 if os.getenv('RG_DEMO_DB') and not os.getenv('DATABASE_URL'):
@@ -27,12 +28,63 @@ except ImportError:
 DB_ERRORS = (sqlite3.Error, db_pool.PoolTimeout, db_pool.TooManyRequests) + ((psycopg.Error,) if psycopg else ())
 INTEGRITY_ERRORS = (sqlite3.IntegrityError,) + ((psycopg.IntegrityError,) if psycopg else ())
 
+def _pg_placeholders(sql):
+    out = []
+    in_quote = False
+    i = 0
+    n = len(sql)
+    while i < n:
+        ch = sql[i]
+        if ch == "'":
+            out.append(ch)
+            if in_quote and i + 1 < n and sql[i + 1] == "'":
+                out.append("'")
+                i += 2
+                continue
+            in_quote = not in_quote
+        elif ch == '?' and not in_quote:
+            out.append('%s')
+        else:
+            out.append(ch)
+        i += 1
+    return ''.join(out)
+
+
+def _split_statements(sql):
+    statements = []
+    buf = []
+    in_quote = False
+    i = 0
+    n = len(sql)
+    while i < n:
+        ch = sql[i]
+        if ch == "'":
+            buf.append(ch)
+            if in_quote and i + 1 < n and sql[i + 1] == "'":
+                buf.append("'")
+                i += 2
+                continue
+            in_quote = not in_quote
+        elif ch == ';' and not in_quote:
+            stmt = ''.join(buf).strip()
+            if stmt:
+                statements.append(stmt)
+            buf.clear()
+        else:
+            buf.append(ch)
+        i += 1
+    tail = ''.join(buf).strip()
+    if tail:
+        statements.append(tail)
+    return statements
+
+
 class Postgres:
     def __init__(self, conn): self.conn=conn
-    def execute(self, sql, args=()): return self.conn.execute(sql.replace('?', '%s'), args)
+    def execute(self, sql, args=()): return self.conn.execute(_pg_placeholders(sql), args)
     def executescript(self, sql):
-        for statement in sql.split(';'):
-            if statement.strip(): self.execute(statement)
+        for statement in _split_statements(sql):
+            self.execute(statement)
 
 def lock(db, table):
     if isinstance(db, Postgres): db.execute('LOCK TABLE '+table+' IN SHARE ROW EXCLUSIVE MODE')
@@ -52,6 +104,14 @@ class AccountError(Exception):
 def connection():
     if DB is None:
         dsn=os.getenv('DATABASE_URL')
+        if not dsn and os.getenv('PGHOST') and os.getenv('PGDATABASE') and os.getenv('PGUSER'):
+            from urllib.parse import quote
+            pw = quote(os.getenv('PGPASSWORD', ''), safe='')
+            port = os.getenv('PGPORT', '5432')
+            dsn = (
+                f"postgresql://{quote(os.environ['PGUSER'], safe='')}:{pw}"
+                f"@{os.environ['PGHOST']}:{port}/{quote(os.environ['PGDATABASE'], safe='')}"
+            )
         if not dsn: raise RuntimeError('Set DATABASE_URL to a PostgreSQL connection string.')
         if psycopg is None: raise RuntimeError('Install psycopg: pip install -r requirements.txt')
         if db_pool.enabled():
@@ -67,6 +127,8 @@ def connection():
         os.close(fd)
     db = sqlite3.connect(DB, timeout=10)
     db.row_factory = sqlite3.Row
+    db.execute('PRAGMA busy_timeout=10000')
+    db.execute('PRAGMA journal_mode=WAL')
     db.execute('PRAGMA foreign_keys=ON')
     try:
         with db:
@@ -138,9 +200,19 @@ def validate_new_password(login_id, password, confirmation=None):
 def is_guest_login(login_id):
     return isinstance(login_id, str) and login_id.startswith('guest_')
 
+def is_guest_row(row):
+    if 'is_guest' in row.keys():
+        return bool(row['is_guest'])
+    stored = row['password_hash'] if 'password_hash' in row.keys() else ''
+    return isinstance(stored, str) and stored.startswith('guest-locked:')
+
+def validate_new_login(login_id):
+    if is_guest_login(login_id):
+        raise AccountError('Логин не может начинаться с «guest_» — этот префикс зарезервирован для гостевых сессий.')
+
 def public(row):
     data = {k: row[k] for k in ('id','name','login','created_at')}
-    data['guest'] = is_guest_login(row['login'])
+    data['guest'] = is_guest_row(row)
     return data
 
 def create_guest():
@@ -150,7 +222,7 @@ def create_guest():
     hashed = 'guest-locked:' + secrets.token_hex(32)
     with connection() as db:
         return public(db.execute(
-            'INSERT INTO users(name,login,salt,password_hash,created_at) VALUES(?,?,?,?,?) RETURNING *',
+            'INSERT INTO users(name,login,is_guest,salt,password_hash,created_at) VALUES(?,?,1,?,?,?) RETURNING *',
             (name, login_id, salt, hashed, now()),
         ).fetchone())
 
@@ -165,9 +237,10 @@ def credentials(d):
         raise AccountError('Пароль должен содержать от 10 до 128 символов.')
     return login,password
 
-def register(d):
+def register(d, guest_id=None):
     login_id,password=credentials(d)
-    name=str(d.get('name') or login_id).strip()
+    validate_new_login(login_id)
+    name, _ = pii.sanitize_text(str(d.get('name') or login_id).strip())
     if not 1<=len(name)<=80: raise AccountError('Введите имя (до 80 символов).')
     validate_new_password(login_id,password,d.get('password_confirmation'))
     salt=secrets.token_hex(16)
@@ -175,6 +248,16 @@ def register(d):
         hashed=password_digest(password,salt)
     try:
         with connection() as db:
+            if guest_id is not None:
+                lock(db, 'users')
+                guest = db.execute('SELECT id,login,is_guest,password_hash FROM users WHERE id=?', (guest_id,)).fetchone()
+                if guest and is_guest_row(guest):
+                    upgraded = db.execute(
+                        'UPDATE users SET name=?,login=?,is_guest=0,salt=?,password_hash=? WHERE id=? AND is_guest=1 RETURNING *',
+                        (name, login_id, salt, hashed, guest_id),
+                    ).fetchone()
+                    if upgraded:
+                        return public(upgraded)
             return public(db.execute('INSERT INTO users(name,login,salt,password_hash,created_at) VALUES(?,?,?,?,?) RETURNING *',(name,login_id,salt,hashed,now())).fetchone())
     except INTEGRITY_ERRORS:
         raise AccountError('Не удалось зарегистрировать этот логин. Попробуйте войти.',409) from None
@@ -225,29 +308,72 @@ def revoke(token):
 
 def list_deals(uid):
     with connection() as db:
-        return [json.loads(r['payload']) for r in db.execute('SELECT payload FROM deals WHERE user_id=? ORDER BY updated_at DESC',(uid,))]
+        items = [json.loads(r['payload']) for r in db.execute('SELECT payload FROM deals WHERE user_id=? ORDER BY updated_at DESC',(uid,))]
+    for item in items:
+        if type(item.get('amount_kopecks')) is not int and 'amount' in item:
+            try:
+                item['amount_kopecks'] = _to_kopecks(item['amount'])
+            except AccountError:
+                pass
+        item.pop('amount', None)
+    return items
 
 def deal_id(value):
     if not isinstance(value,str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,100}',value): raise AccountError('Некорректный ID сделки.')
     return value
 
+def _to_kopecks(raw_amount, raw_kopecks=None):
+    if raw_kopecks is not None:
+        if type(raw_kopecks) is not int or not 0 <= raw_kopecks <= 100_000_000_000_000:
+            raise AccountError('Некорректные параметры сделки.')
+        return raw_kopecks
+    if isinstance(raw_amount, bool) or not isinstance(raw_amount, (int, float, Decimal)):
+        raise AccountError('Некорректные параметры сделки.')
+    if isinstance(raw_amount, float) and (not math.isfinite(raw_amount) or not 0 <= raw_amount <= 1e12):
+        raise AccountError('Некорректные параметры сделки.')
+    if isinstance(raw_amount, int) and not 0 <= raw_amount <= 10**12:
+        raise AccountError('Некорректные параметры сделки.')
+    try:
+        dec = (raw_amount if isinstance(raw_amount, Decimal) else Decimal(str(raw_amount))) * 100
+    except InvalidOperation:
+        raise AccountError('Некорректные параметры сделки.') from None
+    if dec != dec.to_integral_value() or not 0 <= int(dec) <= 100_000_000_000_000:
+        raise AccountError('Сумма должна быть с точностью до копейки.')
+    return int(dec)
+
+
+def check_dsl_privacy(raw):
+    # Inspect escapes even in unfinished JSON, without rewriting rules or keys.
+    text = re.sub(r'\\(?:u[0-9a-fA-F]{4}|[nrt])', lambda m: json.loads('"' + m[0] + '"'), raw)
+    if pii.sanitize_text(text)[1]:
+        raise AccountError('Удалите персональные данные и банковские реквизиты из DSL.', 422)
+
+
 def put_deal(uid,d,*,notify=False):
     from technical.engine import critique
     if not isinstance(d,dict): raise AccountError('Некорректная сделка.')
     ident=deal_id(d.get('id')); name=d.get('name'); data=d.get('data'); amount=d.get('amount'); status=d.get('status')
-    if not isinstance(name,str) or not 1<=len(name.strip())<=200 or not isinstance(data,dict) or isinstance(amount,bool) or not isinstance(amount,(int,float)) or not math.isfinite(amount) or not 0<=amount<=1e12: raise AccountError('Некорректные параметры сделки.')
+    if not isinstance(name,str) or not 1<=len(name.strip())<=200 or not isinstance(data,dict): raise AccountError('Некорректные параметры сделки.')
+    amount_kopecks = _to_kopecks(amount, d.get('amount_kopecks'))
     if status not in ('draft','verified','rejected','paid','refunded'): raise AccountError('Некорректный статус.')
     fields=('intent','kind','amount','deadline','trap','dsl','dealName')
     if any(not isinstance(data.get(k),str) or len(data[k])>40000 for k in fields): raise AccountError('Некорректные поля сделки.')
+    check_dsl_privacy(data['dsl'])
+    log=d.get('log','')
+    if not isinstance(log,str): raise AccountError('Некорректный журнал.')
     # Status is a saved simulation snapshot, not proof of a real payment. Recheck DSL before storing a positive verdict.
     if status in ('verified','paid','refunded'):
+        if status in ('paid','refunded') and not log.strip():
+            raise AccountError('Для статуса симуляции нужен журнал исполнения.')
         try:
             c=json.loads(data['dsl']); ok=critique(c)['verdict']['ok']
-            if not ok or c['amount']/100!=amount or c['kind']!=data['kind'] or str(c['deadline'])!=data['deadline'].strip(): raise ValueError()
+            if not ok or c['amount']!=amount_kopecks or c['kind']!=data['kind'] or str(c['deadline'])!=data['deadline'].strip(): raise ValueError()
         except (ValueError,KeyError,TypeError,AttributeError,IndexError): raise AccountError('Повторите проверку контракта перед сохранением.') from None
-    updated=now(); log=d.get('log','')
-    if not isinstance(log,str): raise AccountError('Некорректный журнал.')
-    entry=dict(id=ident,name=name,amount=amount,status=status,data={k:data[k] for k in fields},updated=updated,log=log[:30000])
+    clean_name, _ = pii.sanitize_text(name)
+    clean_data = {k: data[k] if k == 'dsl' else pii.sanitize_text(data[k])[0] for k in fields}
+    clean_log, _ = pii.sanitize_text(log[:30000])
+    updated=now()
+    entry=dict(id=ident,name=clean_name,amount_kopecks=amount_kopecks,status=status,simulation_only=True,data=clean_data,updated=updated,log=clean_log)
     raw=json.dumps(entry,ensure_ascii=False)
     if len(raw.encode())>90000: raise AccountError('Сделка слишком большая.')
     with connection() as db:
@@ -255,7 +381,7 @@ def put_deal(uid,d,*,notify=False):
         exists=db.execute('SELECT 1 FROM deals WHERE user_id=? AND id=?',(uid,ident)).fetchone()
         if not exists and db.execute('SELECT count(*) AS n FROM deals WHERE user_id=?',(uid,)).fetchone()['n']>=500: raise AccountError('Достигнут лимит 500 сделок.',409)
         db.execute('INSERT INTO deals VALUES(?,?,?,?) ON CONFLICT(user_id,id) DO UPDATE SET payload=excluded.payload,updated_at=excluded.updated_at',(uid,ident,raw,updated))
-        if notify:db.execute('INSERT INTO activity(user_id,title,created_at) VALUES(?,?,?)',(uid,('Сделка сохранена: '+name)[:200],updated))
+        if notify:db.execute('INSERT INTO activity(user_id,title,created_at) VALUES(?,?,?)',(uid,('Сделка сохранена: '+clean_name)[:200],updated))
     return entry
 
 def delete_deal(uid,ident):
@@ -263,18 +389,20 @@ def delete_deal(uid,ident):
         return bool(db.execute('DELETE FROM deals WHERE user_id=? AND id=?',(uid,deal_id(ident))).rowcount)
 
 
-def authenticate(purpose,d):
+def authenticate(purpose,d,client_ip='',guest_id=None):
     ident,password=credentials(d)
     if purpose=='register':
+        validate_new_login(ident)
         validate_new_password(ident,password,d.get('password_confirmation'))
     stamp=int(time.time())
+    attempt_key = f'{ident}@{client_ip}' if client_ip else ident
     with connection() as db:
         lock(db,'login_attempts')
         db.execute('DELETE FROM login_attempts WHERE created<?',(stamp-900,))
-        if (db.execute('SELECT count(*) AS n FROM login_attempts WHERE login=?',(ident,)).fetchone()['n']>=8):
+        if (db.execute('SELECT count(*) AS n FROM login_attempts WHERE login=?',(attempt_key,)).fetchone()['n']>=8):
             raise AccountError('Слишком много попыток. Повторите через 15 минут.',429)
-        db.execute('INSERT INTO login_attempts VALUES(?,?)',(ident,stamp))
-    result=register(d) if purpose=='register' else login(d)
+        db.execute('INSERT INTO login_attempts VALUES(?,?)',(attempt_key,stamp))
+    result=register(d, guest_id=guest_id) if purpose=='register' else login(d)
     with connection() as db:
-        db.execute('DELETE FROM login_attempts WHERE login=?',(ident,))
+        db.execute('DELETE FROM login_attempts WHERE login=?',(attempt_key,))
     return result

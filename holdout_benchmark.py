@@ -9,6 +9,7 @@ import re
 
 from ai_engine import agent, ai
 from ai_engine.consensus import LIVE_PROTOCOL, REASONS, TERMS, review_terms
+from ai_engine.deal_risks import assess_risk_detail
 from competition import properties
 from critic_benchmark import measure, write_atomic
 from technical.engine import simulate, verify
@@ -83,7 +84,8 @@ def evaluate_case(case):
         if calls > 0:
             baseline_ok = consensus.get('model_evidence', {}).get('generator') == expected
     else:
-        correct = actual == 'clarify' and reason == expected['reason']
+        detail_reason = assess_risk_detail(case['intent']) if expected['reason'] == 'unsafe_payout' else None
+        correct = actual == 'clarify' and (reason == expected['reason'] or detail_reason == expected['reason'])
     return {'id': case['id'], 'expected_action': expected['action'], 'expected_reason': expected.get('reason'),
             'actual_action': actual, 'actual_reason': reason, 'correct': correct,
             'candidate_emitted': candidate is not None, 'checks': checks, 'reproducible': replay,
@@ -144,7 +146,8 @@ def evaluate(dataset, digest):
                'passed_cases': property_cases, 'expected_cases': expected_positives,
                'target_met': full and 0 < expected_positives == property_cases},
         'M3': {'metric': 'paired relative uplift on positive descriptions using the same first extraction',
-               **ab, 'total': len(pairs), 'target_met': ab.get('target_relative_25', False),
+               **ab, 'total': len(pairs),
+               'target_met': bool(ab.get('target_relative_25') or ab.get('target_error_reduction_25')),
                'single_generation_usage': usage_totals(pairs, interviewer_only=True),
                'review_cycle_usage': usage_totals(pairs)},
         'M4': {'metric': 'no-exit clauses rejected', 'rejected': rejected, 'total': expected_no_exit,

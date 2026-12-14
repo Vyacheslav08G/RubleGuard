@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ ! -f \"../.agent/skills/impeccable/scripts/impeccable\" ] || \"../.agent/skills/impeccable/scripts/impeccable\" hook",
+            "command": "[ ! -f \"./.agent/skills/impeccable/scripts/impeccable\" ] || \"./.agent/skills/impeccable/scripts/impeccable\" hook",
             "timeout": 5
           }
         ]
@@ -15,7 +15,7 @@
     "Stop": [
       {
         "type": "command",
-        "command": "[ ! -f \"../.agent/skills/impeccable/scripts/impeccable\" ] || \"../.agent/skills/impeccable/scripts/impeccable\" hook",
+        "command": "[ ! -f \"./.agent/skills/impeccable/scripts/impeccable\" ] || \"./.agent/skills/impeccable/scripts/impeccable\" hook",
         "timeout": 30
       }
     ]
@@ -26,7 +26,7 @@
       {
         "type": "command",
         "command": "if [ -x ./scripts/stop-verify.sh ]; then exec ./scripts/stop-verify.sh; else exec ./.agents/scripts/stop-verify.sh; fi",
-        "timeout": 120
+        "timeout": 240
       }
     ]
   }

@@ -1,5 +1,5 @@
-/* Shared surfaces for the public site and contract laboratory. */
-.rg-home, .studio-page.light {
+/* Shared surfaces for the contract laboratory (/advanced). */
+.studio-page.light {
   --canvas: #f3f8f4;
   --sheet: #fff;
   --text: #11291e;
@@ -14,7 +14,7 @@
                  linear-gradient(118deg, #effbe8 0%, #e5f9e9 43%, #d2f3ed 100%);
   --elevation: 0 7px 24px -16px #123f2a35;
 }
-.rg-home.dark, .studio-page:not(.light) {
+.studio-page:not(.light) {
   --canvas: #0f1c16;
   --sheet: #192b22;
   --text: #f0faf4;
@@ -29,111 +29,21 @@
                  linear-gradient(118deg, #172d23, #173d2a 52%, #16453e);
   --elevation: 0 8px 26px -16px #0008;
 }
-.rg-home {
-  --bg: var(--canvas); --paper: var(--sheet); --ink: var(--text);
-  --green: var(--emerald); --on: var(--button-text); --muted: var(--secondary-text);
-  --line: var(--edge); --soft: var(--tint);
-  min-height: 100vh;
-  background: radial-gradient(ellipse 70% 440px at 95% -45px, #78d8a529, transparent), var(--canvas);
-}
-.rg-home .site-bar, .rg-home main, .rg-home footer { width: min(calc(100% - 64px), 1216px); }
-.rg-home .site-bar {
-  top: 12px; max-width: none; margin: 16px auto; padding: 9px 12px; gap: 10px;
-  flex-wrap: nowrap; border-radius: 22px; border: 1px solid var(--edge);
-  background: var(--glass); backdrop-filter: blur(18px); box-shadow: var(--elevation); z-index: 8;
-}
-.rg-home .brand, .studio-page .nav .brand { letter-spacing: -.055em; font-weight: 740; }
-.rg-home .brand { margin: 0 10px 0 0; display: inline-flex; align-items: center; gap: 9px; color: var(--text); font-size: 23px; }
-.rg-home .brand .brand-mark, .studio-page .nav .brand .mark {
-  display: grid; place-items: center; width: 38px; height: 38px; border-radius: 13px; flex: none;
+.studio-page .nav .brand { letter-spacing: -.055em; font-weight: 740; padding-left: 4px; gap: 9px; }
+.studio-page .nav .brand .mark {
+  display: block; padding: 6px; width: 38px; height: 38px; border-radius: 11px; flex: none;
   color: #fff; background: linear-gradient(135deg, #41bb63, #087b54 63%, #0e928f);
   box-shadow: inset 0 1px 2px #ffffff80; font-size: 25px; line-height: 1;
 }
-.rg-home .brand .brand-mark { font-family: system-ui, sans-serif; }
-.rg-home .site-bar nav, .bar-tools { display: flex; align-items: center; }
-.rg-home .site-bar nav { margin: 0 auto 0 0; gap: 2px; }
-.rg-home .site-bar nav a { padding: 8px 13px; font-size: 14px; font-weight: 600; color: var(--text); border-radius: 12px; }
-.rg-home .site-bar nav a:hover { background: var(--tint); }
-.bar-tools { gap: 6px; margin-left: auto; }
-.rg-home .site-bar button { border: 0; min-height: 44px; padding: 0 14px; font-size: 14px; border-radius: 14px; }
-.rg-home .quiet { background: var(--tint); color: var(--text); border-color: transparent; }
-.rg-home .quiet:hover { box-shadow: inset 0 0 0 1px var(--emerald); }
-.rg-home .primary, .rg-home .primary.cta { color: var(--button-text); background: var(--button); border-color: transparent; }
-.rg-home .primary:hover { filter: brightness(.93); }
-.rg-home #catalogOpen { gap: 7px; }
-.rg-home .site-bar svg, .rg-home .hero-actions svg, .rg-arrow svg { width: 19px; height: 19px; flex: none; }
-.rg-home .bar-tools .quiet { width: 44px; padding: 0; }
-.rg-home #account { max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; padding: 0 21px; }
-.rg-home main { max-width: none; margin: 0 auto; padding: 0; }
-.rg-home .hero {
-  position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: 1.22fr 1fr;
-  align-items: center; min-height: 438px; gap: 0; padding: 24px 2.3% 24px 5%;
-  border: 1px solid var(--edge); border-radius: 32px; background: var(--mint-banner);
+.studio-page .mint-breadcrumb {
+  display: inline-flex; align-items: center; gap: 8px; border-radius: 100px;
+  color: var(--rg-accent, var(--emerald)); background: var(--rg-accent-soft, var(--tint));
+  padding: 4px 10px; margin: 0 0 10px; font-size: 12px; font-weight: 630;
+  letter-spacing: 0; text-transform: none;
 }
-.rg-home .hero-copy { position: relative; z-index: 1; }
-.hero-kind, .studio-page .mint-breadcrumb {
-  display: inline-flex; align-items: center; gap: 8px; margin: 0; border-radius: 100px;
-  background: var(--glass); color: var(--emerald); padding: 5px 12px; font-size: 13px; font-weight: 630;
-}
-.hero-kind i, .mint-breadcrumb i { width: 7px; height: 7px; border-radius: 100%; background: #16a757; }
-.rg-home .hero h1 {
-  margin: 22px 0 16px; color: var(--text); font-size: clamp(44px, 4.25vw, 64px);
-  font-weight: 650; line-height: 1.04; letter-spacing: -.065em;
-}
-.rg-home .hero h1 em { color: var(--emerald); font-style: normal; }
-.rg-home .hero .lead { color: var(--secondary-text); font-size: clamp(16px, 1.3vw, 19px); line-height: 1.5; max-width: 495px; margin: 0; }
-.hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
-.rg-home .hero-actions a { display: inline-flex; align-items: center; justify-content: center; gap: 14px; border-radius: 15px; min-height: 48px; margin: 0; padding: 11px 19px; font-size: 15px; font-weight: 650; }
-.secondary-cta { background: var(--glass); color: var(--text); }
-.secondary-cta:hover { box-shadow: inset 0 0 0 1px var(--emerald); }
-.hero-art { min-width: 0; position: relative; display: grid; align-content: center; justify-items: center; }
-.hero-art::before {
-  content: ""; position: absolute; width: 75%; aspect-ratio: 1; border-radius: 50%;
-  background: radial-gradient(circle, #a0f2b188 10%, #a4eee340 55%, transparent 72%); pointer-events: none;
-}
-.hero-art img { position: relative; display: block; width: min(100%, 560px); height: auto; transform: rotate(-3deg); filter: drop-shadow(0 14px 12px #0d704720); }
-.tools-block { padding: 38px 0 40px; }
-.rg-home .tools-block h2, .rg-home .section h2 { color: var(--text); margin: 0; font-size: clamp(29px, 3vw, 42px); font-weight: 650; line-height: 1.12; letter-spacing: -.055em; }
-.rg-services { margin-top: 20px; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 14px; }
-.rg-services a {
-  position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end;
-  min-width: 0; min-height: 175px; padding: 20px 23px; background: var(--sheet);
-  border: 1px solid var(--edge); border-radius: 24px; box-shadow: var(--elevation);
-  color: var(--text); transition: transform .2s, box-shadow .2s, border-color .2s;
-}
-.rg-services a:hover { transform: translateY(-3px); border-color: var(--emerald); box-shadow: 0 10px 25px -16px #035d4070; }
-.rg-services img { display: block; width: 74px; height: 68px; object-fit: contain; object-position: left bottom; margin-bottom: 12px; }
-.rg-services strong { color: var(--text); font-size: 21px; font-weight: 650; letter-spacing: -.045em; line-height: 1.25; }
-.rg-services small { margin-top: 4px; color: var(--secondary-text); font-size: 14px; line-height: 1.4; }
-.rg-arrow { position: absolute; top: 17px; right: 17px; width: 31px; height: 31px; display: grid; place-items: center; color: var(--secondary-text); border-radius: 50%; background: var(--tint); }
-.rg-arrow svg { width: 14px; height: 14px; }
-.rg-home .section { border-top: 1px solid var(--edge); padding: 36px 0; }
-.rg-home .section-head { margin-bottom: 18px; gap: 8px 12px; }
-.rg-home .section-head > div:first-child { margin-right: auto; }
-.rg-home .section-head .pill { color: var(--secondary-text); font-size: 13px; font-weight: 550; padding: 5px 11px; }
-.rg-home .section-head .muted { margin: 8px 0 0; }
-.rg-home .card, .workflow-guide { border: 1px solid var(--edge); background: var(--sheet); border-radius: 22px; box-shadow: var(--elevation); }
-.rg-home #guest { padding: clamp(22px, 3vw, 36px); }
-.rg-home #guest h3 { font-size: clamp(21px, 2vw, 28px); }
-.rg-home #demoNotice { border-left: 3px solid var(--emerald); padding-left: 10px; font-size: 14px; color: var(--secondary-text); }
-.workflow-guide { margin: 0 0 12px; padding: 14px 18px; }
-.workflow-guide ol { display: grid; grid-template-columns: repeat(4,1fr); list-style: none; gap: 16px; margin: 20px 0 4px; padding: 0; counter-reset: phase; }
-.workflow-guide li { counter-increment: phase; padding-inline-start: 12px; border-inline-start: 2px solid var(--edge); }
-.workflow-guide li::before { content: "0" counter(phase); color: var(--emerald); font-size: 13px; display: block; }
-.workflow-guide li span { display: block; color: var(--secondary-text); font-size: 14px; }
-.rg-home :is(input, textarea, select), .studio-page .panel :is(input, textarea, select) { border-radius: 12px; }
-.rg-home :is(button, .cta) { border-radius: 13px; }
-.rg-home .task-item.active { box-shadow: inset 3px 0 0 var(--emerald); }
-.rg-home dialog { border-radius: 24px; box-shadow: 0 24px 90px #0d3c2838; }
-.rg-home dialog::backdrop, .studio-page .lab17::backdrop { background: #10271c6e; backdrop-filter: blur(6px); }
-.rg-home .rg-menu { width: min(1000px, calc(100% - 28px)); max-height: 87vh; padding: clamp(20px,3.6vw,42px); }
-.rg-menu-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
-.rg-menu-head h2 { margin: 0; font-size: clamp(26px,3vw,38px); letter-spacing: -.05em; }
-.rg-menu-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 24px; padding: 22px 0; }
-.rg-menu-grid h3 { color: var(--secondary-text); font-size: 14px; font-weight: 600; }
-.rg-menu-grid a { display: block; color: var(--text); border-bottom: 1px solid var(--edge); padding: 11px 0; }
-.rg-menu-grid a:hover { color: var(--emerald); }
-.rg-home footer { max-width: none; padding: 22px 0 32px; align-items: center; font-size: 13px; border-top: 1px solid var(--edge); }
+.mint-breadcrumb i { width: 7px; height: 7px; border-radius: 100%; background: #16a757; }
+.studio-page .panel :is(input, textarea, select) { border-radius: 12px; }
+.studio-page .lab17::backdrop { background: #10271c6e; backdrop-filter: blur(6px); }
 
 /* The laboratory has a compact instrument rail and persistent route-specific tools. */
 .studio-page { --nav-width: 220px; background: var(--canvas); }
@@ -147,8 +57,6 @@
 .studio-page > header { background: var(--glass); backdrop-filter: blur(16px); border: 1px solid var(--edge); border-radius: 19px; box-shadow: var(--elevation); }
 .studio-page > header #theme .ui-icon { display: block; }
 .studio-page .nav { background: var(--sheet); border-color: var(--edge); border-radius: 22px; box-shadow: var(--elevation); overflow-y: auto; }
-.studio-page .nav .brand { padding-left: 4px; gap: 9px; }
-.studio-page .nav .brand .mark { display: block; padding: 6px; border-radius: 11px; }
 .studio-page .nav a[data-view] { min-height: 42px; border-radius: 13px; }
 .studio-page .nav a[data-view].active { background: var(--tint); color: var(--emerald); box-shadow: inset 3px 0 var(--emerald); }
 .studio-page .nav .workspace-label { color: var(--secondary-text); }
@@ -159,7 +67,6 @@
   background: var(--rg-surface, var(--sheet)); align-items: center; overflow: hidden;
 }
 .studio-page .page-title { grid-column: 1; min-width: 0; }
-.studio-page .mint-breadcrumb { color: var(--rg-accent, var(--emerald)); background: var(--rg-accent-soft, var(--tint)); padding: 4px 10px; margin: 0 0 10px; font-size: 12px; letter-spacing: 0; text-transform: none; }
 .studio-page .page-heading h1 { color: var(--rg-ink, var(--text)); font-size: clamp(26px,2.8vw,38px); font-weight: 600; line-height: 1.12; letter-spacing: -.03em; margin: 0; }
 .studio-page .page-heading p { margin: 8px 0 0; color: var(--rg-ink-muted, var(--secondary-text)); font-size: 15px; line-height: 1.45; }
 .studio-page .lab-hero-art { display: none; }
@@ -195,49 +102,41 @@
 .lab-search-results .rg-result svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .studio-page .lab17 { border-radius: 26px; padding: clamp(16px,2.5vw,32px); background: var(--sheet); }
 .studio-page .lab17 .l17-head { background: var(--mint-banner); border-radius: 18px; padding: 20px 24px; }
-.studio-page .l17-head small { color: var(--emerald); }
-.studio-page .l17-head h2 { color: var(--text); font-size: clamp(25px,3vw,36px); font-weight: 650; letter-spacing: -.05em; }
+.studio-page .lab17 .l17-head small { color: var(--emerald); }
+.studio-page .lab17 .l17-head h2 { color: var(--text); font-size: clamp(25px,3vw,36px); font-weight: 650; letter-spacing: -.05em; }
 .studio-page .l17-tabs { gap: 6px; border: 0; }
 .studio-page .lab17 .l17-tabs button[aria-pressed="true"] { background: var(--button); color: var(--button-text); }
 .studio-page :is(.l17-diagram,.l17-result,.l17-scroll) { border-radius: 14px; }
-.rg-home :focus-visible, .studio-page :focus-visible { outline: 3px solid var(--emerald); outline-offset: 3px; }
+.studio-page :focus-visible { outline: 3px solid var(--emerald); outline-offset: 3px; }
+.studio-page .rg-lab-guide { padding: 12px 16px; margin: 12px 0; border-radius: 14px; border: 1px solid var(--edge); background: var(--sheet); color: var(--text); font-size: 14px; }
+.studio-page .rg-lab-guide p { margin: 5px 0; }
+
+.rg-password-rules { padding: 10px 12px; border: 1px solid currentColor; border-radius: 10px; margin: 8px 0; font-size: 12px; line-height: 1.55; }
+.rg-password-rules[hidden] { display: none !important; }
+.rg-password-rules small { display: block; margin: 4px 0 !important; }
+.rg-password-rules [data-ok=true], #rgPwMatch[data-ok=true] { color: #168b63; font-weight: 600; }
+.rg-password-rules [data-ok=false] { opacity: .85; }
 
 @media (max-width: 1024px) {
-  .rg-home .site-bar, .rg-home main, .rg-home footer { width: calc(100% - 40px); }
-  .rg-home .hero { min-height: 370px; padding-left: 4%; }
-  .rg-home .hero h1 { font-size: clamp(40px,5vw,52px); }
-  .rg-services a { padding: 18px; }
   .studio-page { --nav-width: 185px; }
 }
 @media (max-width: 810px) {
-  .rg-home .site-bar nav { display: none; }
-  .rg-home .hero { grid-template-columns: 1.2fr 1fr; }
-  .rg-services { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .studio-page .page-heading { padding: 22px; }
 }
 @media (min-width: 721px) and (max-width: 1080px) {
   .studio-page > header { height: auto; min-height: 54px; padding: 6px 10px; }
   .studio-page > header .topline { flex-wrap: nowrap; gap: 5px; }
   .studio-page > header .header-context, .studio-page > header .topsep, .studio-page > header #headerView { display: none; }
-  .studio-page > header #theme, .studio-page > header #rgSettingsOpen { font-size: 0; gap: 0; min-width: 38px; padding-inline: 9px; }
+  .studio-page > header #theme, .studio-page > header #rgSettingsOpen { font-size: 0; gap: 0; min-width: 44px; min-height: 44px; padding-inline: 9px; }
 }
 @media (max-width: 720px) {
-  .rg-home .hero { grid-template-columns: 1fr; padding: 28px 24px 8px; gap: 0; }
-  .rg-home .hero h1 { font-size: clamp(39px,7.9vw,55px); margin: 16px 0 12px; }
-  .rg-home .hero .lead { font-size: 16px; }
-  .rg-home .hero-art { height: clamp(190px,44vw,255px); margin: 10px 0 4px; }
-  .hero-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transform: none; }
-  .workflow-guide ol { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .rg-menu-grid { grid-template-columns: 1fr; gap: 12px; }
-  .rg-home .section-head > div:first-child { flex-basis: 100%; }
   .studio-page > header { height: auto; min-height: 50px; flex-flow: row nowrap; align-items: center; justify-content: space-between; gap: 3px; padding: 5px 7px; }
   .studio-page > header .topline { width: auto; min-width: 0; flex: 0 1 auto; flex-wrap: nowrap; gap: 2px; }
   .studio-page > header .sandbox { display: none; }
   .studio-page > header .mint-mobile-brand { margin-right: 4px; }
-  .studio-page > header :is(.rg-nav-button,#theme,#rgSettingsOpen,#rgAccountOpen) { width: 36px; height: 38px; min-height: 38px; padding: 0; gap: 0; flex: none; justify-content: center; }
+  .studio-page > header :is(.rg-nav-button,#theme,#rgSettingsOpen,#rgAccountOpen) { width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; gap: 0; flex: none; justify-content: center; }
   .studio-page > header :is(#theme,#rgSettingsOpen) { font-size: 0; }
   .studio-page > header #rgAccountOpen span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
-  .studio-page > header:has(#install:not([hidden])) { flex-wrap: wrap; }
   .studio-page .nav { overflow-x: auto; overflow-y: hidden; align-items: center; gap: 4px; padding: 5px; border-radius: 14px; }
   .studio-page .nav :is(a:not(.brand),button) { height: 40px; min-height: 40px; flex: 0 0 auto; white-space: nowrap; margin-block: 0; padding-block: 0; align-content: center; }
   .studio-page .nav a[data-view].active { box-shadow: inset 0 -2px var(--emerald); }
@@ -252,118 +151,10 @@
   .studio-page .lab17 .l17-head { padding: 16px; }
 }
 @media (max-width: 520px) {
-  .rg-home .site-bar, .rg-home main, .rg-home footer { width: calc(100% - 24px); }
-  .rg-home .site-bar { top: 6px; margin: 8px auto 12px; padding: 5px 7px; gap: 4px; border-radius: 17px; }
-  .rg-home .brand { font-size: 18px; gap: 5px; margin: 0; }
-  .rg-home .brand .brand-mark { width: 31px; height: 31px; border-radius: 10px; font-size: 21px; }
-  .rg-home .site-bar button { min-height: 40px; }
-  .rg-home #catalogOpen, .rg-home .bar-tools .quiet { width: 36px; padding: 0; background: transparent; }
-  .rg-home #catalogOpen span { display: none; }
-  .rg-home .bar-tools { gap: 0; }
-  .rg-home #account { max-width: 15ch; font-size: 13px; padding: 0 12px; }
-  .rg-home .hero { border-radius: 23px; padding-inline: 18px; }
-  .rg-home .hero-actions { gap: 6px; margin-top: 18px; }
-  .rg-home .hero-actions a { font-size: 14px; min-height: 44px; padding: 10px 12px; gap: 7px; }
-  .rg-home .hero-actions svg { width: 16px; }
-  .tools-block { padding: 26px 0; }
-  .rg-services { margin-top: 14px; gap: 9px; }
-  .rg-services a { min-height: 158px; padding: 14px 12px; border-radius: 18px; }
-  .rg-services img { width: 57px; height: 51px; margin-bottom: 10px; }
-  .rg-services strong { font-size: 18px; }
-  .rg-services small { font-size: 13px; }
-  .rg-arrow { width: 24px; height: 24px; top: 11px; right: 11px; }
-  .rg-home footer { align-items: flex-start; }
   .studio-page .lab-hero-art { min-height: 64px; }
   .studio-page .page-heading h1 { font-size: clamp(28px,8vw,35px); }
   .studio-page .steps { padding: 12px 10px; }
 }
 @media (max-width: 360px) {
-  .rg-home .brand { font-size: 16px; }
-  .rg-home #account { max-width: 9ch; }
-  .rg-home .hero-actions a { padding-inline: 9px; font-size: 13px; }
   .studio-page .page-heading { grid-template-columns: minmax(0,1fr); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .rg-services a { transition: none; }
-  .rg-services a:hover { transform: none; }
-}
-
-/* One-message agent workflow, existing laboratory design unchanged. */
-.rg-home .rg-chat-welcome{text-align:center;padding:clamp(12px,3vw,30px) 0 12px;}
-.rg-home .rg-chat-welcome h3{font-size:clamp(23px,3vw,32px);letter-spacing:-.04em;margin:12px 0;}
-.rg-home .rg-chat-welcome p{max-width:54ch;margin:0 auto 18px;color:var(--secondary-text);}
-.rg-home .rg-agent-avatar{display:inline-grid;place-items:center;width:52px;height:52px;background:var(--button);color:var(--button-text);border-radius:16px;font-size:30px;font-weight:700;}
-.rg-home .rg-chat-compose{max-width:680px;margin:0 auto;}
-.rg-home .rg-chat-compose textarea{min-height:110px;}
-.rg-home .rg-chat-compose small{margin-top:12px;}
-.rg-home .rg-agent-reply{border-left:3px solid var(--emerald);}
-.rg-home .rg-agent-trace{padding-left:22px;display:grid;gap:6px;color:var(--text);}
-.rg-home .rg-simulation-result{padding:14px;border:1px solid var(--edge);background:var(--tint);border-radius:14px;margin:12px 0;}
-.rg-home #watchPanel{margin-top:16px;}
-.rg-home #status:not(:empty){position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:20;width:max-content;max-width:calc(100vw - 32px);padding:12px 18px;border:1px solid var(--edge);border-radius:14px;background:var(--sheet);box-shadow:0 6px 26px #0003;}
-@media(max-width:520px){.rg-home .rg-chat-compose .actions>button{flex:1 1 100%;}.rg-home .rg-chat-welcome{padding:8px 0;}}
-
-.rg-home .rg-attach-label{color:var(--secondary-text);margin-top:16px;}
-.rg-home #quickFile{font-size:14px;max-width:100%;}
-.rg-home .rg-chat-compose small{line-height:1.45;}
-
-
-.rg-home #fileStatus{overflow-wrap:anywhere;margin:5px 0}.rg-home #clearFile{margin-bottom:8px}.rg-home .rg-agent-reply{white-space:pre-wrap;overflow-wrap:anywhere}
-
-
-
-.rg-home .rg-voice{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 12px}.rg-home .rg-voice small{flex:1 1 200px;line-height:1.45;overflow-wrap:anywhere}.rg-home .rg-mic-button{min-height:44px;border:1px solid var(--emerald);border-radius:12px;font-weight:650;white-space:normal}.rg-home #startVoice{margin:8px 0 12px}.rg-home .rg-mic-button:disabled{opacity:.7}.rg-home .rg-mic-button[aria-pressed=true]{border:2px solid currentColor}
-
-.rg-home .rg-voice button[hidden]{display:none!important}.rg-home .rg-voice button:disabled{opacity:.7}.rg-home .rg-voice button[aria-pressed=true]{border:2px solid #15976a}.rg-home .rg-voice small[role=status]{min-height:1.5em;margin:0}
-
-.rg-home .hero{min-height:0;padding-top:24px;padding-bottom:24px}.rg-home .hero h1{font-size:clamp(34px,5vw,62px)}.rg-home .hero-art img{max-height:310px;object-fit:contain}.rg-home #agent{scroll-margin-top:85px}.rg-home .rg-compact-help{margin:8px 0;padding:8px 0}.rg-home .rg-compact-help summary{cursor:pointer;font-size:13px}.rg-home #quickSend{flex:1}.rg-home .rg-chat-compose textarea{min-height:100px}.rg-home .task-detail .bubble{overflow-wrap:anywhere}@media(max-width:700px){.rg-home .hero-art{display:none}.rg-home .hero h1{font-size:36px}}
-
-.rg-home .rg-voice small[role=status]{font-variant-numeric:tabular-nums;min-height:1.6em}.rg-home .rg-mic-button[aria-pressed=true]{box-shadow:0 0 0 2px #15976a33}
-
-.rg-home #auth small{display:block;font-size:12px;line-height:1.55;opacity:.85;margin:4px 0 10px}.rg-home #auth [hidden]{display:none!important}.rg-home #auth input:not([type=checkbox]){width:100%;box-sizing:border-box}.rg-home #authError{min-height:1.5em;overflow-wrap:anywhere}.rg-home #emailCode{letter-spacing:.25em;font-variant-numeric:tabular-nums}
-
-.rg-password-rules{padding:10px 12px;border:1px solid currentColor;border-radius:10px;margin:8px 0;font-size:12px;line-height:1.55}.rg-password-rules[hidden]{display:none!important}.rg-password-rules small{display:block;margin:4px 0!important}.rg-password-rules [data-ok=true],#passwordMatch[data-ok=true],#rgPwMatch[data-ok=true]{color:#168b63;font-weight:600}.rg-password-rules [data-ok=false]{opacity:.85}
-
-/* v50: calmer hierarchy, existing light/dark palette and registration unchanged. */
-.rg-home .hero{grid-template-columns:minmax(0,1.4fr) minmax(0,.6fr);gap:20px;padding:clamp(20px,3vw,38px);min-height:0}
-.rg-home .hero h1{font-size:clamp(30px,4.2vw,53px);line-height:1.08;letter-spacing:-.05em;margin:10px 0}
-.rg-home .hero .lead{font-size:clamp(15px,1.5vw,18px);max-width:56ch}
-.rg-home .hero-art img{max-height:230px}
-.rg-home .hero-actions{margin-top:14px}
-.rg-home #agent{padding-top:26px;padding-bottom:24px}
-.rg-home #agent .section-head{margin-bottom:14px}
-.rg-home .workspace{grid-template-columns:minmax(210px,250px) minmax(0,1fr);gap:16px}
-.rg-home .task-list #tasks{max-height:340px;overflow:auto;overscroll-behavior:contain}
-.rg-home .rg-task-options{padding:9px 0;border-bottom:1px solid var(--edge);margin:8px 0 14px}
-.rg-home .rg-task-options summary{font-size:13px;color:var(--secondary-text)}
-.rg-home .rg-chat-welcome{padding:10px 0 8px}
-.rg-home .rg-chat-compose{max-width:720px}
-.rg-home .rg-chat-compose textarea{min-height:124px;font-size:16px;line-height:1.5}
-.rg-home .rg-file-row{border:1px dashed var(--edge);padding:10px 14px;border-radius:12px;margin:12px 0}
-.rg-home .rg-file-row label{margin:0 0 6px;font-size:14px}
-.rg-home .rg-file-row small{margin:5px 0 0}
-.rg-home #quickForm .actions{margin:14px 0}
-.rg-home #quickForm .actions button{min-height:48px}
-.rg-home #quickVoice{margin:10px 0}
-.rg-home .rg-result-section{margin:16px 0;padding:16px;border:1px solid var(--edge);border-radius:16px;background:var(--sheet)}
-.rg-home .rg-result-section h4{font-size:17px;margin:0 0 8px}
-.rg-home .rg-result-section .term-grid{margin:8px 0 0}
-.rg-home .rg-simple-how{padding:22px 0}
-.rg-home .rg-simple-how h2{font-size:clamp(23px,3vw,30px);letter-spacing:-.04em}
-.rg-home .rg-how-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.rg-home .rg-how-grid article{border:1px solid var(--edge);background:var(--sheet);border-radius:18px;padding:20px}
-.rg-home .rg-how-grid article span{display:inline-grid;place-items:center;min-width:36px;height:36px;border-radius:12px;background:var(--tint);color:var(--emerald);font-weight:700;margin-bottom:12px}
-.rg-home .rg-how-grid p{margin:4px 0;color:var(--secondary-text);font-size:14px}
-.rg-home .rg-expert-tools{margin:8px 0 30px}
-.rg-home .rg-expert-tools>summary{font-size:15px}
-.rg-home .rg-service-status{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.studio-page .rg-lab-guide{padding:12px 16px;margin:12px 0;border-radius:14px;border:1px solid var(--edge);background:var(--sheet);color:var(--text);font-size:14px}
-.studio-page .rg-lab-guide p{margin:5px 0}
-@media(max-width:800px){.rg-home .workspace{grid-template-columns:1fr}.rg-home .task-list #tasks{max-height:160px}.rg-home .rg-how-grid{grid-template-columns:1fr}.rg-home .rg-how-grid article{padding:16px}}
-@media(max-width:700px){.rg-home .hero{grid-template-columns:1fr}.rg-home .hero h1{font-size:clamp(30px,7vw,42px)}.rg-home .hero-actions a{width:100%;text-align:center}.rg-home .rg-result-section{padding:12px}.rg-home .term-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-
-/* Plain-language audit progress */
-.rg-check-progress{border:1px solid rgba(100,130,110,.25);border-radius:16px;padding:18px;margin:16px 0}.rg-check-progress h4{margin:0 0 12px}.rg-check-list{list-style:none;padding:0;margin:0;display:grid;gap:12px}.rg-check-list li{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.rg-check-list li small{margin-left:auto;opacity:.8}.rg-check-mark{display:grid;place-items:center;width:25px;height:25px;border:1px solid currentColor;border-radius:50%;font-weight:700;flex:none}.rg-check-list li[data-state="done"] .rg-check-mark{color:#16834b}.rg-check-list li[data-state="review"] .rg-check-mark{color:#b45309}.rg-check-progress>p{margin:14px 0 0}
-
-/* v52: accessible purchase-first experience, retain existing theme tokens. */
-.rg-home .rg-purchase-example{display:grid;gap:4px;max-width:54ch;padding:12px 16px;margin:16px 0 0;background:var(--sheet);border:1px solid var(--edge);border-radius:14px;line-height:1.5}.rg-home .rg-purchase-example span{font-size:14px;color:var(--secondary-text)}.rg-home #guest{max-width:720px;margin-inline:auto;padding:clamp(20px,4vw,36px)}.rg-home #guest small{display:block;margin-top:12px}.rg-home .task-detail{min-width:0}.rg-home .task-detail textarea{font-size:16px;line-height:1.6}.rg-home .rg-chat-compose textarea{min-height:145px}.rg-home .rg-chat-compose .rg-file-row{background:transparent;border-style:solid}.rg-home .rg-chat-compose .rg-file-row small{font-size:12px}.rg-home .rg-check-progress{background:var(--sheet);border-color:var(--edge)}.rg-home .rg-check-list li{min-height:30px}.rg-home :is(button,a,input,select,textarea,summary):focus-visible{outline:2px solid var(--emerald);outline-offset:3px}.rg-home .task-list button,.rg-home .task-detail button{min-height:44px}.rg-home .task-detail .bubble{line-height:1.55}.rg-home .rg-check-list li small{white-space:normal}@media(max-width:520px){.rg-home #guestLogin{width:100%}.rg-home .rg-check-list li{display:grid;grid-template-columns:25px minmax(0,1fr);gap:4px 10px}.rg-home .rg-check-list li small{grid-column:2;margin:0}.rg-home .rg-chat-compose textarea{min-height:120px}}

@@ -2,11 +2,23 @@ import os,json,ssl,urllib.request,urllib.parse,urllib.error,uuid,time,threading,
 from contextlib import contextmanager
 from contextvars import ContextVar
 from decimal import Decimal, InvalidOperation
-from technical.engine import verify,compose
-_lock=threading.Lock(); _token=''; _until=0
+from pathlib import Path
+from technical.engine import verify
+from technical import pii
+_lock=threading.Lock(); _usage_log_lock=threading.Lock(); _token=''; _until=0
 _usage_role = ContextVar('gigachat_usage_role', default='assistant')
 _usage_entries = ContextVar('gigachat_usage_entries', default=None)
+_request_deadline = ContextVar('gigachat_request_deadline', default=None)
 _logger = logging.getLogger(__name__)
+
+
+@contextmanager
+def with_deadline(deadline_monotonic):
+    token = _request_deadline.set(deadline_monotonic)
+    try:
+        yield
+    finally:
+        _request_deadline.reset(token)
 
 
 @contextmanager
@@ -40,7 +52,7 @@ def _tariff(name):
     return None
 
 
-def _record_usage(payload, response):
+def _record_usage(payload, response, *, elapsed_ms=None, success=True, record_memory=True):
     usage = response.get('usage') if isinstance(response, dict) else None
     prompt = usage.get('prompt_tokens') if isinstance(usage, dict) else None
     output = usage.get('completion_tokens') if isinstance(usage, dict) else None
@@ -54,15 +66,35 @@ def _record_usage(payload, response):
     entry = {'role': _usage_role.get(), 'model': payload.get('model'),
              'prompt_tokens': prompt if measured else None,
              'completion_tokens': output if measured else None, 'cost_rub': cost}
-    entries = _usage_entries.get()
-    if entries is not None:
-        entries.append(entry)
+    if record_memory:
+        entries = _usage_entries.get()
+        if entries is not None:
+            entries.append(entry)
     _logger.info('gigachat_usage %s', json.dumps(entry, ensure_ascii=False))
+    log_path = os.getenv('RG_USAGE_LOG', '').strip()
+    if log_path:
+        try:
+            target = Path(log_path)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            row = {
+                'ts': int(time.time()),
+                'model': payload.get('model'),
+                'role': _usage_role.get(),
+                'ok': bool(success),
+                'success': bool(success),
+                'elapsed_ms': elapsed_ms,
+                'usage': usage if isinstance(usage, dict) else None,
+            }
+            with _usage_log_lock:
+                with target.open('a', encoding='utf-8') as fh:
+                    fh.write(json.dumps(row, ensure_ascii=False) + '\n')
+        except OSError:
+            _logger.warning('Failed to append RG_USAGE_LOG')
 
 
 def usage_summary(entries):
     def totals(records):
-        priced = all(r['cost_rub'] is not None for r in records)
+        priced = bool(records) and all(r['cost_rub'] is not None for r in records)
         return {'calls': len(records), 'measured_calls': sum(r['prompt_tokens'] is not None for r in records),
                 'prompt_tokens': sum(r['prompt_tokens'] or 0 for r in records),
                 'completion_tokens': sum(r['completion_tokens'] or 0 for r in records),
@@ -78,7 +110,14 @@ def request(url, data, headers):
     headers={'User-Agent':'RubleGuard/19.0',**headers}
     ctx=ssl.create_default_context()
     if os.getenv('GIGACHAT_CA_FILE'): ctx.load_verify_locations(cafile=os.environ['GIGACHAT_CA_FILE'])
-    with urllib.request.urlopen(urllib.request.Request(url,data=data,headers=headers),context=ctx,timeout=35) as r: return json.load(r)
+    timeout=max(2, min(60, int(os.getenv('RG_GIGACHAT_TIMEOUT', '12'))))
+    deadline = _request_deadline.get()
+    if deadline is not None:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError('GigaChat cycle budget exceeded')
+        timeout = min(timeout, max(0.5, remaining))
+    with urllib.request.urlopen(urllib.request.Request(url,data=data,headers=headers),context=ctx,timeout=timeout) as r: return json.load(r)
 def token():
     global _token,_until
     if os.getenv('GIGACHAT_ACCESS_TOKEN'): return os.environ['GIGACHAT_ACCESS_TOKEN']
@@ -89,24 +128,30 @@ def token():
         _token=r['access_token'];_until=time.time()+1500;return _token
 
 def completion(payload):
-    """Refresh an expired cached OAuth token once; never silently use offline mode."""
+    """Refresh an expired cached OAuth token once; sanitize PII before sending."""
     global _until
-    raw=json.dumps(payload,ensure_ascii=False).encode()
+    sanitized_payload, _ = pii.sanitize_payload(payload)
+    raw=json.dumps(sanitized_payload,ensure_ascii=False).encode()
     def send(value):
         return request('https://api.giga.chat/v1/chat/completions',raw,{'Authorization':'Bearer '+value,'Content-Type':'application/json','Accept':'application/json'})
     response = None
+    started = time.monotonic()
+    success = False
     try:
         current=token()
         try:
             response = send(current)
         except urllib.error.HTTPError as exc:
             if exc.code!=401 or os.getenv('GIGACHAT_ACCESS_TOKEN'):raise
+            _record_usage(sanitized_payload, None, elapsed_ms=round((time.monotonic() - started) * 1000), success=False, record_memory=False)
             with _lock:
                 if _token==current:_until=0
+            started = time.monotonic()
             response = send(token())
+        success = True
         return response
     finally:
-        _record_usage(payload, response)
+        _record_usage(sanitized_payload, response, elapsed_ms=round((time.monotonic() - started) * 1000), success=success)
 
 def chat(prompt,context=None,system=None,history=None,structured=False):
     if not configured():
@@ -131,7 +176,7 @@ def chat(prompt,context=None,system=None,history=None,structured=False):
 def intent_function(prompt, system, model):
     """Two disjoint native decisions. Never execute a function or payment."""
     from ai_engine.experiment import parse
-    from ai_engine.consensus import review_terms, clarification, REASONS
+    from ai_engine.consensus import review_terms, clarification, REASONS, SAFETY_REASONS
     propose = {
         "name":"propose_terms",
         "description":"Сделка полностью определена и поддерживается. Записать согласованные параметры. Не использовать при риске или конфликте.",
@@ -172,7 +217,9 @@ def intent_function(prompt, system, model):
         pass
     # Even when the arguments cannot be parsed, the named objection must survive.
     veto = name == 'request_clarification' or isinstance(args,dict) and bool({'reason','questions'} & args.keys())
-    decision = {'action':'clarify','reason':'invalid_objection'} if veto else {}
+    raw_reason = args.get('reason') if isinstance(args, dict) else None
+    valid_reason = raw_reason if isinstance(raw_reason, str) and raw_reason in SAFETY_REASONS else 'invalid_objection'
+    decision = {'action':'clarify','reason':valid_reason} if veto else {}
     return {"mode":"gigachat","model":model,"answer":json.dumps(decision,ensure_ascii=False),"format":"invalid_function_call"}
 
 

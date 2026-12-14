@@ -286,3 +286,52 @@ body.dark ::selection {
     animation-iteration-count: 1 !important;
   }
 }
+
+/* Only the incoming frame fades in. Keep the old frame opaque behind it. */
+:root:active-view-transition * {
+  transition: none !important;
+}
+::view-transition-old(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  animation: rg-theme-in var(--rg-dur-smooth) ease-in-out both;
+  mix-blend-mode: normal;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root.rg-reveal::view-transition-new(root) {
+    animation: rg-reveal-theme 440ms cubic-bezier(.25,.7,.25,1) both;
+  }
+}
+@keyframes rg-reveal-theme {
+  from { clip-path: circle(0 at var(--rg-origin)); opacity: .6; }
+  to { clip-path: circle(var(--rg-radius-end) at var(--rg-origin)); opacity: 1; }
+}
+@keyframes rg-theme-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes rg-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rg-theme-fade :is(body, header, main, nav, aside, section, article, footer,
+      button, a, input, textarea, select, dialog, summary, .card, .top, .stage,
+      .composer, .simulator, .party span, .steps b, .panel) {
+    transition-property: background-color, border-color, color, box-shadow !important;
+    transition-duration: var(--rg-dur-smooth) !important;
+    transition-timing-function: ease-in-out !important;
+  }
+  .studio-page #workspace .layout > .panel {
+    animation: rg-enter var(--rg-dur-mid) var(--rg-ease-out);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+  }
+}

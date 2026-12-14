@@ -1,9 +1,43 @@
 """Bounded HTTP transport and strict request validation."""
-import json, os, threading, time, math
+import ipaddress, json, os, threading, time, math
 from collections import OrderedDict, deque
 from urllib.parse import urlsplit
 from http.server import ThreadingHTTPServer
 from technical import accounts
+
+def _is_trusted_proxy_peer(peer):
+    try:
+        addr = ipaddress.ip_address(peer)
+        return addr.is_loopback or addr.is_private
+    except ValueError:
+        return False
+
+
+def client_ip(handler):
+    peer = handler.client_address[0] if getattr(handler, 'client_address', None) else ''
+    raw_trust = os.getenv('RG_TRUST_PROXY')
+    if raw_trust is not None and raw_trust.strip() != '':
+        trust = raw_trust.strip().lower() in ('1', 'true', 'yes', 'on')
+    else:
+        trust = bool(os.getenv('RG_PUBLIC_ORIGIN'))
+    if trust and _is_trusted_proxy_peer(peer):
+        real_ip = (handler.headers.get('X-Real-IP') or '').strip()
+        if real_ip:
+            try:
+                return str(ipaddress.ip_address(real_ip))
+            except ValueError:
+                pass
+        xff = handler.headers.get('X-Forwarded-For') or ''
+        for part in reversed(xff.split(',')):
+            candidate = part.strip()
+            if not candidate:
+                continue
+            try:
+                return str(ipaddress.ip_address(candidate))
+            except ValueError:
+                continue
+    return peer
+
 
 class RateLimit:
     def __init__(self, maximum, seconds, capacity=4096):

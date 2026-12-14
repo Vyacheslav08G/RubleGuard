@@ -15,6 +15,7 @@ def backend(tmp_path, monkeypatch, request):
     import server
     from technical.http_hardening import RateLimit
     monkeypatch.setattr(server,'login_limit',RateLimit(40,60))
+    monkeypatch.setattr(server,'guest_limit',RateLimit(20,300))
     monkeypatch.setattr(server,'api_limit',RateLimit(30,60))
     schema=None
     if request.param=='postgres':

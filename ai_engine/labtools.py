@@ -1,16 +1,14 @@
 """Shared bounded tools for MCP and the web laboratory."""
 import json; from ai_engine import ai; from ai_engine import agent; from ai_engine import knowledge
-from technical.engine import compose,verify,CLASSES
+from technical.engine import compose,verify
 from technical.modelcheck import explore
 from technical.audit import audit,repair
-from ai_engine.insights import compare_scenarios
+from ai_engine.insights import evaluate_variant
 
 def multi(d):
  specs=d['variants']; amount=d['amount'];
  if not isinstance(specs,list) or not 2<=len(specs)<=5:raise ValueError('2–5 variants required')
- out=[]
- for i,s in enumerate(specs):
-  r=compare_scenarios({'amount':amount,'a':s,'b':s})['variants'][0];out.append(dict(r,index=i+1))
+ out=[dict(evaluate_variant(amount,s),index=i+1) for i,s in enumerate(specs)]
  valid=[r for r in out if r['verified']]; best=min(valid,key=lambda r:r['deadline']) if valid else None
  result={'variants':out,'shortest_verified':best['index'] if best else None,'note':'Короткий срок не всегда лучше: учитывайте фактические сроки исполнения и полномочия подтверждающей стороны.'}
  if d.get('ai') is True and ai.configured():

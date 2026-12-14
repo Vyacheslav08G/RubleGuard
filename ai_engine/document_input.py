@@ -1,7 +1,7 @@
 """Document intake for the bounded sandbox agent. No real payment authority."""
 import base64,binascii,csv,hashlib,io,json,os,subprocess,sys,zipfile
 from pathlib import Path
-from technical import accounts
+from technical import accounts, pii
 from technical.engine import valid_terms,schema_ok
 from ai_engine import ai,agent_runtime as rt,proactive
 from ai_engine.experiment import parse
@@ -27,8 +27,9 @@ def extract(ext,raw):
             if any(i.filename.startswith(('word/media/','word/embeddings/','word/footnotes','word/endnotes','word/header','word/footer','word/comments')) for i in items):
                 raise ValueError('Complex DOCX')
             item=archive.getinfo('word/document.xml')
-            if item.file_size>MAX_XML:raise ValueError('XML too large')
-            xml=archive.read(item)
+            with archive.open(item) as stream:
+                xml=stream.read(MAX_XML+1)
+            if len(xml)>MAX_XML:raise ValueError('XML too large')
             if b'<!DOCTYPE' in xml.upper() or b'<!ENTITY' in xml.upper() or b'\x00' in xml:
                 raise ValueError('Unsupported XML')
             root=ET.fromstring(xml)
@@ -85,7 +86,11 @@ def submit(uid,data):
     if ext!='.json':
         try:text=document_evidence.normalize(text)
         except ValueError:raise accounts.AccountError('В документе нечитаемые или скрытые символы. Сохраните его как текстовый PDF или UTF-8 TXT.',422) from None
-    meta={'name':name,'format':ext,'request':request.strip(),'scope':'sandbox_model','sha256':hashlib.sha256(raw).hexdigest()}
+    name, name_pii = pii.sanitize_text(name)
+    request_clean, req_pii = pii.sanitize_text(request.strip())
+    meta={'name':name,'format':ext,'request':request_clean,'scope':'sandbox_model','sha256':hashlib.sha256(raw).hexdigest()}
+    masked = sorted(set(name_pii + req_pii))
+    if masked:meta['pii_masked'] = masked
     if ext=='.json':
         try:
             if len(text.encode())>24000:raise ValueError('DSL too large')
@@ -114,14 +119,27 @@ def submit(uid,data):
         return rt.create(uid,{**terms,'mode':mode,'bilateral':bilateral},document=meta)
     if len(text)>MAX_TEXT:
         raise accounts.AccountError('Текст длиннее 8000 символов. Загрузите только раздел с условиями платежа.',422)
+    text, doc_pii = pii.sanitize_text(text)
+    masked = sorted(set(masked + doc_pii))
+    if masked:
+        meta['pii_masked'] = masked
     meta['source_text']=text
     meta['evidence']=document_evidence.inspect(text)
     state=rt.new_state(None,mode,None,None,bilateral=bilateral)
+    if masked:
+        state['pii_warnings'] = masked
     state.update(document=meta,document_pending=True)
     return rt.enqueue_state(uid,state)
 
 def prepare(state):
-    from ai_engine.consensus import live_cycle,text_guard,explicit_template,numeric_evidence
+    from ai_engine.consensus import (
+        IncompleteReview,
+        QUESTIONS as CONSENSUS_QUESTIONS,
+        explicit_template,
+        live_cycle,
+        numeric_evidence,
+        text_guard,
+    )
     from ai_engine.deal_risks import assess_risk
     from ai_engine.local_interview import interpret
     source=state['document']['source_text']
@@ -132,10 +150,21 @@ def prepare(state):
         proposal=None
         questions=(['В исходном тексте есть спорное или небезопасное условие. Уточните его.'] if risk else [])+evidence['issues']
     elif state['mode']=='gigachat':
-        result=live_cycle(source)
-        state['document']['consensus']=result['consensus']
-        proposal=result.get('proposal')
-        questions=result.get('questions',[])
+        try:
+            result=live_cycle(source)
+            state['document']['consensus']=result['consensus']
+            proposal=result.get('proposal')
+            questions=result.get('questions',[])
+        except IncompleteReview as exc:
+            state['mode']='offline';state['provider_unavailable']=True
+            proposal=None
+            questions=[CONSENSUS_QUESTIONS.get(exc.reason) or 'Проверка условий прервалась. Уточните условия документа вручную.']
+        except OSError:
+            state['mode']='offline';state['provider_unavailable']=True
+            _,proposal,questions=interpret(source,None)
+            if proposal is None:
+                proposal=explicit_template(source,numeric_evidence(source))
+                if proposal:questions=[]
     else:
         _,proposal,questions=interpret(source,None)
         if proposal is None:
@@ -161,8 +190,10 @@ def watch(uid,ident):
     if row['status']!='ready' or not s.get('simulated') or not rt.safe(s['candidate'],s['terms']) or not rt.review_ok(s):
         raise accounts.AccountError('Сначала получите проверенный контракт.',409)
     c=s['candidate'];name='Проверенный контракт '+ident[:8]
-    deal=accounts.put_deal(uid,{'id':'agent-'+ident,'name':name,'amount':c['amount']/100,'status':'verified',
-        'data':{'intent':'Снимок контракта из диалога','kind':c['kind'],'amount':str(c['amount']/100),
+    from decimal import Decimal
+    rub_str = str(Decimal(c['amount']) / Decimal(100))
+    deal=accounts.put_deal(uid,{'id':'agent-'+ident,'name':name,'amount_kopecks':c['amount'],'status':'verified',
+        'data':{'intent':'Снимок контракта из диалога','kind':c['kind'],'amount':rub_str,
                 'deadline':str(c['deadline']),'trap':'','dsl':rt.encode(c),'dealName':name}},notify=False)
     policy=proactive.status(uid)
     if not policy['enabled']:policy=proactive.settings(uid,True,'offline')

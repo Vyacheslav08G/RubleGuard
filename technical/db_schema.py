@@ -50,6 +50,9 @@ ACCOUNTS = ((1, (
     'CREATE INDEX IF NOT EXISTS registration_email ON registration_challenges(email,created)',
     'CREATE INDEX IF NOT EXISTS registration_login ON registration_challenges(login,created)',
     'CREATE TABLE IF NOT EXISTS verified_emails (user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, email TEXT NOT NULL UNIQUE, verified_at TEXT NOT NULL)',
+)),(3, (
+    'ALTER TABLE users ADD COLUMN is_guest INTEGER NOT NULL DEFAULT 0',
+    "UPDATE users SET is_guest=1 WHERE password_hash LIKE 'guest-locked:%'",
 )))
 ACTIVITY = ((1, (
     'CREATE INDEX IF NOT EXISTS activity_owner_order ON activity(user_id,id DESC)',

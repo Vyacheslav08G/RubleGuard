@@ -32,6 +32,6 @@ Issue → согласованная спецификация → тест → �
 |---|---|---|
 | Заказчик вводит сумму и отвечает на вопрос о сроке. Неизвестная фраза требует уточнения. | `ai_engine/interview.py`, `ai_engine/local_interview.py` | `tests/test_defense_demo.py::test_local_text_clarification_and_rejected_conditions` |
 | После последнего текстового хода заказчик может закончить сделку ручным вводом. | `ai_engine/interview.py` | `tests/test_defense_demo.py::test_manual_finish_after_interview_budget` |
-| Жюри проходит вход, отклонение исходника, повторный допуск, выплату и возврат, обновляет страницу и проверяет получателя. | `frontend/site.js`, `server.py`, `ai_engine/agent_runtime.py` | `scripts/browser_demo.py`, прямой HTTP, Chromium и отдельный worker |
+| Жюри проходит вход, отклонение исходника, повторный допуск, выплату и возврат, обновляет страницу и проверяет получателя. | `frontend/site.js`, `server.py`, `ai_engine/agent_runtime.py` | `scripts/browser_v52.py`, прямой HTTP, Chromium и отдельный worker |
 | Жюри получает на сайте и в CLI одинаковый набор с идентификаторами случаев и свойствами. | `competition.py`, `technical/engine.py` | `tests/test_defense_demo.py::test_web_benchmark_matches_jury_dataset` |
-| Интервьюер останавливается на ловушке, покупатель открывает спор до подтверждения и получает возврат при наступлении срока. | `ai_engine/deal_risks.py`, `technical/engine.py`, `ai_engine/agent_runtime.py` | `tests/test_sber7.py`, `scripts/browser_demo.py` |
+| Интервьюер останавливается на ловушке, покупатель открывает спор до подтверждения и получает возврат при наступлении срока. | `ai_engine/deal_risks.py`, `technical/engine.py`, `ai_engine/agent_runtime.py` | `tests/test_sber7.py`, `scripts/browser_v52.py` |

@@ -2,6 +2,34 @@ from ai_engine.ai import chat,configured
 from technical.engine import verify
 import json, math
 
+def _extract_balanced_object(text):
+    start = text.find('{')
+    if start < 0:
+        return None
+    depth = 0
+    in_string = False
+    escape = False
+    for idx in range(start, len(text)):
+        ch = text[idx]
+        if in_string:
+            if escape:
+                escape = False
+            elif ch == '\\':
+                escape = True
+            elif ch == '"':
+                in_string = False
+        else:
+            if ch == '"':
+                in_string = True
+            elif ch == '{':
+                depth += 1
+            elif ch == '}':
+                depth -= 1
+                if depth == 0:
+                    return text[start:idx + 1]
+    return None
+
+
 def parse(raw):
     def pairs(items):
         d={}
@@ -11,7 +39,14 @@ def parse(raw):
         return d
     def constant(value): raise ValueError('Non-finite JSON number')
     if not isinstance(raw,str): raise ValueError('Expected JSON text')
-    result=json.loads(raw.strip().removeprefix('```json').removeprefix('```').removesuffix('```').strip(),object_pairs_hook=pairs,parse_constant=constant)
+    cleaned=raw.strip().removeprefix('```json').removeprefix('```').removesuffix('```').strip()
+    try:
+        result=json.loads(cleaned,object_pairs_hook=pairs,parse_constant=constant)
+    except json.JSONDecodeError:
+        extracted = _extract_balanced_object(cleaned)
+        if extracted is None:
+            raise
+        result=json.loads(extracted,object_pairs_hook=pairs,parse_constant=constant)
     def check(value,depth=0):
         if depth>40:raise ValueError("JSON too deep")
         if isinstance(value,float) and not math.isfinite(value):raise ValueError("Non-finite JSON number")

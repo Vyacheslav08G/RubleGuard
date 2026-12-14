@@ -1,5 +1,5 @@
 """Small curated retrieval corpus, paraphrased from public Bank of Russia pages."""
-import re, math
+import re
 DOCS=[
  {'id':'cbr-faq','title':'Банк России — вопросы о цифровом рубле','url':'https://www.cbr.ru/faq/dr','text':'Цифровой рубль предназначен для платежей и переводов. Это форма национальной валюты, эмитируемая Банком России, а не инструмент накопления или кредитования.'},
  {'id':'cbr-results','title':'Банк России — итоги работы за 2025 год','url':'https://www.cbr.ru/about_br/publ/results_work/2025/razvitie-sistemy-platezhey-i-raschetov','text':'При использовании смарт-контрактов заранее определяются этапы и условия сделки. Алгоритмы контролируют исполнение и расчёты. Для платежей цифровыми рублями предусмотрен единый универсальный QR-код.'},

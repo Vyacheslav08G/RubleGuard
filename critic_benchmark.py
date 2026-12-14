@@ -75,11 +75,16 @@ def measure(rows, *, complete=True):
     discordant = gains + losses
     p = min(1., 2 * sum(math.comb(discordant, i) for i in range(min(gains, losses)+1)) / 2**discordant) if discordant else 1.
     relative = 100*(b-a)/a if a else None
+    err_a = n - a
+    err_b = n - b
+    relative_err = 100*(err_a-err_b)/err_a if err_a > 0 else None
     pp = 100*(b-a)/n
     return {'total': n, 'a_correct': a, 'b_correct': b, 'a_accuracy': a/n, 'b_accuracy': b/n,
-            'absolute_pp': pp, 'relative_pct': relative, 'gains': gains, 'regressions': losses,
+            'absolute_pp': pp, 'relative_pct': relative, 'relative_error_reduction_pct': relative_err,
+            'gains': gains, 'regressions': losses,
             'mcnemar_exact_p': p, 'complete': complete,
             'target_relative_25': complete and relative is not None and relative >= 25,
+            'target_error_reduction_25': complete and relative_err is not None and relative_err >= 25,
             'target_absolute_25pp': complete and pp >= 25,
             'max_possible_relative_pct': 100*(n-a)/a if a else None}
 

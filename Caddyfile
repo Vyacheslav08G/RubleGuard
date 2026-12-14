@@ -1,3 +1,5 @@
 {$RG_DOMAIN} {
-    reverse_proxy app:8250
+    reverse_proxy app:8250 {
+        header_up X-Real-IP {remote_host}
+    }
 }

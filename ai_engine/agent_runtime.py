@@ -1,9 +1,9 @@
 """Durable, bounded agent: one tool decision per checkpoint, no real payments."""
-import json, secrets, time, urllib.error, subprocess, hashlib
+import json, secrets, time, subprocess, hashlib
 from copy import deepcopy
 from ai_engine.planner import fingerprint, review_ok
 from technical import db_schema
-from technical import accounts; from technical import platform_extra; from ai_engine import planner; from ai_engine import orchestration; from ai_engine import ai
+from technical import accounts; from ai_engine import planner; from ai_engine import orchestration; from ai_engine import ai
 from technical.engine import valid_terms, verify, simulate, CLASSES, TRAPS
 from technical.modelcheck import explore
 from technical.audit import requires_clarification
@@ -15,6 +15,7 @@ HEARTBEAT_TTL=20
 MAX_RECOVERIES=5
 ARCHIVABLE=('completed','failed','cancelled')
 MONITOR_INTERVAL=30
+ARBITRATION_GRACE=300
 
 def init():
     with accounts.connection() as db:
@@ -62,10 +63,14 @@ def create(uid,d,*,document=None):
         if trap or not same_terms(draft,terms) or type(draft.get('version')) is not int or draft['version']!=1 or draft.get('initial')!='locked':
             raise accounts.AccountError('Импортированный DSL должен сохранять подтверждённые условия, версию и начальное состояние; ловушки отдельно не добавляются.')
         try:
-            if len(encode(draft).encode())>24000:raise ValueError('Draft too large')
-        except (ValueError,TypeError):raise accounts.AccountError('Некорректный или слишком большой DSL.')
+            raw=encode(draft)
+            if len(raw.encode())>24000:raise ValueError('Draft too large')
+        except (ValueError,TypeError,RecursionError):raise accounts.AccountError('Некорректный или слишком большой DSL.')
+        accounts.check_dsl_privacy(raw)
     state=new_state(terms,mode,trap,draft,bilateral=bilateral)
-    if document is not None:state['document']=document
+    if document is not None:
+        state['document']=document
+        if document.get('pii_masked'):state['pii_warnings']=document['pii_masked']
     return enqueue_state(uid,state)
 
 
@@ -219,6 +224,9 @@ def approve(uid,ident,seconds):
         if r['status']!='ready' or not safe(s['candidate'],s['terms']) or not review_ok(s):raise accounts.AccountError('Нет готового безопасного контракта.',409)
         if not agreements.frozen(s):raise accounts.AccountError('Нужно согласие продавца на эту версию условий.',409)
         if s.get('bilateral'):
+            agreed_seconds = s.get('agreement', {}).get('agreed_seconds')
+            if type(agreed_seconds) is int and seconds < agreed_seconds:
+                raise accounts.AccountError(f'Нельзя сократить согласованный с продавцом срок резерва ({agreed_seconds} с).', 409)
             if now >= s['agreement']['expires_at']:
                 raise accounts.AccountError('Ссылка продавца истекла. Обновите страницу и создайте новую ссылку.',409)
             s['agreement']['expires_at'] = max(s['agreement']['expires_at'],now+seconds+60)
@@ -268,6 +276,9 @@ def open_dispute(uid, ident):
                 or not agreements.frozen(s)):
             raise accounts.AccountError('Спор можно открыть до принятия подтверждения и срока возврата.', 409)
         m.update(simulate(s['candidate'], [dict(event='dispute_opened',actor='buyer',day=0)]), dispute_at=now)
+        if s.get('bilateral'):
+            m['due'] = max(m['due'], now + ARBITRATION_GRACE)
+            m['dispute_grace_extended'] = True
         s.pop('delivery_code',None)
         update_monitor(db,ident,s,now)
         db.execute('INSERT INTO activity(user_id,title,created_at) VALUES(?,?,?)', (uid,'Песочница: покупатель открыл спор.',accounts.now()))
@@ -282,9 +293,11 @@ def issue_source_key(uid,ident):
         row=db.execute('SELECT * FROM agent_tasks WHERE id=? AND user_id=?',(ident,uid)).fetchone()
         if not row:raise accounts.AccountError('Задача не найдена.',404)
         s=json.loads(row['payload']);m=s.get('monitor') or {}
-        if (row['status'] not in ('monitoring','running') or s['terms']['kind']!='conditional' or m.get('state')!='locked'
+        kind=(s.get('terms') or {}).get('kind')
+        shipped_at=(s.get('agreement') or {}).get('shipped_at')
+        if (row['status'] not in ('monitoring','running') or kind!='conditional' or m.get('state')!='locked'
                 or m.get('pending_event') or stamp()>=m['due'] or not agreements.frozen(s)
-                or (s.get('bilateral') and s['agreement'].get('shipped_at') is None)):
+                or (s.get('bilateral') and shipped_at is None)):
             raise accounts.AccountError('Ключ доступен только для активного внешнего условия.',409)
         token=secrets.token_urlsafe(32);m['source_key_hash']=hashlib.sha256(token.encode()).hexdigest()
         update_monitor(db,ident,s,stamp())
@@ -311,15 +324,16 @@ def enqueue_event(uid,ident,event_id,source_key=None,*,code=None,confirmation=Fa
             r=db.execute('SELECT * FROM agent_tasks WHERE id=? AND user_id=?',(ident,uid)).fetchone()
             if not r:raise accounts.AccountError('Задача не найдена.',404)
         s=json.loads(r['payload']); m=s.get('monitor') or {}; old=m.get('pending_event'); now=stamp()
+        kind=(s.get('terms') or {}).get('kind')
+        if uid is None:
+            hashed=hashlib.sha256(source_key.encode()).hexdigest() if isinstance(source_key,str) and len(source_key)<=128 else ''
+            if kind!='conditional' or not hashed or not hmac.compare_digest(hashed,m.get('source_key_hash','')):raise accounts.AccountError('Недопустимый ключ источника.',403)
         if s.get('bilateral'):
             if not agreements.frozen(s):raise accounts.AccountError('Условия не подписаны обеими сторонами.',409)
-            if uid is None and s['agreement'].get('shipped_at') is None:
+            if uid is None and (s.get('agreement') or {}).get('shipped_at') is None:
                 raise accounts.AccountError('Продавец ещё не отметил исполнение.',409)
             if uid is not None and not confirmation:
                 raise accounts.AccountError('Подтвердите получение одноразовым кодом.',403)
-        if uid is None:
-            hashed=hashlib.sha256(source_key.encode()).hexdigest() if isinstance(source_key,str) and len(source_key)<=128 else ''
-            if s['terms']['kind']!='conditional' or not hashed or not hmac.compare_digest(hashed,m.get('source_key_hash','')):raise accounts.AccountError('Недопустимый ключ источника.',403)
         if old and old['id']==event_id and not (s.get('bilateral') and uid is not None):return {'ok':True,'duplicate':True,'state':m['state']}
         if old or r['status'] not in ('monitoring','running') or m.get('state')!='locked' or now>=m['due'] or not safe(s['candidate'],s['terms']) or not review_ok(s):raise accounts.AccountError('Событие недоступно.',409)
         bad_code = s.get('bilateral') and uid is not None and not agreements.check_code(db,r,s,code,now)

@@ -17,10 +17,21 @@ services:
     build: .
     env_file: .env
     environment:
-      DATABASE_URL: postgresql://rubleguard:${POSTGRES_PASSWORD}@db:5432/rubleguard
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: rubleguard
+      PGUSER: rubleguard
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      RG_TRUST_PROXY: "1"
     volumes:
       - benchmark_artifacts:/app/artifacts
       - ${RG_SPEECH_MODEL_DIR:-./speech-model}:/opt/rg-speech:ro
+    healthcheck:
+      test: ['CMD', 'python', '-c', "import os, urllib.request, urllib.parse; origin = os.getenv('RG_PUBLIC_ORIGIN', ''); host = urllib.parse.urlsplit(origin).netloc or '127.0.0.1:8250'; urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8250/api/status', headers={'Host': host}), timeout=3).read()"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
     depends_on:
       db:
         condition: service_healthy
@@ -30,12 +41,23 @@ services:
     command: ["python", "worker.py"]
     env_file: .env
     environment:
-      DATABASE_URL: postgresql://rubleguard:${POSTGRES_PASSWORD}@db:5432/rubleguard
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: rubleguard
+      PGUSER: rubleguard
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      RG_TRUST_PROXY: "1"
+    healthcheck:
+      test: ['CMD', 'python', '-c', "from ai_engine import agent_runtime; assert agent_runtime.health()['worker'] == 'active'"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 10s
     depends_on:
       db:
         condition: service_healthy
       app:
-        condition: service_started
+        condition: service_healthy
     restart: unless-stopped
   proxy:
     image: caddy:2

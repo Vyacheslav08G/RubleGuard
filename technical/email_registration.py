@@ -8,7 +8,7 @@ import smtplib
 import ssl
 import time
 from email.message import EmailMessage
-from technical import accounts
+from technical import accounts, pii
 
 TTL = 600
 ATTEMPTS = 5
@@ -70,6 +70,7 @@ def send_code(config, recipient, code):
 def begin(data):
     config=settings()
     login,password=accounts.credentials(data)
+    accounts.validate_new_login(login)
     if not isinstance(data.get('password_confirmation'),str):
         raise accounts.AccountError('Повторите пароль.')
     accounts.validate_new_password(login,password,data['password_confirmation'])
@@ -77,6 +78,7 @@ def begin(data):
     name=data.get('name') or login
     if not isinstance(name,str) or not 1<=len(name.strip())<=80:
         raise accounts.AccountError('Введите имя до 80 символов.')
+    name, _ = pii.sanitize_text(str(name).strip())
     salt=secrets.token_hex(16)
     with accounts.hash_slot():
         hashed=accounts.password_digest(password,salt)
@@ -102,7 +104,7 @@ def begin(data):
         raise accounts.AccountError('Не удалось отправить письмо. Повторите позже.',503) from None
     return {'verification_required':True,'challenge':ident,'expires_in':TTL}
 
-def confirm(data):
+def confirm(data, guest_id=None):
     secret=settings()[0]
     ident,code=data.get('challenge'),data.get('code')
     if not isinstance(ident,str) or not re.fullmatch(r'[A-Za-z0-9_-]{43}',ident) or not isinstance(code,str) or not re.fullmatch(r'[0-9]{6}',code):
@@ -119,7 +121,16 @@ def confirm(data):
                 db.execute('UPDATE registration_challenges SET attempts=attempts+1 WHERE id=?',(ident,))
                 failure='Неверный код. Проверьте письмо.'
             else:
-                user=db.execute('INSERT INTO users(name,login,salt,password_hash,created_at) VALUES(?,?,?,?,?) RETURNING *',(row['name'],row['login'],row['salt'],row['password_hash'],accounts.now())).fetchone()
+                user=None
+                if guest_id is not None:
+                    guest=db.execute('SELECT id,login,is_guest,password_hash FROM users WHERE id=?',(guest_id,)).fetchone()
+                    if guest and accounts.is_guest_row(guest):
+                        user=db.execute(
+                            'UPDATE users SET name=?,login=?,is_guest=0,salt=?,password_hash=? WHERE id=? AND is_guest=1 RETURNING *',
+                            (row['name'],row['login'],row['salt'],row['password_hash'],guest_id),
+                        ).fetchone()
+                if not user:
+                    user=db.execute('INSERT INTO users(name,login,salt,password_hash,created_at) VALUES(?,?,?,?,?) RETURNING *',(row['name'],row['login'],row['salt'],row['password_hash'],accounts.now())).fetchone()
                 db.execute('INSERT INTO verified_emails(user_id,email,verified_at) VALUES(?,?,?)',(user['id'],row['email'],accounts.now()))
                 db.execute('DELETE FROM registration_challenges WHERE login=? OR email=?',(row['login'],row['email']))
                 return accounts.public(user)

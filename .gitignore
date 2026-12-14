@@ -25,3 +25,7 @@ backups/
 *.dump.sha256
 
 speech-model/
+generated_images/
+docs/RubleGuard-Demo.html
+docs/RubleGuard-Preview.png
+docs/RubleGuard-Mobile.png

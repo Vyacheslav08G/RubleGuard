@@ -71,21 +71,35 @@ def comparison_advice(result, lang):
             'Вот результаты эмулятора.\n\n' + facts}
 
 
+def evaluate_variant(amount, spec):
+    c = compose(spec['kind'], amount, spec['deadline'], spec.get('trap'))
+    verdict = verify(c)
+    event, actor = CLASSES[c['kind']]
+    outcomes = {}
+    if verdict['ok']:
+        for label, ev, who, day in [
+            ('success', event, actor, c['deadline'] - 1),
+            ('timeout', 'timeout', 'clock', c['deadline']),
+            ('wrong_actor', event, 'seller', 0),
+        ]:
+            state = execute(c, 'locked', ev, who, day)
+            outcomes[label] = {'state': state, 'balances': balances(c, state)}
+    return {
+        'kind': c['kind'],
+        'deadline': c['deadline'],
+        'amount': amount,
+        'actor': actor,
+        'event': event,
+        'verified': verdict['ok'],
+        'errors': verdict['errors'],
+        'outcomes': outcomes,
+    }
+
+
 def compare_scenarios(data):
     amount = data['amount']
     lang = data.get('language', 'ru')
-    variants = []
-    for key in ('a', 'b'):
-        spec = data[key]
-        c = compose(spec['kind'], amount, spec['deadline'], spec.get('trap'))
-        verdict = verify(c)
-        event, actor = CLASSES[c['kind']]
-        outcomes = {}
-        if verdict['ok']:
-            for label, ev, who, day in [('success',event,actor,c['deadline']-1),('timeout','timeout','clock',c['deadline']),('wrong_actor',event,'seller',0)]:
-                state = execute(c,'locked',ev,who,day)
-                outcomes[label] = {'state':state,'balances':balances(c,state)}
-        variants.append({'kind':c['kind'],'deadline':c['deadline'],'amount':amount,'actor':actor,'event':event,'verified':verdict['ok'],'errors':verdict['errors'],'outcomes':outcomes})
+    variants = [evaluate_variant(amount, data[key]) for key in ('a', 'b')]
     a,b = variants
     if a['verified'] != b['verified']:
         code = 'a_only' if a['verified'] else 'b_only'

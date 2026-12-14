@@ -60,26 +60,29 @@ def prepare_database(env):
 
 
 def run_demo(env, workers, check):
-    from technical import accounts, platform_extra
-    from ai_engine import agent_runtime
-
     for name in ('DATABASE_URL', 'GIGACHAT_CREDENTIALS', 'GIGACHAT_ACCESS_TOKEN'):
         env.pop(name, None)
+    env['RG_NO_DEMO_WORKER'] = '1'
     with tempfile.TemporaryDirectory(prefix='rubleguard-demo-') as directory:
         env['RG_DEMO_DB'] = str(Path(directory) / 'demo.sqlite3')
-        # Initialize the same database the server and workers will open.
-        previous = accounts.DB
-        try:
-            accounts.DB = Path(env['RG_DEMO_DB'])
-            accounts.init()
-            platform_extra.init()
-            agent_runtime.init()
-        finally:
-            accounts.DB = previous
+        if check:
+            from technical import accounts, platform_extra
+            from ai_engine import agent_runtime
+            previous = accounts.DB
+            try:
+                accounts.DB = Path(env['RG_DEMO_DB'])
+                accounts.init()
+                platform_extra.init()
+                agent_runtime.init()
+            finally:
+                accounts.DB = previous
+            print('SQLite demo ready. Temporary accounts and deals last until you stop the demo.', flush=True)
+            return 0
+        python = prepare_python(env)
+        run([python, '-c', 'from technical import accounts, platform_extra; from ai_engine import agent_runtime; accounts.init(); platform_extra.init(); agent_runtime.init()'], env)
         print('SQLite demo ready. Temporary accounts and deals last until you stop the demo.', flush=True)
-        if not check:
-            print(f"Open http://127.0.0.1:{env['PORT']}/ to start.", flush=True)
-            run([sys.executable, 'run_local.py', '--workers', workers], env)
+        print(f"Open http://127.0.0.1:{env['PORT']}/ to start.", flush=True)
+        run([python, 'run_local.py', '--workers', workers], env)
     return 0
 
 

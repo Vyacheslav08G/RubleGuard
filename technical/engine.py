@@ -72,6 +72,9 @@ def schema_ok(c):
             and all(isinstance(r,dict) and set(r)==RULE_FIELDS and all(type(v) is str and len(v)<=80 for v in r.values()) for r in c['rules']))
 
 def verify(c):
+    if isinstance(c, dict) and c.get('version') == 2:
+        from technical.dsl_v2 import verify_v2
+        return verify_v2(c)
     labels={'schema_and_authority':'Недопустимое событие, полномочия, срок или получатель',
             'conservation':'Не гарантировано сохранение средств',
             'timeout_exit':'Деньги могут зависнуть: нет корректного возврата после срока',
@@ -116,6 +119,8 @@ def execute(c,state,event,actor,day):
     if state == 'disputed':
         if (event, actor, window) == ('dispute_refund', 'arbiter', 'before'):
             return 'refunded'
+        if (event, actor, window) == ('dispute_release', 'arbiter', 'before'):
+            return 'paid'
         if (event, actor, window) != ('timeout', 'clock', 'after'):
             return state
         # The disputed reserve inherits the contract's verified timeout rule.
@@ -130,6 +135,9 @@ def balances(c,state):
 
 def simulate(c,events):
     """Replay a bounded timeline from locked, never trust caller-provided state."""
+    if isinstance(c, dict) and c.get('version') == 2:
+        from technical.dsl_v2 import simulate_v2
+        return simulate_v2(c, events)
     if not verify(c)['ok'] or not isinstance(events,list) or len(events)>1000: raise ValueError('Invalid contract or events')
     state='locked'; last=0; trace=[]
     for e in events:

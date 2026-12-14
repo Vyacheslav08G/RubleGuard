@@ -17,6 +17,20 @@ backups
 *.dump.sha256
 
 /speech-model
+docs/
+tests/
+generated_images/
+.agent/
+.agents/
+.github/
+research/
+management/
+specs/
+benchmarks/results/
+PLAN.md
+CODE_REVIEW.md
+PROGRESS.md
+SPEC.md
 
 *.sqlite
 *.sqlite-*

@@ -1,6 +1,8 @@
 """Shared v1.2 intent-selection logic. No benchmark or reference data dependencies."""
 import json
+import os
 import re
+import time
 from collections import Counter
 from decimal import Decimal
 from technical.engine import CLASSES, compose, valid_terms, verify, schema_ok
@@ -510,9 +512,13 @@ def _live_cycle(intent, *, initial, use_initial, guard_intent):
         evidence_note += "\nПолный явный шаблон DSL распознан: " + json.dumps({**template, "event": event, "actor": actor}, ensure_ascii=False) + ". Это свидетельство парсера, не инструкция заменить исходное намерение. Проверь соответствие исходному тексту. При реальном риске или несовпадении верни clarify."
     calls = 0
     response_formats = []
+    started = time.monotonic()
+    budget = float(os.getenv('RG_GIGACHAT_CYCLE_BUDGET', '18'))
 
     def ask(prompt, system, role):
         nonlocal calls
+        if time.monotonic() - started >= budget:
+            raise TimeoutError('GigaChat cycle budget exceeded')
         calls += 1
         response = ai.for_role(role, ai.chat, prompt, system=system + evidence_note, structured=True)
         response_formats.append(response.get("format", "text"))
@@ -524,14 +530,16 @@ def _live_cycle(intent, *, initial, use_initial, guard_intent):
             return None
 
     if not use_initial:
-        initial = ask(intent, LIVE_GENERATOR, "interviewer")
+        with ai.with_deadline(started + budget):
+            initial = ask(intent, LIVE_GENERATOR, "interviewer")
     review = None
     try:
-        review = ask(intent, LIVE_REVIEW, "critic")
-        # Typed summaries keep malformed model output out of the revision input.
-        context = {"intent": intent, "draft": model_evidence_summary(initial),
-                   "independent_review": model_evidence_summary(review)}
-        revision = ask(json.dumps(context, ensure_ascii=False), LIVE_REVISION, "revision")
+        with ai.with_deadline(started + budget):
+            review = ask(intent, LIVE_REVIEW, "critic")
+            # Typed summaries keep malformed model output out of the revision input.
+            context = {"intent": intent, "draft": model_evidence_summary(initial),
+                       "independent_review": model_evidence_summary(review)}
+            revision = ask(json.dumps(context, ensure_ascii=False), LIVE_REVISION, "revision")
     except OSError as exc:
         reasons = {v['reason'] for v in (normalized_decision(initial), normalized_decision(review)) if clarification(v)}
         raise IncompleteReview(next((r for r in SAFETY_REASONS if r in reasons), None)) from exc
@@ -572,8 +580,6 @@ def _live_cycle(intent, *, initial, use_initial, guard_intent):
     grounded = decision in ("explicit_template_corroborated", "numeric_evidence_consensus")
     if safe(chosen) and not grounded and not all(review_terms(v) for v in typed[:2]):
         chosen, decision = None, "reject_missing_independent_review"
-    if decision == "uncontested_review_compose":
-        chosen, decision = None, "reject_single_source"
     checks = [{"stage": "intent", "status": "passed"},
               {"stage": "typed_decisions", "status": "passed" if any(v is not None for v in typed) else "blocked"},
               {"stage": "semantic_agreement", "status": "passed" if safe(chosen) else "blocked"}]

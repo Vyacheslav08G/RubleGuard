@@ -39,9 +39,13 @@ jobs:
           docker volume rm rg-ci-artifacts
       - run: python -m compileall -q .
       - name: Python tests with PostgreSQL
+        env:
+          RUBLEGUARD_BLACKBOX_ADAPTER: ai_engine.blackbox_adapter:create_blackbox_sut
         run: python -m pytest -q -rs --junitxml=artifacts/pytest.xml
       - name: Synthetic DSL benchmark
         run: python competition.py --require-targets --out artifacts/benchmark-synthetic.json
+      - name: Deterministic critic recovery benchmark
+        run: python critic_benchmark.py --out artifacts/critic-recovery.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -49,6 +53,7 @@ jobs:
           path: |
             artifacts/pytest.xml
             artifacts/benchmark-synthetic.json
+            artifacts/critic-recovery.json
       - name: PostgreSQL pool and concurrent claim smoke
         run: python scripts/postgres_pool_smoke.py
       - name: PostgreSQL backup and restore drill

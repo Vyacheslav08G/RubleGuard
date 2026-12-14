@@ -14,7 +14,7 @@ SELLER_TTL = 7 * 24 * 3600
 CODE_TTL = 120
 CODE_ATTEMPTS = 5
 PUBLIC_FIELDS = ('status', 'sha256', 'invited_at', 'expires_at', 'accepted_at',
-                 'declined_at', 'shipped_at')
+                 'declined_at', 'shipped_at', 'agreed_seconds', 'seller_bound')
 
 
 def digest(value):
@@ -49,7 +49,10 @@ def save(db, ident, state, now):
                (rt.encode(state), now, ident))
 
 
-def invite(uid, ident):
+def invite(uid, ident, demo_seconds=None):
+    if demo_seconds is not None and (type(demo_seconds) is not int or not 5 <= demo_seconds <= 300):
+        raise accounts.AccountError('Демо-таймер: 5–300 секунд.')
+    agreed_seconds = 300 if demo_seconds is None else demo_seconds
     with accounts.connection() as db:
         accounts.lock(db, 'agent_tasks')
         row, state = load(db, ident, uid)
@@ -68,7 +71,9 @@ def invite(uid, ident):
             raise accounts.AccountError('Условия уже согласованы и зафиксированы.', 409)
         token = secrets.token_urlsafe(32)
         agreement = {'status': 'invited', 'sha256': sha256,
-                     'invited_at': now, 'expires_at': now + INVITE_TTL, 'token_hash': digest(token)}
+                     'invited_at': now, 'expires_at': now + INVITE_TTL,
+                     'agreed_seconds': agreed_seconds, 'seller_bound': False,
+                     'token_hash': digest(token)}
         if fixed:
             agreement['frozen_sha256'] = fixed
         state['agreement'] = agreement
@@ -93,8 +98,11 @@ def seller_access(ident, token, action, uid=None, accept=None):
         if (not state.get('bilateral') or not hmac.compare_digest(digest(token), agreement.get('token_hash', ''))
                 or now >= agreement['expires_at']):
             raise accounts.AccountError('Ссылка продавца недействительна или истекла.', 403)
-        if action != 'view' and uid == row['user_id']:
-            raise accounts.AccountError('Откройте ссылку в отдельном окне без сессии покупателя.', 403)
+        if action != 'view':
+            if uid is None:
+                raise accounts.AccountError('Войдите в аккаунт или создайте гостевой профиль продавца.', 401)
+            if uid == row['user_id']:
+                raise accounts.AccountError('Откройте ссылку под отдельным профилем продавца, не под сессией покупателя.', 403)
         if (row['status'] == 'cancelled' or not ready(state)
                 or agreement['sha256'] != rt.fingerprint(state['candidate'])):
             raise accounts.AccountError('Проверенная версия сделки больше недоступна.', 409)
@@ -106,19 +114,27 @@ def seller_access(ident, token, action, uid=None, accept=None):
                 raise accounts.AccountError('Решение уже принято или приглашение недоступно.', 409)
             if accept:
                 agreement.update(status='accepted', frozen_sha256=agreement['sha256'],
-                                 accepted_at=now, expires_at=now + SELLER_TTL)
+                                 accepted_at=now, expires_at=now + SELLER_TTL,
+                                 seller_user_id=uid, seller_bound=True)
             else:
                 agreement.update(status='declined', declined_at=now)
             save(db, ident, state, now)
-        elif action == 'shipped' and not agreement.get('shipped_at'):
-            if (not frozen(state) or not monitor or monitor['state'] != 'locked' or now >= monitor['due']
-                    or row['status'] not in ('monitoring', 'running')):
-                raise accounts.AccountError('Отметка исполнения доступна после запуска виртуального резерва.', 409)
-            agreement['shipped_at'] = now
-            # Fence a worker that may have claimed a monitoring snapshot before shipment.
-            rt.update_monitor(db, ident, state, now)
+        elif action == 'shipped':
+            bound_seller = agreement.get('seller_user_id')
+            if bound_seller is None or bound_seller != uid:
+                raise accounts.AccountError('Отметить исполнение может только продавец, принявший условия.', 403)
+            if not agreement.get('shipped_at'):
+                if (not frozen(state) or not monitor or monitor['state'] != 'locked' or now >= monitor['due']
+                        or row['status'] not in ('monitoring', 'running')):
+                    raise accounts.AccountError('Отметка исполнения доступна после запуска виртуального резерва.', 409)
+                agreement['shipped_at'] = now
+                # Fence a worker that may have claimed a monitoring snapshot before shipment.
+                rt.update_monitor(db, ident, state, now)
     return {'contract': state['candidate'], 'agreement': public(agreement),
-            'monitor': {k: monitor[k] for k in ('state', 'due')} if monitor else None}
+            'monitor': {k: monitor[k] for k in ('state', 'due')} if monitor else None,
+            'same_session': uid == row['user_id'],
+            'authenticated': uid is not None,
+            'is_bound_seller': uid is not None and uid == agreement.get('seller_user_id')}
 
 
 def buyer_code_available(row, state, now):
@@ -157,15 +173,19 @@ def check_code(db, row, state, code, now):
     return True
 
 
-def arbitration(uid, ident, *, refund=False):
+def arbitration(uid, ident, *, refund=False, release=False):
+    if refund and release:
+        raise accounts.AccountError('Выберите одно решение арбитра.')
+    resolve = refund or release
     with accounts.connection() as db:
-        if refund:
+        if resolve:
             accounts.lock(db, 'agent_tasks')
         role = db.execute('SELECT is_admin FROM users WHERE id=?', (uid,)).fetchone()
         if not role or not role['is_admin']:
             raise accounts.AccountError('Требуется роль арбитра.', 403)
         row, state = load(db, ident)
-        if row['user_id'] == uid:
+        seller_id = (state.get('agreement') or {}).get('seller_user_id')
+        if row['user_id'] == uid or seller_id == uid:
             raise accounts.AccountError('Арбитр не может разрешить собственный спор.', 403)
         monitor = state.get('monitor') or {}
         now = rt.stamp()
@@ -173,18 +193,30 @@ def arbitration(uid, ident, *, refund=False):
                 or monitor.get('state') != 'disputed' or now >= monitor['due']
                 or not frozen(state) or not ready(state)):
             raise accounts.AccountError('Нет активного спора по проверенной сделке.', 409)
-        if refund:
+        if resolve:
+            action_event = 'dispute_refund' if refund else 'dispute_release'
+            expected_state = 'refunded' if refund else 'paid'
+            notice = (
+                'Песочница: арбитр вернул виртуальные средства покупателю.'
+                if refund else
+                'Песочница: арбитр выплатил виртуальные средства продавцу.'
+            )
             outcome = simulate(state['candidate'], [
                 {'event': 'dispute_opened', 'actor': 'buyer', 'day': 0},
-                {'event': 'dispute_refund', 'actor': 'arbiter', 'day': 0},
+                {'event': action_event, 'actor': 'arbiter', 'day': 0},
             ])
-            if outcome['state'] != 'refunded':
-                raise accounts.AccountError('Не удалось проверить возврат.', 409)
+            if outcome['state'] != expected_state:
+                raise accounts.AccountError('Не удалось проверить решение арбитра.', 409)
             monitor.update(outcome, processed_at=now, resolved_by='arbiter')
             state.pop('delivery_code', None)
             db.execute("UPDATE agent_tasks SET payload=?,status='completed',lease_token='',lease_until=0,updated_at=? WHERE id=?",
                        (rt.encode(state), now, ident))
             db.execute('DELETE FROM agent_leases WHERE task_id=?', (ident,))
             db.execute('INSERT INTO activity(user_id,title,created_at) VALUES(?,?,?)',
-                       (row['user_id'], 'Песочница: арбитр вернул виртуальные средства покупателю.', accounts.now()))
-    return {'contract': state['candidate'], 'state': monitor['state'], 'due': monitor['due']}
+                       (row['user_id'], notice, accounts.now()))
+    return {
+        'contract': state['candidate'],
+        'state': monitor['state'],
+        'due': monitor['due'],
+        'shipped_at': (state.get('agreement') or {}).get('shipped_at'),
+    }

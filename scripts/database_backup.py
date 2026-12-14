@@ -71,7 +71,7 @@ def restore_drill(container, user, path):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('action', choices=('backup', 'verify', 'drill'))
-    p.add_argument('--container', default='rubleguard-team-db-1')
+    p.add_argument('--container', default='rubleguard-db-1')
     p.add_argument('--user', default='rubleguard')
     p.add_argument('--database', default='rubleguard')
     p.add_argument('--directory', type=Path, default=Path('backups'))

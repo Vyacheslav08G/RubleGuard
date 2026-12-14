@@ -1,11 +1,13 @@
 """Supervise the website and independent workers with per-process backoff.
 A crashing web process does not stop the task queue; a crashing worker does not stop the site.
 """
-import argparse,subprocess,sys,time
+import argparse,signal,subprocess,sys,time
 from pathlib import Path
 
 
 def main():
+    if hasattr(signal, 'SIGTERM'):
+        signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
     p=argparse.ArgumentParser();p.add_argument('--workers',type=int,choices=range(1,5),default=1);args=p.parse_args()
     root=Path(__file__).resolve().parent
     slots=[dict(name='server.py',label='Website',child=None,failures=0,restart_at=0,started=0)]

@@ -223,6 +223,7 @@ const RG_DICTIONARY = {
  "Главная": "Home",
  "Обзор платформы и интерактивная демонстрация": "Platform overview and interactive demo",
  "Как это работает": "How it works",
+ "Проверить условия сделки": "Verify deal terms",
  "Четыре этапа от условий до расчёта": "Four steps from terms to settlement",
  "Правила проверки и ограничения DSL": "Verification rules and DSL limits",
  "Аналитика": "Analytics",
@@ -388,13 +389,65 @@ const RG_DICTIONARY = {
  "Закрыть каталог": "Close catalog",
  "Поиск по разделам, шаблонам и инструментам": "Search sections, templates and tools",
  "Сравнить варианты": "Compare options",
- "Сравнить условия": "Compare terms"
+ "Сравнить условия": "Compare terms",
+ "RubleGuard — для экспертов (Лаборатория)": "RubleGuard — Expert Lab",
+ "Для экспертов": "For experts",
+ "Для экспертов · Лаборатория": "For experts · Lab",
+ "← Проверить сделку": "← Check a deal",
+ "Режим эксперта · Песочница": "Expert mode · Sandbox",
+ "Ещё": "More",
+ "Как пользоваться расширенным режимом": "How to use advanced mode",
+ "Собрать и проверить →": "Build and verify →",
+ "Только собрать DSL": "Build DSL only",
+ "Круговая блокировка": "Circular wait",
+ "Противоречащие исходы": "Contradictory outcomes",
+ "Выплата без встречного условия": "Unconditional payout",
+ "Открыть спор": "Open dispute",
+ "Арбитр: продавцу": "Arbiter: pay seller",
+ "Арбитр: покупателю": "Arbiter: refund buyer",
+ "Спор открыт": "Dispute opened",
+ "Частичная выплата": "Partial payout",
+ "Отменён": "Cancelled",
+ "Журнал событий": "Event log",
+ "История текущего сценария": "Current scenario timeline",
+ "Аналитика симуляции": "Simulation analytics",
+ "Баланс сторон и распределение состояния": "Party balances and state distribution",
+ "Синтетические сценарии (50 проверок)": "Synthetic scenarios (50 checks)",
+ "Набор для проверки алгоритма на 30 корректных сделках и 20 ловушках пяти классов. Это оценка синтетических сценариев, а не проверка вашей сделки.": "Dataset for evaluating the verifier on 30 valid deals and 20 traps across five classes. Synthetic benchmark only, not a check of your deal.",
+ "Противоречие": "Contradiction",
+ "Без выхода": "No exit",
+ "AI-агент": "AI agent",
+ "Автономные задачи": "Autonomous tasks",
+ "Инструменты и отчёты": "Tools & reports",
+ "Лаборатория решений": "Decision Lab",
+ "Граф контракта": "Contract graph",
+ "Уведомления": "Notifications",
+ "Ваши черновики и результаты проверок.": "Your drafts and verification results.",
+ "При открытии сохранённой сделки необходимо повторить проверку. Реальных платежей нет.": "Reverify saved deals after opening. No real payments occur.",
+ "Контракт прошёл проверку. Можно открыть симулятор.": "Contract passed verification. You can open the simulator.",
+ "Контракт отклонён. Изучите результат проверки.": "Contract rejected. Inspect the verification result.",
+ "Сначала сформируйте контракт, затем запустите проверку.": "Build a contract first, then run verification.",
+ "Сформированный DSL": "Generated DSL",
+ "Ошибка формата": "Format error",
+ "Проверьте синтаксис JSON.": "Check JSON syntax.",
+ "Сначала проверьте контракт в": "First verify a contract in the",
+ "конструкторе": "builder",
+ "Возврат имущества": "Asset return",
+ "Поставка товара": "Goods delivery",
+ "Эскроу-поставка (v2)": "Escrow delivery (v2)",
+ "Поэтапная услуга (v2)": "Milestone service (v2)",
+ "Аренда с залогом (v2)": "Rental deposit (v2)",
+ "Коллективный сбор (v2)": "Crowdfund refund (v2)",
+ "Регулярные списания (v2)": "Conditional recurring (v2)",
+ "Правила выплаты — во вкладке JSON DSL.": "Payout rules are in the JSON DSL tab.",
+ "Предварительный обзор введённых параметров, а не сформированный DSL.": "Preview of entered parameters, not a generated DSL.",
+ "Обзор суммы и срока. Точные правила находятся во вкладке JSON DSL.": "Amount and deadline summary. Exact rules are in the JSON DSL tab."
 };
 (()=>{
 const key='rg-preferences-v13',defaults={lang:'ru',font:'system',size:'normal'};
 let pref={...defaults};try{pref={...defaults,...JSON.parse(localStorage.getItem(key)||'{}')}}catch{}
 if(!['ru','en'].includes(pref.lang))pref.lang='ru';
-const tr=s=>{const raw=String(s),t=raw.trim();if(pref.lang!=='en')return raw;let v=RG_DICTIONARY[t];if(!v){const patterns=[[/^Найдено: (\d+)$/,'Found: $1'],[/^Возврат через (\d+) дней$/,'Refund after $1 days'],[/^Верных решений: (\d+) из (\d+)$/,'Correct decisions: $1 of $2'],[/^Допущено \/ отклонено · (\d+) синтетических сделок$/,'Approved / rejected · $1 synthetic deals'],[/^Ключ настроен · (.+)$/,'Key configured · $1'],[/^(\d+) \/ (\d+) верных вердиктов \((.+)\)$/,'$1 / $2 correct verdicts ($3)']];for(const [r,f] of patterns)if(r.test(t)){v=t.replace(r,f);break}}return v===undefined?raw:raw.replace(t,()=>v)};
+const tr=s=>{const raw=String(s),t=raw.trim();if(pref.lang!=='en')return raw;let v=RG_DICTIONARY[t];if(!v){const patterns=[[/^Найдено: (\d+)$/,'Found: $1'],[/^Возврат через (\d+) дн\.$/,'Refund after $1 d.'],[/^Возврат через (\d+) дней$/,'Refund after $1 days'],[/^Срок в DSL: (\d+) дн\. Проверьте наличие правила возврата\.$/,'DSL deadline: $1 d. Ensure a refund rule exists.'],[/^Верных решений: (\d+) из (\d+)$/,'Correct decisions: $1 of $2'],[/^Допущено \/ отклонено · (\d+) синтетических сделок$/,'Approved / rejected · $1 synthetic deals'],[/^Ключ настроен · (.+)$/,'Key configured · $1'],[/^(\d+) \/ (\d+) верных вердиктов\. Свойства: (\d+)\/(\d+)\. Интервью: (\d+)\/(\d+)\.$/,'$1 / $2 correct verdicts. Properties: $3/$4. Interviews: $5/$6.'],[/^(\d+) \/ (\d+) верных вердиктов \((.+)\)$/,'$1 / $2 correct verdicts ($3)']];for(const [r,f] of patterns)if(r.test(t)){v=t.replace(r,f);break}}return v===undefined?raw:raw.replace(t,()=>v)};
 window.RG={t:tr,language:()=>pref.lang};
 // Only UI chrome is translated. User-entered names, raw DSL, logs and AI answers stay untouched.
 const original=new WeakMap(),attrs=new WeakMap();const exclude='script,style,textarea,pre,code,#rgChatLog .rg-chat-msg,#dealRows .deal-label strong,[data-rg-user-content]';
@@ -410,5 +463,5 @@ el('rgSettingsOpen').onclick=()=>{fill();dialog.showModal()};dialog.querySelecto
 for(const [id,k] of [['rgLanguage','lang'],['rgFont','font'],['rgSize','size']])el(id).onchange=()=>{pref[k]=el(id).value;save()};
 el('rgAppearance').onchange=()=>{if((el('rgAppearance').value==='light')!==document.body.classList.contains('light'))theme.click()};el('rgResetSettings').onclick=()=>{pref={...defaults};if(!document.body.classList.contains('light'))theme.click();save();fill()};
 let queued=false;const observer=new MutationObserver(records=>{if(pref.lang!=='en')return;for(const r of records){if(r.type==='characterData')textNode(r.target);else for(const n of r.addedNodes)translate(n)}});observer.observe(document.body,{childList:true,subtree:true,characterData:true});
-window.addEventListener('storage',e=>{if(e.key===key){try{pref={...defaults,...JSON.parse(e.newValue||'{}')};sync();fill()}catch{}}if(e.key==='rg-theme-v10'&&((e.newValue!=='dark')!==document.body.classList.contains('light')))theme.click()});sync();
+window.addEventListener('storage',e=>{if(e.key===key){try{pref={...defaults,...JSON.parse(e.newValue||'{}')};sync();fill()}catch{}}});sync();
 })();

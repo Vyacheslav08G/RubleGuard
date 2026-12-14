@@ -8,5 +8,10 @@ with accounts.connection() as db:
         for r in db.execute('SELECT id,login,name,is_admin FROM users ORDER BY id'): print(r['id'],r['login'],r['name'],'admin' if r['is_admin'] else 'user')
     else:
         if not a.login:p.error('login required')
-        if not db.execute('UPDATE users SET is_admin=? WHERE login=?',(int(a.action=='grant-admin'),a.login.lower())).rowcount: p.error('Unknown login; register first')
+        login_key = a.login.lower()
+        if a.action == 'grant-admin':
+            row = db.execute('SELECT id,login,is_guest,password_hash FROM users WHERE login=?', (login_key,)).fetchone()
+            if not row: p.error('Unknown login; register first')
+            if accounts.is_guest_row(row): p.error('Cannot grant admin to a guest account')
+        if not db.execute('UPDATE users SET is_admin=? WHERE login=?',(int(a.action=='grant-admin'),login_key)).rowcount: p.error('Unknown login; register first')
         print('Role updated.')

@@ -4,7 +4,7 @@
 
 Учебный MVP · Кейс №7 «Программируемый цифровой рубль» · ОПД / Сбер
 
-[**Открыть RubleGuard**](https://rubleguard.ru/) · [AI-помощник](https://rubleguard.ru/#agent) · [Лаборатория](https://rubleguard.ru/advanced) · [Презентация](docs/defense/RubleGuard-OPD.pptx)
+[**Открыть RubleGuard**](https://rubleguard.ru/) · [AI-помощник](https://rubleguard.ru/#agent) · [Лаборатория](https://rubleguard.ru/advanced) · [Презентация](docs/defense/RubleGuard-Defense.pptx)
 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1)
@@ -548,13 +548,19 @@ python competition.py --require-targets
 node scripts/voice_smoke.js
 ```
 
-Для браузерных тестов отдельно установите Playwright и Chromium:
+Для браузерных тестов установите Playwright и Chromium один раз в окружении разработки.
 
 ```bash
 python -m pip install playwright
-python -m playwright install chromium
-python scripts/browser_release28.py
+python -m playwright install --only-shell chromium
+python scripts/browser_v52.py
 ```
+
+В macOS из корня проекта можно сразу запускать `./.venv/bin/python scripts/browser_v52.py`.
+Сценарий проверяет регистрацию, лабораторию, симулятор и мобильную сделку до виртуальной выплаты.
+У покупателя, продавца и стороннего пользователя отдельные сессии. База SQLite временная.
+Если среда запрещает открыть локальный порт, Playwright передаёт запросы тому же HTTP-обработчику через `socketpair`.
+В последней строке успешного прогона появится `Chromium PASS`.
 
 PostgreSQL-проверки используют отдельную тестовую БД через TEST_DATABASE_URL, не production. Живой AI-прогон требует действующих credentials и может расходовать квоту.
 
@@ -593,7 +599,7 @@ python critic_stress.py --out artifacts/critic-stress-v1.json --require-uplift
 
 ### 14.4. CI и статус текущего релиза
 
-[Project CI](https://github.com/Vyacheslav08G/RubleGuard/actions/workflows/project.yml) · [Quality CI](https://github.com/Vyacheslav08G/RubleGuard/actions/workflows/quality.yml) · [Browser CI](https://github.com/Vyacheslav08G/RubleGuard/actions/workflows/browser.yml) · [Cross-platform CI](https://github.com/Vyacheslav08G/RubleGuard/actions/workflows/cross-platform.yml)
+[Quality CI](https://github.com/Vyacheslav08G/RubleGuard/actions/workflows/quality.yml) · [Browser CI](https://github.com/Vyacheslav08G/RubleGuard/actions/workflows/browser.yml) · [Cross-platform CI](https://github.com/Vyacheslav08G/RubleGuard/actions/workflows/cross-platform.yml)
 
 V59 — кандидат интерфейса в [PR №21](https://github.com/Vyacheslav08G/RubleGuard/pull/21). Полный новый CI, регресс в браузере и факт установки именно этого коммита на VPS требуют подтверждения. Исторические результаты выше не являются зелёным CI V59.
 
@@ -672,7 +678,7 @@ AI-архитектор определяет границы ответствен
 
 | Материал | Ссылка |
 |---|---|
-| Презентация (существующая версия, обновление отдельно) | [PPTX](docs/defense/RubleGuard-OPD.pptx) |
+| Презентация | [PPTX](docs/defense/RubleGuard-Defense.pptx) |
 | Сценарий защиты (существующая версия) | [DEFENSE.md](management/DEFENSE.md) |
 | Демонстрация | [DEMO.md](docs/DEMO.md) |
 | Архитектура | [ARCHITECTURE.md](docs/ARCHITECTURE.md) |

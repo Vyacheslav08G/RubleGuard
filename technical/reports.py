@@ -1,6 +1,6 @@
 """Russian PDF audit derived only from server verification."""
 from technical.audit import audit
-from technical.document_exports import pdf_report, money, KINDS, FINAL, PROPERTIES, trace_lines
+from technical.document_exports import pdf_report, money, KINDS, PROPERTIES, trace_lines
 
 def pdf(contract):
     result=audit(contract)
@@ -11,7 +11,7 @@ def pdf(contract):
         lines.extend([('Условия сделки',True),
             ('Сумма: '+money(contract),False),
             ('Срок возврата: '+str(contract['deadline'])+' дней.',False),
-            ('Условие выплаты: '+KINDS[contract['kind']],False)])
+            ('Условие выплаты: '+KINDS.get(contract['kind'],contract['kind']),False)])
     else:
         lines.append(('Контракт не допущен к исполнению. Исправьте условия и повторите проверку.',False))
         lines.extend((error,False) for error in verdict['errors'])

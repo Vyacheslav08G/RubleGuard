@@ -2,6 +2,9 @@ from pathlib import Path
 from html.parser import HTMLParser
 from collections import Counter
 import re
+import shutil
+import subprocess
+import pytest
 
 ROOT=Path(__file__).resolve().parents[1]/'frontend'
 
@@ -53,3 +56,61 @@ def test_simplified_design_and_guest_mode():
     assert 'ChatGPT' not in html
     assert (ROOT/'tokens.css').exists()
     assert not (ROOT/'landing.css').exists() and not (ROOT/'pro.css').exists()
+
+
+def test_mint_landing_sections_and_simulator():
+    html = (ROOT / 'index.html').read_text(encoding='utf-8')
+    page = Page()
+    page.feed(html)
+    sections = ['guestQuickForm', 'benefits', 'how', 'simulator', 'faq', 'expertTools']
+    assert [key for key in page.ids if key in sections] == sections
+    assert set(re.findall(r'href="#([^"]+)"', html)) <= set(page.ids)
+    assert set(re.findall(r'aria-controls="([^"]+)"', html)) <= set(page.ids)
+    assert html.count('aria-controls="feature"') == 3
+    assert html.count('aria-controls="scene"') == 4
+    assert set(re.findall(r'data-event="([^"]+)"', html)) == {
+        'paid', 'refund', 'dispute', 'release', 'return', 'expiry',
+    }
+    assert {'guestFile', 'guestMic', 'guestUndoPreset', 'guestSamples', 'restart'} <= set(page.ids)
+
+
+@pytest.mark.skipif(not shutil.which('node'), reason='Node.js required to run site.js')
+def test_seller_actions_and_agreed_timer():
+    js = (ROOT / 'site.js').read_text(encoding='utf-8')
+    seller = js[js.index('function shipmentLabel('):js.index('function showArbitration(')]
+    buyer = js[js.index('function renderBuyerAgreement('):js.index('function renderBuyerConfirmation(')]
+    subprocess.run(['node', '-'], check=True, text=True, input=seller + buyer + """
+const assert = require('node:assert/strict');
+const elements = {}, nodes = {};
+function E(tag, textContent) {
+  return nodes[tag] = {textContent, children: [],
+    append(...items) { this.children.push(...items) },
+    replaceChildren() { this.children = [] }};
+}
+const $ = id => elements[id] ??= E(id);
+const showTerms = () => {}, disclosure = () => E('details'), button = sellerAction;
+const data = {contract:{kind:'delivery', deadline:7}, agreement:{status:'accepted'},
+              monitor:{state:'locked', due:Date.now()/1000+300}};
+function actions(profile) {
+  showSellerAgreement({}, {...data, ...profile});
+  return $('agreementActions').children.map(b => b.textContent);
+}
+const ship = 'Отметить отправку товара';
+assert(actions({authenticated:true, is_bound_seller:true}).includes(ship));
+assert(!actions({authenticated:true, is_bound_seller:false}).includes(ship));
+assert(!actions({authenticated:false}).some(label => label === ship || label.includes('гость')));
+assert(actions({authenticated:false, agreement:{status:'invited'}}).some(label => label.includes('гость')));
+let sharedInvite = null;
+const loadSharedInvite = () => null;
+for (const seconds of [5,60,75,120,300,undefined]) {
+  const stage = E('section');
+  let sent;
+  renderBuyerAgreement(stage, {id:'demo', terms:data.contract, agreement:{status:'accepted', agreed_seconds:seconds}},
+    (path, body) => { sent = body.seconds });
+  const options = nodes.select.children.map(o => Number(o.value));
+  assert(options.includes(seconds ?? 300));
+  assert(options.every(n => n >= (seconds ?? 60)));
+  stage.children.at(-1).onclick();
+  assert.equal(sent, seconds ?? 300);
+}
+""")

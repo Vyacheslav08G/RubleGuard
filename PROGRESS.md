@@ -6,12 +6,13 @@
 
 ## 1. Паспорт текущего состояния (на 10.12.2026)
 
-- **Активная ветка:** `dev/rubleguard-improvements` (базовый снимок `a7fbde4`, **72 коммита** в истории ветки / **94 коммита** во всех ветках с `2026-11-29`).
+- **Активная ветка:** `dev/rubleguard-improvements` (завершены пакеты `WP-1..WP-7` поверх снимка `a7fbde4`/`466f2aa`).
 - **Автоматические проверки (`AGENTS.md`):**
   - Python синтаксис (`compileall -q ai_engine technical server.py`): **PASS**
-  - JavaScript синтаксис (`node --check frontend/*.js`, 15 модулей): **PASS**
-  - Тестовый пакет `pytest`: **`499 passed, 93 skipped`** (`35` тестовых файлов, в т.ч. `493 passed` основного набора SQLite + `6 passed, 5 skipped` слепого набора ТЗ [test_blackbox_sber7_spec.py](file:///Users/mac/Учеба/Хакатон/RubleGuard/tests/test_blackbox_sber7_spec.py); `88 skipped` — ветка PostgreSQL при запуске без `TEST_DATABASE_URL`).
-- **Инфраструктура и стенды:** локальный запуск одной командой (`python run_local.py` / `python launch.py --demo`), продакшен-конфигурация Docker Compose + PostgreSQL 16 + Caddy HTTPS (`rubleguard.ru`), 4 workflow GitHub Actions.
+  - JavaScript синтаксис (`node --check frontend/*.js`, 17 модулей): **PASS**
+  - Проверка голосового клиента (`node scripts/voice_smoke.js`): **PASS**
+  - Тестовый пакет `pytest` с подключённым адаптером `ai_engine.blackbox_adapter:create_blackbox_sut`: **`625 passed, 131 skipped`** (без адаптера **`620 passed, 136 skipped`**, `42` тестовых файла, 0 failed; включая **`11 passed, 0 skipped`** слепого набора ТЗ [test_blackbox_sber7_spec.py](tests/test_blackbox_sber7_spec.py), [test_review_audit_fixes.py](tests/test_review_audit_fixes.py) и `14 passed, 7 skipped` в [test_security_and_fixes.py](tests/test_security_and_fixes.py); пропущены ветки PostgreSQL без `TEST_DATABASE_URL` и live GigaChat без квоты).
+- **Инфраструктура и стенды:** локальный запуск одной командой (`python run_local.py` / `python launch.py --demo`), продакшен-конфигурация Docker Compose + PostgreSQL 16 + Caddy HTTPS (`rubleguard.ru`), 3 workflow GitHub Actions.
 
 ---
 
@@ -20,11 +21,11 @@
 ### Неделя 1 (`29.11.2026 – 02.12.2026`) — От идеи до защищённого архитектурного прототипа
 - **Ядро DSL и верификации (`dcbafed` → `3cacf5c`):** создан интерпретатор JSON DSL v1 в целых копейках на 5 классов сделок, детерминированный верификатор свойств и BFS model checker графа состояний (`technical/engine.py`, `technical/modelcheck.py`), `MCP stdio`-сервер из 8 инструментов (`mcp_server.py`) и кроссплатформенные скрипты запуска.
 - **Надёжность БД и воркеров (`aca5b9b` → `6baab51`, релизы v25–v28):** код разделён на `technical/`, `ai_engine/` и `frontend/`; внедрён пул `psycopg_pool`, версионированные миграции с контролем `SHA-256` (`technical/db_schema.py`), lease-fencing и heartbeat фоновых воркеров, аварийные smoke-учения `crash / parallel / supervisor` и `pg_dump` backup/restore (`283 passed, 48 skipped`).
-- **Управление и исследование:** оформлены роли 5 участников ([TEAM.md](file:///Users/mac/Учеба/Хакатон/RubleGuard/management/TEAM.md)), бэклог из 12 эпиков `RG-01..RG-12` ([BACKLOG.md](file:///Users/mac/Учеба/Хакатон/RubleGuard/management/BACKLOG.md)), первичная спецификация ([ACCEPTANCE.md](file:///Users/mac/Учеба/Хакатон/RubleGuard/specs/ACCEPTANCE.md)), протокол исследований ([PROTOCOL.md](file:///Users/mac/Учеба/Хакатон/RubleGuard/research/PROTOCOL.md)) и таблица аналогов (`research/competitors.csv`).
+- **Управление и исследование:** оформлены роли 5 участников ([TEAM.md](management/TEAM.md)), бэклог из 12 эпиков `RG-01..RG-12` ([BACKLOG.md](management/BACKLOG.md)), первичная спецификация ([ACCEPTANCE.md](specs/ACCEPTANCE.md)), протокол исследований ([PROTOCOL.md](research/PROTOCOL.md)) и таблица аналогов (`research/competitors.csv`).
 
 ### Неделя 2 (`03.12.2026 – 05.12.2026`) — Развитие MVP, корпус Г1, мультимодальность и LangGraph
-- **Протокол Г1 на 50 сделках (`31a6518` → `e764c21`):** заморожен корпус [synthetic.json](file:///Users/mac/Учеба/Хакатон/RubleGuard/benchmarks/synthetic.json) (`30` корректных + `20` ловушек: `7 circular`, `7 contradiction`, `6 no_exit`), добавлена механика спора покупателя с заморозкой выплаты и возвратом по сроку. На детерминированном стенде `competition.py` получено: **50/50 вердиктов, 300/300 свойств, 50/50 ответов локального интервьюера**; в тесте восстановления повреждённых черновиков `critic-recovery.json` — **20/30 → 30/30 (+50%)**.
-- **Серия живых A/B экспериментов с Агентом-критиком (`8584c24` → `37fd874`, [CRITIC-EVALUATION.md](file:///Users/mac/Учеба/Хакатон/RubleGuard/docs/CRITIC-EVALUATION.md)):**
+- **Протокол Г1 на 50 сделках (`31a6518` → `e764c21`):** заморожен корпус [synthetic.json](benchmarks/synthetic.json) (`30` корректных + `20` ловушек: `7 circular`, `7 contradiction`, `6 no_exit`), добавлена механика спора покупателя с заморозкой выплаты и возвратом по сроку. На детерминированном стенде `competition.py` получено: **50/50 вердиктов, 300/300 свойств, 50/50 ответов локального интервьюера**; в тесте восстановления повреждённых черновиков `critic-recovery.json` — **20/30 → 30/30 (+50%)**.
+- **Серия живых A/B экспериментов с Агентом-критиком (`8584c24` → `37fd874`, [CRITIC-EVALUATION.md](docs/CRITIC-EVALUATION.md)):**
   - Выявлен потолочный эффект на простом корпусе Г1 (`30/30` в обеих ветках на `GigaChat-3-Lightning`).
   - Разработан усложнённый корпус `benchmarks/critic-stress-v1.json` (100 кейсов). В прогоне `v1.2` на VPS зафиксирован прирост положительной генерации **`21/40 → 28/40` (`+33,33%` отн.)**, смешанного набора **`27/80 → 64/80`**, восстановления **`20/20`** при `0` небезопасных финальных контрактов.
   - В итерациях `v1.2.1 → v1.2.6` рабочий агент переведён на нативные `function_call` GigaChat (`propose_terms` / `request_clarification`) и строгую сверку числовых свидетельств.
@@ -41,8 +42,9 @@
   - Собран генератор финальной презентации `docs/defense/build_deck.py` (`RubleGuard-Defense.pptx` / `.pdf`) и сценарий выступления `docs/defense/SPEECH.md`.
 - **Текущий этап (10.12.2026 — SDD, слепые тесты, аудит и оркестрация Neon + Hydrogen):**
   - Сохранён базовый Git-снимок `a7fbde4`.
-  - До чтения исходного кода написан слепой приёмочный тест-набор из 50 сделок и математических инвариантов по ТЗ ([test_blackbox_sber7_spec.py](file:///Users/mac/Учеба/Хакатон/RubleGuard/tests/test_blackbox_sber7_spec.py)).
-  - Проведён полный построчный аудит всех подсистем ([CODE_REVIEW.md](file:///Users/mac/Учеба/Хакатон/RubleGuard/CODE_REVIEW.md)), оформлена спецификация As-Is / To-Be ([SPEC.md](file:///Users/mac/Учеба/Хакатон/RubleGuard/SPEC.md)) и развёрнут пакет из 6 скиллов для оркестрации **Gemini 4 Neon + Gemini 4 Hydrogen** (`.agents/skills/`).
+  - До чтения исходного кода написан слепой приёмочный тест-набор из 50 сделок и математических инвариантов по ТЗ ([test_blackbox_sber7_spec.py](tests/test_blackbox_sber7_spec.py)).
+  - Проведён полный построчный аудит всех подсистем ([CODE_REVIEW.md](CODE_REVIEW.md)), оформлена спецификация As-Is / To-Be ([SPEC.md](SPEC.md)) и развёрнут пакет из 6 скиллов для оркестрации **Gemini 4 Neon + Gemini 4 Hydrogen** (`.agents/skills/`).
+  - Выполнены рабочие пакеты `WP-1..WP-7` ([PLAN.md](PLAN.md)): закрыты замечания `C-1..C-5`, `H-1..H-8`, `M-1..M-5`, `L-1` (`technical/pii.py`, `technical/dsl_v2.py`, симметричный `dispute_release`, `agreed_seconds` и отдельная сессия продавца в `agreements.py`, `amount_kopecks` и in-place guest upgrade в `accounts.py`, proxy IP в `http_hardening.py`/`Caddyfile`, `ai_engine/nl_parser.py`, таймауты/fallback GigaChat + `RG_USAGE_LOG`, адаптер `ai_engine/blackbox_adapter.py`, UI/Web Speech fallback/мобильная вёрстка); перенесены `COMPETITORS-V60.md`, `competitors.csv`, `TOKENOMICS.md`, `scripts/usage_report.py`; архивированы исторические снимки в `docs/archive/`; обновлены `SPEECH.md`, `build_deck.py` и `RubleGuard-Defense.pptx`.
 
 ---
 
@@ -50,18 +52,18 @@
 
 | ID | Приоритет | Задача | Статус | Фактическое доказательство / что осталось |
 |---|---|---|---|---|
-| **RG-01** | P0 | Командный GitHub и правила работы | `В работе (75%)` | Есть 12 Issues, шаблоны PR/Issue, 4 CI workflow; нужно свести ветки и зафиксировать личные PR/вклад всех 5 участников |
+| **RG-01** | P0 | Командный GitHub и правила работы | `В работе (75%)` | Есть 12 Issues, шаблоны PR/Issue, 3 CI workflow; нужно свести ветки и зафиксировать личные PR/вклад всех 5 участников |
 | **RG-02** | P0 | Кейс-пак и протокол эксперимента | `Готово (100%)` | `benchmarks/synthetic.json` (50 сделок), `tests/test_blackbox_sber7_spec.py` (50 слепых сделок), `docs/SBER7-G1.md`, `SPEC.md` |
-| **RG-03** | P0 | Живой GigaChat и выбор инструментов | `В работе (80%)` | Нативный `function_call`, `LangGraph`, `MCP`, учёт токенов готовы; нужен свежий сохранённый live-лог `v1.2.6` + fallback без `502` |
-| **RG-04** | P0 | PostgreSQL и устойчивость worker | `Готово (95%)` | Пул PG 16, миграции, lease-fencing, backup/restore проверены; остался мелкий фикс `try/except` в `worker.py` и `proactive` в `_demo_worker` |
-| **RG-05** | P0 | Пять конкурсных критериев Сбер 7 | `В работе (80%)` | `M1/M2/M4/M5` закрыты на Г1 (`50/50`); нужно выровнять live A/B `M3 (+25%)` в `holdout_benchmark.py` и расширить классы сделок/оффлайн-парсер |
-| **RG-06** | P0 | Исследование ЦА и гипотез | `Блокер данных (25%)` | Сегменты, JTBD и анкета готовы, но **`research/interviews.csv` пуст (0 интервью)** |
-| **RG-07** | P1 | Аналоги, конкуренты и УТП | `В работе (80%)` | Слайды 3–4 готовы; нужно влить расширенный `competitors.csv` (9 строк) из `origin/feature/first-visit-ux` |
-| **RG-08** | P0 | Пользовательское тестирование | `Блокер данных (20%)` | Задания `U1–U4` и скрипт расчёта метрик готовы, но **`research/usability.csv` пуст (0 сессий)** |
-| **RG-09** | P0 | Исправление UX по обратной связи | `В работе (75%)` | Проведён крупный редизайн Sber Plasma; осталось закрыть P0-баги из `CODE_REVIEW.md` (`#guestUpgrade`, оффлайн-ввод, `/api/compose`, мобильная шапка) и провести 2-й раунд на пользователях |
+| **RG-03** | P0 | Живой GigaChat и выбор инструментов | `В работе (90%)` | Нативный `function_call`, `LangGraph`, `MCP`, строгий бюджет `12/18 с`, локальный fallback без `502`, санитизация ПДн и учёт токенов `RG_USAGE_LOG` реализованы; нужен прогон на живой квоте GigaChat и замер цены в рублях |
+| **RG-04** | P0 | PostgreSQL и устойчивость worker | `Готово (100%)` | Пул PG 16, quote-aware SQL-адаптер, миграции, lease-fencing, backup/restore, `try/except` в `worker.py`, `proactive` в `_demo_worker` и `launch.py --demo` проверены |
+| **RG-05** | P0 | Пять конкурсных критериев Сбер 7 | `Готово по коду (95%)` | `technical/dsl_v2.py` (5 классов), `ai_engine/nl_parser.py`, `holdout_benchmark.py` / `critic_benchmark.py` (`M3` error reduction) и **`11/11` слепых тестов** `test_blackbox_sber7_spec.py` зелёные; остаётся live A/B-прогон на квоте |
+| **RG-06** | P0 | Исследование ЦА и гипотез | `Блокер данных (25%)` | Сегменты, JTBD и анкета готовы, но **`research/interviews.csv` пуст (0 интервью — вносит команда)** |
+| **RG-07** | P1 | Аналоги, конкуренты и УТП | `Готово (100%)` | Слайды 3–4 готовы; в рабочую ветку влиты `research/COMPETITORS-V60.md` и `research/competitors.csv` (9 строк) |
+| **RG-08** | P0 | Пользовательское тестирование | `Блокер данных (20%)` | Задания `U1–U4` и скрипт расчёта метрик готовы, но **`research/usability.csv` пуст (0 сессий — вносит команда)** |
+| **RG-09** | P0 | Исправление UX по обратной связи | `В работе (90%)` | Закрыты баги UX (`#guestUpgrade`, `sharedInvite` в `sessionStorage`, 1-клик вход продавца, арбитр, оффлайн-парсер, `/api/compose` drift 422, Web Speech fallback, мобильная шапка и `/advanced`); ждём 2-й раунд тестов с пользователями |
 | **RG-10** | P1 | Спецификация DSL и агентные роли | `Готово (100%)` | Полностью документировано в `SPEC.md`, `specs/ACCEPTANCE.md` и `CODE_REVIEW.md` |
-| **RG-11** | P1 | Развёртывание стенда демонстрации | `В работе (85%)` | `compose.yaml` + `Caddyfile` + `--demo` готовы; критично починить `RateLimit` за Caddy IP (`C-3`) и `launch.py --demo` с `.venv` |
-| **RG-12** | P1 | Подготовка защиты и доказательств | `В работе (80%)` | `RubleGuard-Defense.pptx` и `SPEECH.md` собраны; нужно обновить слайд 9 под коммит `a7fbde4`, вписать ФИО команды и записать backup-видео |
+| **RG-11** | P1 | Развёртывание стенда демонстрации | `Готово (100%)` | `compose.yaml` (`RG_TRUST_PROXY=1`) + `Caddyfile` (`X-Real-IP`) + `http_hardening.py` + `launch.py --demo` с `.venv` исправлены и проверены |
+| **RG-12** | P1 | Подготовка защиты и доказательств | `В работе (90%)` | `RubleGuard-Defense.pptx`, `build_deck.py` и `SPEECH.md` синхронизированы с фактическим кодом (`625` тестов, `11/11` слепых ТЗ, `TOKENOMICS.md`); осталось вписать реальные ФИО на слайд 8 и записать backup-видео |
 
 ---
 
@@ -70,11 +72,11 @@
 | № | Критерий жюри | Макс. | Текущая строгая оценка | Целевая после плана | Главный рычаг роста баллов |
 |---|---:|---:|---:|---:|---|
 | 1 | Целевая аудитория | 10 | **4–5** | **9–10** | Провести и занести в `research/interviews.csv` 10–15 обезличенных интервью ЦА с выводами |
-| 2 | Аналоги, конкуренты и УТП | 10 | **6–7** | **9–10** | Перенести `COMPETITORS-V60.md` + 9 строк `competitors.csv` в рабочую ветку и приложить живой скриншот сравнения на ловушке |
-| 3 | Архитектура и использование ИИ | 10 | **8–9** | **10** | Влить расчёт токеномики, сохранить живой JSON-отчёт стоимости/токенов на сделку и починить честный `M3 (+25%)` |
-| 4 | Пользовательское тестирование | 10 | **1–2** | **8–9** | Провести 2 раунда юзабилити-тестов `U1–U4` (до и после UX-фиксов) и заполнить `research/usability.csv` |
-| 5 | Демонстрация работающего MVP | 30 | **23–25** | **29–30** | Устранить `C-1..C-5` и `H-1..H-8` (оффлайн-ввод, реальные договоры, возвратный залог/этапы, защита спора и гостевого апгрейда) |
+| 2 | Аналоги, конкуренты и УТП | 10 | **9–10** | **9–10** | `COMPETITORS-V60.md` + 9 строк `competitors.csv` перенесены; слайды 3–4 и сравнение на ловушке готовы |
+| 3 | Архитектура и использование ИИ | 10 | **9** | **10** | `TOKENOMICS.md`, `scripts/usage_report.py`, `M3` и fallback готовы; остался живой A/B-прогон с замером цены в ₽ на квоте |
+| 4 | Пользовательское тестирование | 10 | **1–2** | **8–9** | Провести 2 раунда юзабилити-тестов `U1–U4` на пользователях и заполнить `research/usability.csv` |
+| 5 | Демонстрация работающего MVP | 30 | **28–29** | **29–30** | Все замечания ревью устранены, `11/11` слепых тестов ТЗ и `625` локальных тестов зелёные |
 | 6 | Распределение ролей в команде | 10 | **4–5** | **8–9** | Добавить реальные ФИО на слайды 1 и 8, привязать личные PR/артефакты к каждому из 5 участников |
-| 7 | Управление бэклогом и репозиторием | 10 | **6–7** | **9–10** | Свести ветки в `main`, убрать мусор из индекса, добавить журнал спринтов (Daily/Demo/Retro) и зелёный слепой TDD-пакет |
-| 8 | Качество презентации и выступления | 10 | **7–8** | **9–10** | Синхронизировать слайд 9 и `SPEECH.md` с уже готовым функционалом `a7fbde4` и записать резервное видео демо |
-| | **СУММА** | **100** | **59–68** | **91–98** | **Технический фундамент готов; главный прирост дадут закрытие багов ревью + полевые данные ЦА** |
+| 7 | Управление бэклогом и репозиторием | 10 | **8–9** | **9–10** | Исторические снимки архивированы в `docs/archive/`, слепой TDD-пакет зелёный; остаётся свести ветку в `main` |
+| 8 | Качество презентации и выступления | 10 | **8–9** | **9–10** | `SPEECH.md`, `build_deck.py` и `RubleGuard-Defense.pptx` синхронизированы; остаётся записать резервное видео демо |
+| | **СУММА** | **100** | **70–77** | **91–98** | **Инженерные замечания закрыты; финальный рост баллов дадут полевые данные ЦА, живой A/B-лог, ФИО и слияние в `main`** |

@@ -1,4 +1,3 @@
-import os,json
 from technical import accounts, db_schema
 
 def init():

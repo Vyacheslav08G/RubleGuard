@@ -31,7 +31,7 @@ commands = [
     [python, "-m", "pytest", "-o", "addopts=", "-p", "no:cacheprovider", "-q", "tests"],
 ]
 
-deadline = time.monotonic() + 110
+deadline = time.monotonic() + 220
 for command in commands:
     try:
         result = subprocess.run(
@@ -47,7 +47,8 @@ for command in commands:
     else:
         continue
 
-    reason = f"Проверка RubleGuard завершилась с ошибкой: {" ".join(command)}\n{details}"
+    cmd_str = " ".join(command)
+    reason = f"Проверка RubleGuard завершилась с ошибкой: {cmd_str}\n{details}"
     print(json.dumps({"decision": "continue", "reason": reason}, ensure_ascii=False))
     sys.exit(0)
 

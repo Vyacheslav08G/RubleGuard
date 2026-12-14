@@ -8,7 +8,7 @@ try:
   os.environ['RG_DB_POOL']='0'  # Diagnose direct connection failures, not pool timeouts.
   accounts.init()
   with accounts.connection() as db: assert db.execute('SELECT 1 AS ok').fetchone()['ok']==1
-  print('PostgreSQL: OK')
+  print('SQLite (demo): OK' if accounts.DB is not None else 'PostgreSQL: OK')
  if a.gigachat:
   if not ai.configured():raise RuntimeError('GigaChat credentials not configured')
   r=ai.chat('Ответь коротко: RubleGuard API готов.');assert r['mode']=='gigachat' and r['answer'];print('GigaChat API: OK /',r['model'])
