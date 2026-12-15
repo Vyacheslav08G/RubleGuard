@@ -335,3 +335,24 @@ body.dark ::selection {
     transition-delay: 0s !important;
   }
 }
+
+/* Shared confirmation and feedback. */
+body dialog.rg-prompt {
+  width: min(420px, 92vw); max-height: 90dvh; padding: 24px;
+  color: var(--rg-ink); background: var(--rg-surface);
+  border: 1px solid var(--rg-border); border-radius: var(--rg-radius-md);
+}
+body dialog.rg-prompt[open] { display: flex; flex-wrap: wrap; gap: 12px; }
+body dialog.rg-prompt h2 { width: 100%; font: 600 18px/1.4 var(--rg-font); color: inherit; margin: 0 0 8px; }
+body dialog.rg-prompt button {
+  min-height: 44px; flex: 1 1 120px; background: var(--rg-surface-subtle);
+  color: var(--rg-ink); border: 0; border-radius: 12px; font: 500 15px var(--rg-font); cursor: pointer;
+}
+body dialog.rg-prompt button:last-child { background: var(--rg-accent); color: var(--rg-accent-ink); }
+body dialog.rg-prompt::backdrop { background: rgba(8,24,17,.4); }
+#rgNotice {
+  z-index: 10000; position: fixed; bottom: calc(24px + env(safe-area-inset-bottom));
+  left: 50%; transform: translateX(-50%); width: max-content; max-width: 90vw;
+  background: var(--rg-ink); color: var(--rg-surface); font: 500 15px/1.5 var(--rg-font);
+  padding: 12px 18px; border-radius: var(--rg-radius-sm); overflow-wrap: anywhere;
+}

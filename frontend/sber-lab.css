@@ -374,8 +374,8 @@ body.studio-page {
   min-height: 44px;
   padding: 8px 14px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: rgba(4, 34, 22, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.42);
   color: #ffffff !important;
   font-size: 13px;
   font-weight: var(--rg-w-bold);
@@ -463,10 +463,19 @@ body.studio-page {
   overflow: hidden;
 }
 
-.studio-page .overview > div {
+.studio-page .overview > div,
+.studio-page .overview > div + div {
   padding: 16px 20px;
   border-color: var(--rg-border);
+  border-width: 0;
+  border-right: 1px solid var(--rg-border);
+  border-radius: 0;
+  box-shadow: none;
   background: transparent !important;
+}
+
+.studio-page .overview > div:last-child {
+  border-right: 0;
 }
 
 .studio-page .overview small {
@@ -614,15 +623,26 @@ body.studio-page {
   transition: background-color var(--rg-dur-fast) ease, transform var(--rg-dur-fast) ease;
 }
 
-.studio-page button:not(.secondary):not(.rg-nav-button):not(.mint-side-ai):not([data-search-close]):not(.contract-tabs button) {
+.studio-page button:not(.secondary):not(.rg-nav-button):not(.mint-side-ai):not([data-search-close]):not(.contract-tabs button):not(.rg-chat-panel button):not(.l17-tabs button) {
   background: var(--rg-accent);
   color: var(--rg-accent-ink);
   border: 0;
 }
 
-.studio-page button:not(.secondary):not(.rg-nav-button):not(.mint-side-ai):not([data-search-close]):not(.contract-tabs button):hover:not(:disabled) {
+.studio-page button:not(.secondary):not(.rg-nav-button):not(.mint-side-ai):not([data-search-close]):not(.contract-tabs button):not(.rg-chat-panel button):not(.l17-tabs button):hover:not(:disabled) {
   background: var(--rg-accent-hover);
   filter: none;
+}
+
+.studio-page .rg-chat-panel #rgChatSend {
+  background: var(--rg-accent);
+  color: var(--rg-accent-ink);
+  border: 0;
+}
+
+.studio-page .rg-chat-panel {
+  background: var(--rg-surface) !important;
+  opacity: 1;
 }
 
 .studio-page button.secondary,
@@ -742,6 +762,34 @@ body.studio-page {
   text-wrap: pretty;
 }
 
+html:has(body.studio-page) {
+  scroll-padding-top: 96px;
+}
+
+.studio-page .panel,
+.studio-page .page-heading,
+.studio-page main#workspace {
+  scroll-margin-top: 96px;
+}
+
+.studio-page #generateNotice {
+  margin: 8px 0 10px;
+}
+
+.studio-page .sim-contract-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 10px 14px;
+  margin: 10px 0 4px;
+  border-radius: 12px;
+  background: var(--rg-accent-soft);
+  color: var(--rg-ink);
+  font-size: 13px;
+  font-weight: var(--rg-w-medium);
+}
+
 .studio-page .rg-chat-launch {
   display: none !important;
 }
@@ -778,10 +826,12 @@ body.studio-page {
     align-items: center;
     overflow-x: auto;
     overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
     padding: 4px;
     border: 1px solid var(--rg-border);
     border-radius: 16px;
-    scroll-padding-inline: 8px 60px;
+    scroll-padding-inline: 8px;
   }
   .studio-page aside.nav :is(.brand, .workspace-label, small, .mint-side-ai) { display: none; }
   .studio-page aside.nav a:not(.brand) {
@@ -805,6 +855,11 @@ body.studio-page {
     max-width: 100%;
   }
   .studio-page > header .mint-mobile-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    text-decoration: none;
+    white-space: nowrap;
     margin: 0 auto 0 2px;
     font-size: clamp(15px,4.4vw,18px);
   }
@@ -816,17 +871,21 @@ body.studio-page {
   }
   .studio-page #rgChatOpen {
     display: inline-flex !important;
-    position: sticky;
-    order: 10;
-    inset: auto 0 auto auto;
+    position: fixed;
+    right: 14px;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    z-index: 40;
     margin: 0;
-    flex: none;
-    box-shadow: 0 0 0 5px var(--rg-surface);
     width: 48px;
     height: 48px;
     padding: 0;
     border-radius: 50%;
     justify-content: center;
+    align-items: center;
+    background: var(--rg-accent);
+    color: var(--rg-accent-ink);
+    border: 0;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
   }
   .studio-page #rgChatOpen span {
     position: absolute;
@@ -837,7 +896,7 @@ body.studio-page {
   }
   .studio-page main#workspace {
     margin-left: 0;
-    padding: 16px 14px 80px;
+    padding: 16px 14px 96px;
   }
   .studio-page .page-heading {
     padding: 20px;

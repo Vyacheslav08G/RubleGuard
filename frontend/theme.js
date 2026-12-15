@@ -71,3 +71,66 @@
     if (event.key === key || event.key === null) change(event.newValue === 'dark');
   });
 })();
+
+// Both surfaces load this script before their page-specific controls.
+(()=>{
+ const get=id=>document.getElementById(id);
+ const tr=(ru,en)=>document.documentElement.lang==='en'?en:ru;
+ const weak=new Set(['123456789012','123456789012345','qwerty123456','password1234','password12345','qwertyuiop123','qwertyuiopasdf','administrator','passwordpassword','1234567890qwerty','111111111111']);
+ window.rgPasswordHints=(password,rules)=>{
+  const lab=password.id==='rgAccountPassword';
+  const value=password.value, normalized=value.trim().toLowerCase(), count=Array.from(value).length;
+  const login=get(lab?'rgAccountEmail':'login').value.trim().toLowerCase();
+  const confirm=get(lab?'rgConfirmPassword':'passwordConfirm').value;
+  const rule=(name,ok,copy)=>{
+   const node=rules.querySelector('#'+(lab?'rgPw':'pw')+name);
+   node.dataset.ok=String(ok);
+   node.textContent=(ok?'✓ ':'○ ')+copy;
+  };
+  rule('Length',count>=12&&count<=128,tr('12–128 символов','12–128 characters'));
+  rule('Variety',new Set(normalized).size>=4,tr('4 разных символа или больше','4 or more distinct characters'));
+  rule('Login',!!normalized&&normalized!==login,tr('Отличается от логина','Different from username'));
+  rule('Common',!!normalized&&!weak.has(normalized),tr('Не входит в список слабых паролей','Not a common password'));
+  const match=get(lab?'rgPwMatch':'passwordMatch');
+  match.dataset.ok=String(!!confirm&&value===confirm);
+  match.textContent=!confirm?'':value===confirm?tr('✓ Пароли совпадают','✓ Passwords match'):tr('Пароли не совпадают.','Passwords do not match.');
+ };
+ window.rgSafeDraft=text=>!/(?:\d[\s().–—-]*){10}|@|паспорт|снилс|инн|телефон|адрес|реквизит|номер карт|парол|секрет|токен|cvv|cvc|password|token|secret|https?:\/\//iu.test(String(text).normalize('NFKC'));
+ window.rgClearDrafts=()=>{
+  try{
+   sessionStorage.removeItem('rg-home-draft');
+   for(const k of Object.keys(localStorage))if(k.startsWith('rg-lab-auto-'))localStorage.removeItem(k);
+  }catch{}
+  window.dispatchEvent(new Event('rg:lab-reset'));
+ };
+ const wired=new WeakSet();
+ window.rgDialog=dialog=>{
+  if(!dialog||wired.has(dialog))return;
+  wired.add(dialog);
+  dialog.addEventListener('click',e=>{
+   if(e.target!==dialog||dialog.dataset.busy==='true'||dialog.querySelector('[type=submit]:disabled'))return;
+   const box=dialog.getBoundingClientRect();
+   if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)dialog.requestClose?dialog.requestClose():dialog.close();
+  });
+ };
+ document.addEventListener('DOMContentLoaded',()=>document.querySelectorAll('dialog').forEach(window.rgDialog));
+ window.rgConfirm=(message,accept=tr('Продолжить','Continue'))=>new Promise(resolve=>{
+  const box=document.createElement('dialog');
+  box.className='rg-prompt';
+  box.setAttribute('aria-labelledby','rgConfirmQuestion');
+  const label=document.createElement('h2'),cancel=document.createElement('button'),yes=document.createElement('button');
+  label.id='rgConfirmQuestion';label.textContent=message;
+  cancel.type=yes.type='button';cancel.textContent=tr('Отмена','Cancel');yes.textContent=accept;
+  cancel.onclick=()=>box.close();yes.onclick=()=>box.close('ok');
+  box.addEventListener('close',()=>{box.remove();resolve(box.returnValue==='ok')},{once:true});
+  box.append(label,cancel,yes);document.body.append(box);window.rgDialog(box);box.showModal();
+ });
+ let timer;
+ window.rgNotify=message=>{
+  let notice=get('rgNotice');
+  if(!notice){notice=document.createElement('div');notice.id='rgNotice';notice.setAttribute('role','status')}
+  (document.querySelector('dialog[open]')||document.body).append(notice);
+  notice.textContent=message;notice.hidden=false;
+  clearTimeout(timer);timer=setTimeout(()=>{notice.hidden=true},3800);
+ };
+})();

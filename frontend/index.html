@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
   <title>RubleGuard — проверка сделок до оплаты</title>
-  <link rel="stylesheet" href="/tokens.css?v=84">
-  <link rel="stylesheet" href="/site.css?v=84">
+  <link rel="stylesheet" href="/tokens.css?v=85">
+  <link rel="stylesheet" href="/site.css?v=85">
 </head>
 <body id="top" class="rg-home">
   <script src="/theme.js?v=1"></script>
@@ -42,6 +42,7 @@
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6"/><path d="m15.2 15.2 4.6 4.6"/></svg>
         </button>
   <button class="pill" id="guestLogin" aria-label="Мои проверки" title="Мои проверки"><svg><use href="#clock"/></svg><span>Мои проверки</span></button>
+  <span id="userBadge" class="user-badge" hidden></span>
   <button id="account" type="button">Войти</button>
   <button id="catalogOpen" class="icon" aria-label="Меню" aria-haspopup="dialog" aria-controls="catalog"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
  </div>
@@ -77,7 +78,7 @@
         <p id="guestQuickError" class="rg-field-error" role="alert" hidden></p>
       </div>
     </form>
-    <p class="note" id="guestQuickHint"><svg><use href="#lock"/></svg>Без переводов. Не вводите личные данные.</p>
+    <p class="note" id="guestQuickHint"><svg><use href="#lock"/></svg>Учебный прототип · виртуальные расчёты без связи с&nbsp;Банком России. Не вводите личные данные.</p>
   </section>
 
   <main id="main" tabindex="-1">
@@ -101,122 +102,112 @@
       <div class="rg-agent-shell">
         <div class="rg-agent-top">
           <h2 id="agentTitle">Проверка сделки</h2>
-          <button id="start" class="primary" type="button">Новая сделка</button>
+          <button id="start" class="quiet" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#plus"/></svg>Новая сделка</button>
         </div>
 
-        <ol id="dealStepper" class="rg-stepper" aria-label="Шаги проверки сделки">
-          <li data-step="1" data-state="active" aria-current="step"><span class="step-num">1</span><span class="step-label">Условия</span></li>
-          <li data-step="2" data-state="pending" aria-current="false" hidden><span class="step-num">2</span><span class="step-label">Уточнение</span></li>
-          <li data-step="3" data-state="pending" aria-current="false"><span class="step-num">3</span><span class="step-label">Проверка</span></li>
-          <li data-step="4" data-state="pending" aria-current="false" hidden><span class="step-num">4</span><span class="step-label">Согласие</span></li>
-          <li data-step="5" data-state="pending" aria-current="false"><span class="step-num">5</span><span class="step-label">Результат</span></li>
+        <ol id="dealStepper" hidden class="rg-stepper" aria-label="Шаги проверки сделки">
+          <li data-step="1" data-state="active" aria-current="step"><span class="step-label">Условия</span></li>
+          <li data-step="2" data-state="pending" aria-current="false" hidden><span class="step-label">Уточнение</span></li>
+          <li data-step="3" data-state="pending" aria-current="false"><span class="step-label">Проверка</span></li>
+          <li data-step="4" data-state="pending" aria-current="false" hidden><span class="step-label">Согласие</span></li>
+          <li data-step="5" data-state="pending" aria-current="false"><span class="step-label">Результат</span></li>
         </ol>
+        <div id="guestBanner" class="rg-guest-banner" hidden>
+          <span>Гостевой режим · проверки хранятся только в&nbsp;этой сессии браузера.</span>
+          <button id="guestUpgrade" class="quiet" type="button">Сохранить в&nbsp;аккаунте</button>
+        </div>
 
         <div id="work" hidden>
-          <div class="workspace">
-            <article class="card task-detail">
-              <div id="empty">
-                <div class="rg-compose-head">
-                  <h3>Опишите сделку</h3>
-                  <p>Товар или услуга, сумма и&nbsp;срок возврата.</p>
-                </div>
-                <form id="quickForm" class="rg-chat-compose">
-                  <details class="rg-presets">
-                    <summary>Примеры сделок</summary>
-                    <div class="rg-quick-chips">
-                      <button type="button" class="rg-chip" id="quickExample" data-work-preset="laptop" aria-pressed="false">Ноутбук · 45&nbsp;000&nbsp;₽</button>
-                      <button type="button" class="rg-chip" data-work-preset="service" aria-pressed="false">Услуга · 25&nbsp;000&nbsp;₽</button>
-                      <button type="button" class="rg-chip" data-work-preset="trap" aria-pressed="false">Без возврата</button>
-                    </div>
-                  </details>
-
-                  <button id="workUndoPreset" class="quiet" type="button" hidden>Отменить замену</button>
-                  <label class="sr-only" for="quickIntent">Условия договорённости</label>
-                  <textarea id="quickIntent" maxlength="2000" aria-describedby="workSafetyNote" placeholder="Например: ноутбук с рук за 45 000 ₽. Оплата после получения, через 7 дней возврат."></textarea>
-                  <p id="workSafetyNote" class="rg-safety-note">Не вводите номера карт и&nbsp;паспортные данные — все расчёты виртуальные.</p>
-
-                  <div class="rg-input-tools" aria-label="Голосовой ввод и загрузка договора">
-                    <div id="quickVoice" class="rg-voice">
-                      <button id="quickMic" class="quiet rg-mic-button" type="button" disabled>Продиктовать</button>
-                      <small role="status">До 60 сек.</small>
-                    </div>
-                    <div class="rg-attach-wrap">
-                      <label class="rg-attach-btn" for="quickFile">
-                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>
-                        Прикрепить файл
-                      </label>
-                      <input id="quickFile" class="rg-sr-file" type="file" accept=".json,.txt,.md,.docx,.pdf,.csv">
-                      <span id="fileStatus" class="muted" role="status"></span>
-                      <button id="clearFile" type="button" class="quiet" hidden>Убрать</button>
-                    </div>
+          <article class="task-detail">
+            <div id="empty">
+              <form id="quickForm" class="rg-chat-compose">
+                <label for="quickIntent">Что покупаете, за сколько и когда нужен возврат?</label>
+                <details class="rg-presets">
+                  <summary>Примеры</summary>
+                  <div class="rg-quick-chips">
+                    <button type="button" class="rg-chip" id="quickExample" data-work-preset="laptop" aria-pressed="false">Ноутбук · 45&nbsp;000&nbsp;₽</button>
+                    <button type="button" class="rg-chip" data-work-preset="service" aria-pressed="false">Услуга · 25&nbsp;000&nbsp;₽</button>
+                    <button type="button" class="rg-chip" data-work-preset="trap" aria-pressed="false">Без возврата</button>
                   </div>
-
-                  <div class="actions">
-                    <button type="submit" class="primary" id="quickSend">Проверить сделку →</button>
-                  </div>
-
-                  <details class="rg-compact-help">
-                    <summary>Форматы файлов и&nbsp;голос</summary>
-                    <small>Голос до 60 сек. Файлы: PDF (до 10 стр.), DOCX, TXT, MD, CSV, JSON до 512 КБ. <a href="/example-contract.csv" download>Пример CSV</a>.</small>
-                  </details>
-                </form>
-              </div>
-              <div id="detail" hidden></div>
-            </article>
-
-            <aside class="card task-list" aria-label="Список сделок">
-              <div id="guestBanner" class="rg-guest-banner" hidden>
-                <span>Чтобы сохранить проверки, создайте аккаунт.</span>
-                <button id="guestUpgrade" class="quiet" type="button">Создать аккаунт</button>
-              </div>
-              <details id="historyDrawer" class="rg-history-drawer" open>
-                <summary id="historySummary">Мои сделки (0)</summary>
-                <details class="rg-task-options">
-                  <summary>Настройки проверки</summary>
-                  <label for="mode">Способ проверки</label>
-                  <select id="mode">
-                    <option value="gigachat">GigaChat · AI</option>
-                    <option value="offline">По шаблону без ИИ</option>
-                  </select>
-                  <button class="quiet full" id="reload" type="button">Обновить список</button>
-                  <button id="startVoice" class="quiet full rg-mic-button" type="button">Начать голосом</button>
                 </details>
-                <label for="taskView">Показать</label>
-                <select id="taskView">
-                  <option value="active">Текущие</option>
-                  <option value="archive">Архив</option>
-                </select>
-                <div id="tasks"></div>
-                <button id="archiveNext" class="quiet full" type="button" hidden>Следующая страница</button>
-                <button id="archivePrev" class="quiet full" type="button" hidden>Предыдущая страница</button>
-              </details>
-            </aside>
-          </div>
 
-          <details id="watchPanel">
-            <summary>Автоконтроль сделок <span id="watchBadge" class="pill">Выключен</span></summary>
-            <p class="muted">Фоновая перепроверка сохранённых контрактов.</p>
-            <div class="actions">
-              <label class="rg-checkbox-label"><input id="watchEnabled" type="checkbox"> <span>Включить мониторинг</span></label>
-              <label for="watchMode">Режим
-                <select id="watchMode">
-                  <option value="offline">Локально (без LLM)</option>
-                  <option value="gigachat">GigaChat (AI-аудит)</option>
-                </select>
-              </label>
-              <button id="watchSave" class="quiet" type="button">Сохранить</button>
+                <button id="workUndoPreset" class="quiet" type="button" hidden>Отменить замену</button>
+                <textarea id="quickIntent" maxlength="2000" aria-describedby="workSafetyNote" placeholder="Ноутбук за 45 000 ₽. Оплата после получения, возврат через 7 дней."></textarea>
+                <p id="workSafetyNote" class="rg-safety-note">Учебный прототип · расчёты виртуальные, без связи с&nbsp;Банком России. Не вводите номера карт и&nbsp;паспортные данные.</p>
+
+                <div class="rg-input-tools" aria-label="Голосовой ввод и загрузка договора">
+                  <div id="quickVoice" class="rg-voice">
+                    <button id="quickMic" class="quiet rg-mic-button" type="button" disabled>Продиктовать</button>
+                    <small role="status"></small>
+                  </div>
+                  <div class="rg-attach-wrap">
+                    <label class="rg-attach-btn" for="quickFile">
+                      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>
+                      Файл
+                    </label>
+                    <input id="quickFile" class="rg-sr-file" type="file" accept=".json,.txt,.md,.docx,.pdf,.csv">
+                    <span id="fileStatus" class="muted" role="status"></span>
+                    <button id="clearFile" type="button" class="quiet" hidden>Убрать</button>
+                  </div>
+                  <button type="submit" class="primary" id="quickSend">Проверить сделку</button>
+                </div>
+
+                <details class="rg-compact-help">
+                  <summary>Лимиты файлов и записи</summary>
+                  <small>Голос до 60 сек. Файлы: PDF (до 10 стр.), DOCX, TXT, MD, CSV, JSON до 512 КБ. <a href="/example-contract.csv" download>Пример CSV</a>.</small>
+                </details>
+              </form>
             </div>
-            <p id="watchSummary" class="muted"></p>
-            <details>
-              <summary>Добавить черновик вручную</summary>
-              <label for="watchName">Название <input id="watchName" maxlength="100" value="Контракт для аудита"></label>
-              <label for="watchDraft">JSON контракта <textarea id="watchDraft" rows="5" placeholder="Вставьте JSON контракта"></textarea></label>
-              <div class="actions">
-                <button id="watchExample" class="quiet" type="button">Пример с&nbsp;ошибкой</button>
-                <button id="watchImport" class="primary" type="button">Сохранить черновик</button>
-              </div>
+            <div id="detail" tabindex="-1" hidden></div>
+          </article>
+
+          <aside class="task-list" aria-label="Список сделок">
+            <details id="historyDrawer" class="rg-history-drawer">
+              <summary id="historySummary">Мои сделки (0)</summary>
+              <label for="taskView">Показать</label>
+              <select id="taskView">
+                <option value="active">Текущие</option>
+                <option value="archive">Архив</option>
+              </select>
+              <div id="tasks"></div>
+              <button class="quiet full" id="reload" type="button">Обновить список</button>
+              <button id="archiveNext" class="quiet full" type="button" hidden>Следующая страница</button>
+              <button id="archivePrev" class="quiet full" type="button" hidden>Предыдущая страница</button>
             </details>
-            <div id="watchHistory"></div>
+          </aside>
+          <details class="rg-task-options">
+            <summary>Настройки проверки</summary>
+            <label for="mode">Способ проверки</label>
+            <select id="mode">
+              <option value="gigachat">GigaChat · AI</option>
+              <option value="offline">По шаблону без ИИ</option>
+            </select>
+            <button id="startVoice" class="quiet full rg-mic-button" type="button">Начать голосом</button>
+            <details id="watchPanel">
+              <summary>Автоконтроль сделок <span id="watchBadge" class="pill">Выключен</span></summary>
+              <p class="muted">Фоновая перепроверка сохранённых контрактов.</p>
+              <div class="actions">
+                <label class="rg-checkbox-label"><input id="watchEnabled" type="checkbox"> <span>Включить мониторинг</span></label>
+                <label for="watchMode">Режим
+                  <select id="watchMode">
+                    <option value="offline">Локально (без LLM)</option>
+                    <option value="gigachat">GigaChat (AI-аудит)</option>
+                  </select>
+                </label>
+                <button id="watchSave" class="quiet" type="button">Сохранить</button>
+              </div>
+              <p id="watchSummary" class="muted"></p>
+              <details>
+                <summary>Добавить черновик вручную</summary>
+                <label for="watchName">Название <input id="watchName" maxlength="100" value="Контракт для аудита"></label>
+                <label for="watchDraft">JSON контракта <textarea id="watchDraft" rows="5" placeholder="Вставьте JSON контракта"></textarea></label>
+                <div class="actions">
+                  <button id="watchExample" class="quiet" type="button">Пример с&nbsp;ошибкой</button>
+                  <button id="watchImport" class="primary" type="button">Сохранить черновик</button>
+                </div>
+              </details>
+              <div id="watchHistory"></div>
+            </details>
           </details>
         </div>
       </div>
@@ -437,6 +428,6 @@
     </div>
   </dialog>
 
-  <script src="/site.js?v=84"></script>
+  <script src="/site.js?v=85"></script>
 </body>
 </html>

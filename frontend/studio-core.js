@@ -134,12 +134,12 @@ $('check').onclick=async()=>{
  try{
   const raw=$('dsl').value,c=JSON.parse(raw),r=await api('verify',{contract:c});
   if($('dsl').value!==raw)return;
-  message('verdict',(r.verdict.ok?'Допущен. ':'Отклонён. ')+r.attacks.join(' • '),r.verdict.ok);
   if(r.verdict.ok){contract=c;reset();}
   else setSimEmpty();
+  message('verdict',(r.verdict.ok?'Допущен. ':'Отклонён. ')+r.attacks.join(' • '),r.verdict.ok);
  }catch(e){
-  message('verdict',e.message,false);
   setSimEmpty();
+  message('verdict',e.message,false);
  }
 };
 

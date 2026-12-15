@@ -1,8 +1,8 @@
 const views={workspace:['builder','editor'],sim:['sim'],auditpanel:['auditpanel'],quality:['quality'],deals:['deals']};
-function route(){let key=location.hash.slice(1)||'workspace';if(!Object.hasOwn(views,key))key='workspace';for(const ids of Object.values(views))for(const id of ids)$(id).hidden=!views[key].includes(id);document.querySelectorAll('[data-view]').forEach(a=>a.classList.toggle('active',a.dataset.view===key));document.querySelector('.steps').hidden=key!=='workspace';document.querySelector('.layout').classList.toggle('single',key!=='workspace');}
-window.addEventListener('hashchange',route);route();document.querySelectorAll('[data-example]').forEach(b=>b.onclick=()=>{$('intent').value=b.dataset.example;$('intent').dispatchEvent(new Event('input'));$('suggest').click()});
+function route(){let key=location.hash.slice(1)||'workspace';if(!Object.hasOwn(views,key))key='workspace';for(const ids of Object.values(views))for(const id of ids)$(id).hidden=!views[key].includes(id);document.querySelectorAll('[data-view]').forEach(a=>a.classList.toggle('active',a.dataset.view===key));document.querySelector('.steps').hidden=key!=='workspace';document.querySelector('.layout').classList.toggle('single',key!=='workspace');window.scrollTo({top:0,behavior:'instant'});requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'instant'}));}
+window.addEventListener('hashchange',route);window.addEventListener('load',()=>{if(location.hash)window.scrollTo({top:0,behavior:'instant'})});route();document.querySelectorAll('[data-example]').forEach(b=>b.onclick=()=>{$('intent').value=b.dataset.example;$('intent').dispatchEvent(new Event('input'));$('suggest').click()});
 $('modelcheck').onclick=async()=>{try{const snapshot=labSnapshot(),r=await api('modelcheck',{contract:parsed()});if(labCurrent(snapshot))$('modelresult').textContent=JSON.stringify(r,null,2)}catch(e){$('modelresult').textContent=e.message}};
-$('experiment').onclick=async()=>{const b=$('experiment');b.disabled=true;$('experimentResult').textContent='Выполняется критика и исправление…';try{const snapshot=labSnapshot(),r=await api('experiment',{contract:parsed()});if(!labCurrent(snapshot))return;$('experimentResult').textContent=JSON.stringify(r,null,2);if(r.accepted&&confirm('Применить проверенный вариант? Сверьте условия сделки.')){$('dsl').value=JSON.stringify(r.candidate,null,2);$('dsl').dispatchEvent(new Event('input'));location.hash='workspace'}}catch(e){$('experimentResult').textContent=e.message}finally{b.disabled=false}};
+$('experiment').onclick=async()=>{const b=$('experiment');b.disabled=true;$('experimentResult').textContent='Выполняется критика и исправление…';try{const snapshot=labSnapshot(),r=await api('experiment',{contract:parsed()});if(!labCurrent(snapshot))return;$('experimentResult').textContent=JSON.stringify(r,null,2);if(r.accepted&&confirm('Применить проверенный вариант? Сверьте условия сделки.')){$('dsl').value=JSON.stringify(r.candidate,null,2);$('dsl').dispatchEvent(new Event('input'));location.hash='workspace'}}catch(e){$('experimentResult').textContent=e.message}finally{b.disabled=false;syncLabControls()}};
 const viewLabels={deals:['Мои сделки','Сохраняйте, находите и повторно проверяйте контракты.'],workspace:['Конструктор сделок','Задайте условия, сформируйте контракт и проверьте его.'],sim:['Симулятор платежей','Проверяйте движение виртуальных средств и исключительные события.'],auditpanel:['Центр безопасности','Анализируйте свойства контракта и контрпримеры.'],quality:['Лаборатория качества','Измеряйте точность проверок и исследуйте AI-критику.']};
 function viewHeading(){const key=location.hash.slice(1);const view=Object.hasOwn(viewLabels,key)?key:'workspace';$('workspace').dataset.view=view;const v=viewLabels[view];$('viewTitle').textContent=v[0];$('viewSubtitle').textContent=v[1];document.querySelectorAll('[data-view]').forEach(a=>{if(a.classList.contains('active'))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}window.addEventListener('hashchange',viewHeading);viewHeading();
 const draftFields=['intent','kind','amount','deadline','trap','dsl'];const draftKey='rg-draft-v4';function draftNotice(t){$('draftStatus').textContent=t}function invalidate(){ $('dsl').dispatchEvent(new Event('input')); $('verdict').className='notice'; for(const k of ['escrow','buyer','seller'])$(k).textContent='—';$('log').textContent='Повторите проверку контракта.';lastAudit=null;$('proof').textContent='Создайте контракт для получения отчёта.';$('traces').replaceChildren();$('fingerprint').textContent='SHA-256: —';$('modelresult').textContent='Запустите исследование достижимости.';$('experimentResult').textContent='Сравнение исходного и исправленного контракта.';}
@@ -22,6 +22,41 @@ function setContractTab(raw){$('readableContract').hidden=raw;$('rawRegion').hid
 $('readTab').onclick=()=>setContractTab(false);$('rawTab').onclick=()=>setContractTab(true);$('reviewSim').onclick=()=>$('goSim').click();
 const readKinds={delivery:['Поставка товара','После подтверждения получения товара'],service:['Приёмка услуги','После подтверждения приёмки услуги'],milestone:['Этап работ','После приёмки этапа работ'],deposit:['Возврат имущества','После подтверждения возврата имущества'],conditional:['Внешнее условие','После подтверждения внешнего условия'],escrow_delivery:['Эскроу-поставка (v2)','После подтверждения получения товара'],milestone_service:['Поэтапная услуга (v2)','После приёмки этапа работ'],rental_deposit:['Аренда с залогом (v2)','После подтверждения возврата имущества'],crowdfund_refund:['Коллективный сбор (v2)','После достижения цели до дедлайна'],conditional_recurring:['Регулярные списания (v2)','После подтверждения шага оракулом']};
 function refreshReadable(){let c=null;const raw=$('dsl').value.trim();try{if(raw)c=parsed()}catch(e){};if(!c||typeof c!=='object'||Array.isArray(c)||!Object.hasOwn(readKinds,c.kind)||!Number.isSafeInteger(c.amount)||c.amount<=0||!Number.isInteger(c.deadline)||c.deadline<1||c.deadline>365||!Array.isArray(c.rules))c=null;const fallback=!raw;const kind=c&&c.kind||$('kind').value;const k=readKinds[kind]||['Неизвестный тип','Проверьте правила в JSON'];const n=c?c.amount/100:Number($('amount').value);const day=c?c.deadline:Number($('deadline').value);$('readAmount').textContent=Number.isFinite(n)&&n>0?n.toLocaleString('ru-RU')+' ₽':'—';$('readType').textContent=k[0];$('readStatus').textContent=fallback?'Параметры черновика':c?'Сформированный DSL':'Ошибка формата';$('readCondition').textContent=c?'Правила выплаты — во вкладке JSON DSL.':fallback?k[1]:'Исправьте JSON';$('readDeadline').textContent=c?'Срок в DSL: '+day+' дн. Проверьте наличие правила возврата.':fallback&&day>0?'Возврат через '+day+' дн.':'—';const vs=$('overviewCheck').dataset.verdict;$('readCheck').textContent=vs==='ok'?'Контракт прошёл проверку. Можно открыть симулятор.':vs==='bad'?'Контракт отклонён. Изучите результат проверки.':'Сначала сформируйте контракт, затем запустите проверку.';$('readNote').textContent=fallback?'Предварительный обзор введённых параметров, а не сформированный DSL.':c?'Обзор суммы и срока. Точные правила находятся во вкладке JSON DSL.':'Проверьте синтаксис JSON.';$('reviewSim').disabled=!contract;$('check').disabled=!raw;}
+
+function syncLabControls(){
+ const raw=$('dsl').value.trim();
+ let hasValidDsl=false;
+ if(raw){
+  try{const c=JSON.parse(raw);hasValidDsl=!!c&&typeof c==='object'&&!Array.isArray(c)}catch{}
+ }
+ for(const id of ['audit','repair','export','modelcheck','experiment','l17current']){
+  const btn=$(id);
+  if(!btn)continue;
+  btn.disabled=!hasValidDsl;
+  if(!hasValidDsl)btn.title='Сначала соберите контракт в конструкторе';
+  else btn.removeAttribute('title');
+ }
+ for(const id of ['accept','openDispute','arbiterRelease','arbiterRefund','timeout','attack','reset','day','saveSimulation','downloadSession']){
+  const btn=$(id);
+  if(!btn)continue;
+  btn.disabled=!contract;
+  if(!contract)btn.title='Сначала проверьте контракт в конструкторе';
+  else btn.removeAttribute('title');
+ }
+ if(typeof syncArbiterButtons==='function')syncArbiterButtons();
+ const bar=$('simContractBar');
+ if(bar){
+  if(contract){
+   const kLabel=readKinds[contract.kind]?.[0]||contract.kind;
+   bar.textContent=`Активный контракт: ${kLabel} · ${money(contract.amount)} · срок возврата ${contract.deadline} дн.`;
+   bar.hidden=false;
+  }else{
+   bar.textContent='';
+   bar.hidden=true;
+  }
+ }
+}
+window.syncLabControls=syncLabControls;
 
 function syncLabState(eventName,payload){
  if(eventName==='message'&&payload?.id==='verdict'){
@@ -43,6 +78,7 @@ function syncLabState(eventName,payload){
  if(!contract){for(const k of ['escrow','buyer','seller'])$(k).textContent='—';}
  updateAmount();
  refreshReadable();
+ syncLabControls();
 }
 window.onLabStateChange=syncLabState;
 for(const id of ['intent','kind','amount','deadline','trap','dsl'])$(id).addEventListener('input',()=>syncLabState('input'));

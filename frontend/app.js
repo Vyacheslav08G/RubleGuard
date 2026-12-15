@@ -1,4 +1,10 @@
-let lastAudit=null,labRevision=0;
+let lastAudit=null,labRevision=0,labAiConfigured=null;
+fetch('/api/status',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(s=>{if(s)labAiConfigured=!!s.configured}).catch(()=>{});
+function showGenerateNotice(text,ok){
+ const box=$('generateNotice');
+ if(box){box.textContent=text;box.className='notice '+(ok?'good':'bad');box.hidden=false}
+ message('message',text,ok);
+}
 $('dsl').addEventListener('input',()=>{
  labRevision++;lastAudit=null;
  if($('auditStatus')){$('auditStatus').textContent='Повторите аудит изменённого контракта.';$('auditStatus').className='notice';}
@@ -10,8 +16,26 @@ $('dsl').addEventListener('input',()=>{
 });
 function labSnapshot(){return {raw:$('dsl').value,revision:labRevision}}
 function labCurrent(s){return s.raw===$('dsl').value&&s.revision===labRevision}
-function parsed(){return JSON.parse($('dsl').value)}
-$('generate').onclick=async()=>{const b=$('generate');b.disabled=true;try{const fields=['intent','kind','amount','deadline','trap','dsl'],snapshot=fields.map(k=>$(k).value);const r=await api('generate',{intent:snapshot[0]});if(fields.some((k,i)=>$(k).value!==snapshot[i])){message('message','Параметры изменились. Повторите запрос AI.',false);return}if(r.questions){message('message',r.questions.join(' • '),false);return}const c=r.proposal;$('kind').value=c.kind;$('amount').value=c.amount/100;$('deadline').value=c.deadline;$('trap').value='';message('message','AI предложил параметры. Сверьте их и нажмите «Собрать и проверить».',true)}catch(e){message('message',e.message,false)}finally{b.disabled=false}};
+function parsed(){
+ const raw=$('dsl').value.trim();
+ if(!raw)throw Error('Сначала соберите контракт в конструкторе.');
+ try{return JSON.parse(raw)}catch{throw Error('Некорректный JSON DSL — проверьте синтаксис в конструкторе.')}
+}
+$('generate').onclick=async()=>{
+ if(labAiConfigured===false){
+  showGenerateNotice('GigaChat не подключён в локальном режиме. Нажмите «Разобрать без AI» рядом, чтобы заполнить поля автоматически.',false);
+  return;
+ }
+ const b=$('generate');b.disabled=true;
+ try{
+  const fields=['intent','kind','amount','deadline','trap','dsl'],snapshot=fields.map(k=>$(k).value);
+  const r=await api('generate',{intent:snapshot[0]});
+  if(fields.some((k,i)=>$(k).value!==snapshot[i])){showGenerateNotice('Параметры изменились. Повторите запрос AI.',false);return}
+  if(r.questions){showGenerateNotice(r.questions.join(' • '),false);return}
+  const c=r.proposal;$('kind').value=c.kind;$('amount').value=c.amount/100;$('deadline').value=c.deadline;$('trap').value='';showGenerateNotice('AI предложил параметры. Сверьте их и нажмите «Собрать и проверить».',true)
+ }catch(e){showGenerateNotice(e.message,false)}
+ finally{b.disabled=false}
+};
 function node(tag,t,cls){const d=document.createElement(tag);d.textContent=t;if(cls)d.className=cls;return d}
 function renderAudit(r){
  lastAudit=r;
