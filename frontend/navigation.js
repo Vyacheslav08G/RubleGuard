@@ -98,7 +98,7 @@
        event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
  });
  document.addEventListener('keydown', event => {
-   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && !document.querySelector('dialog[open]')) {
      event.preventDefault();
      openSearch();
    }

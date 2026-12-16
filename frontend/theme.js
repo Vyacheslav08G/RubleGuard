@@ -13,6 +13,16 @@
   } catch {}
   let button, fallbackTimer, transition;
 
+  // Duration rules alone do not stop already-running CSS transitions or Web Animations.
+  reduced.addEventListener('change',event=>{
+    if(!event.matches)return;
+    transition?.skipTransition();
+    for(const animation of document.getAnimations()){
+      if(animation.playState==='running'&&animation.playbackRate>0&&
+         Number.isFinite(animation.effect?.getComputedTiming().endTime))animation.finish();
+    }
+  });
+
   function apply() {
     body.classList.toggle(lab ? 'light' : 'dark', lab ? !dark : dark);
     root.style.colorScheme = dark ? 'dark' : 'light';
@@ -85,7 +95,14 @@
   const rule=(name,ok,copy)=>{
    const node=rules.querySelector('#'+(lab?'rgPw':'pw')+name);
    node.dataset.ok=String(ok);
-   node.textContent=(ok?'✓ ':'○ ')+copy;
+   let status=node.querySelector('.sr-only');
+   if(!status){
+    status=document.createElement('span');
+    status.className='sr-only';
+    node.replaceChildren(status,document.createTextNode(copy));
+   }
+   status.textContent=ok?tr('Выполнено. ','Met. '):tr('Не выполнено. ','Not met. ');
+   if(node.lastChild.textContent!==copy)node.lastChild.textContent=copy;
   };
   rule('Length',count>=12&&count<=128,tr('12–128 символов','12–128 characters'));
   rule('Variety',new Set(normalized).size>=4,tr('4 разных символа или больше','4 or more distinct characters'));
@@ -103,10 +120,26 @@
   }catch{}
   window.dispatchEvent(new Event('rg:lab-reset'));
  };
+ // Ease the change in height without scaling the text or resetting focus.
+ const resizing=new WeakMap();
+ window.rgSwitchForm=(dialog,render)=>{
+  const before=dialog.offsetHeight;
+  resizing.get(dialog)?.cancel();
+  render();
+  dialog.scrollTop=0;
+  const after=dialog.offsetHeight;
+  if(before===after||!dialog.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const animation=dialog.animate(
+   [{height:before+'px',overflow:'clip'},{height:after+'px',overflow:'clip'}],
+   {duration:210,easing:'cubic-bezier(.2,.8,.2,1)'}
+  );
+  resizing.set(dialog,animation);
+ };
  const wired=new WeakSet();
  window.rgDialog=dialog=>{
   if(!dialog||wired.has(dialog))return;
   wired.add(dialog);
+  dialog.addEventListener('close',()=>resizing.get(dialog)?.cancel());
   dialog.addEventListener('click',e=>{
    if(e.target!==dialog||dialog.dataset.busy==='true'||dialog.querySelector('[type=submit]:disabled'))return;
    const box=dialog.getBoundingClientRect();
@@ -114,16 +147,31 @@
   });
  };
  document.addEventListener('DOMContentLoaded',()=>document.querySelectorAll('dialog').forEach(window.rgDialog));
- window.rgConfirm=(message,accept=tr('Продолжить','Continue'))=>new Promise(resolve=>{
+ window.rgConfirm=(message,accept=tr('Продолжить','Continue'),detail='')=>new Promise(resolve=>{
+  if(document.querySelector('.rg-prompt[open]'))return resolve(false);
   const box=document.createElement('dialog');
   box.className='rg-prompt';
   box.setAttribute('aria-labelledby','rgConfirmQuestion');
   const label=document.createElement('h2'),cancel=document.createElement('button'),yes=document.createElement('button');
   label.id='rgConfirmQuestion';label.textContent=message;
-  cancel.type=yes.type='button';cancel.textContent=tr('Отмена','Cancel');yes.textContent=accept;
+  cancel.className='secondary';cancel.type=yes.type='button';cancel.textContent=tr('Отмена','Cancel');yes.textContent=accept;
   cancel.onclick=()=>box.close();yes.onclick=()=>box.close('ok');
-  box.addEventListener('close',()=>{box.remove();resolve(box.returnValue==='ok')},{once:true});
-  box.append(label,cancel,yes);document.body.append(box);window.rgDialog(box);box.showModal();
+  box.addEventListener('close',()=>{
+   box.inert=true;
+   label.removeAttribute('id');
+   Promise.allSettled(box.getAnimations().map(a=>a.finished)).then(()=>box.remove());
+   resolve(box.returnValue==='ok');
+  },{once:true});
+  box.append(label);
+  if(detail){
+   const text=document.createElement('p');
+   text.textContent=detail;
+   box.append(text);
+  }
+  box.append(cancel,yes);
+  document.body.append(box);
+  window.rgDialog(box);
+  box.showModal();
  });
  let timer;
  window.rgNotify=message=>{

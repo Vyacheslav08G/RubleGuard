@@ -1,3 +1,397 @@
-.rg-account-trigger{display:inline-flex!important;align-items:center;gap:7px;white-space:nowrap;max-width:150px}.rg-account-trigger svg{width:19px;height:19px;flex-shrink:0}.rg-account-trigger span{overflow:hidden;text-overflow:ellipsis}.rg-account-dialog{width:min(460px,calc(100vw - 28px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid #c7e4d4;border-radius:24px;padding:28px;background:#fafffc;color:#17271e;box-shadow:0 24px 80px #153f302b}.rg-account-dialog::backdrop{background:#12271c66;backdrop-filter:blur(5px)}.rg-account-head{display:flex;justify-content:space-between;align-items:center}.rg-account-mark{display:grid;place-items:center;width:45px;height:45px;background:#08774b;color:#fff;font-size:28px;border-radius:14px;font-weight:700}.rg-account-dialog h2{font-size:28px;margin:20px 0 8px;letter-spacing:-.04em}.rg-account-dialog p{font-size:14px;line-height:1.5;margin:8px 0 16px}.rg-account-tabs{display:flex;gap:6px;padding:5px;background:#e7f3eb;border-radius:12px;margin-bottom:18px}.rg-account-tabs button{flex:1}.rg-account-tabs [aria-pressed=true]{background:#fff;color:#08774b;box-shadow:0 2px 6px #153f3010}.rg-account-dialog form{display:grid;gap:13px}.rg-account-dialog label{display:grid;gap:6px;font-size:13px;font-weight:600}.rg-account-dialog input{width:100%;min-height:45px;padding:10px 12px;background:#fff;color:#17271e;border:1px solid #cbded2;border-radius:12px;font:inherit}.rg-account-dialog [hidden]{display:none!important}.rg-account-dialog #rgAccountSubmit,.rg-account-dialog #rgProfileDeals{display:block;text-align:center;background:#08774b;color:#fff;border:0;border-radius:12px;padding:13px;font-weight:650}.rg-account-dialog .rg-account-small{color:#637b6a;font-size:12px}.rg-account-dialog dl{display:grid;grid-template-columns:1fr 2fr;gap:12px;margin:20px 0;font-size:14px}.rg-account-dialog dd{margin:0;overflow-wrap:anywhere}.rg-account-dialog dt{color:#657b6d}.rg-account-dialog #rgLogout{width:100%;margin-top:10px}.rg-account-dialog #rgAccountError{color:#b23a37;overflow-wrap:anywhere;margin-bottom:0}.rg-account-storage-note{font-size:13px;color:#18754d;margin:0 0 16px}.studio-page:not(.light) .rg-account-dialog,.index-page:not(.light) .rg-account-dialog{background:#16251e;color:#e5f3e9;border-color:#345344}.studio-page:not(.light) .rg-account-dialog input,.index-page:not(.light) .rg-account-dialog input{background:#21372c;color:#e5f3e9;border-color:#345344}.studio-page:not(.light) .rg-account-dialog .rg-account-tabs,.index-page:not(.light) .rg-account-dialog .rg-account-tabs{background:var(--rg-surface-subtle,#1b2a22)}.studio-page:not(.light) .rg-account-dialog .rg-account-tabs [aria-pressed=true],.index-page:not(.light) .rg-account-dialog .rg-account-tabs [aria-pressed=true]{background:var(--rg-accent,#73e795);color:var(--rg-accent-ink,#04140b)}.studio-page:not(.light) .rg-account-dialog .rg-account-small,.studio-page:not(.light) .rg-account-dialog dt,.index-page:not(.light) .rg-account-dialog .rg-account-small,.index-page:not(.light) .rg-account-dialog dt{color:var(--rg-ink-muted,#9eb0a5)}.studio-page:not(.light) .rg-account-dialog .rg-account-storage-note,.index-page:not(.light) .rg-account-dialog .rg-account-storage-note{color:var(--rg-ok-ink,#72e68c)}.studio-page:not(.light) .rg-account-dialog #rgAccountError,.index-page:not(.light) .rg-account-dialog #rgAccountError{color:var(--rg-danger-ink,#ff9c94)}.studio-page:not(.light) .rg-account-dialog #rgAccountSubmit,.studio-page:not(.light) .rg-account-dialog #rgProfileDeals,.index-page:not(.light) .rg-account-dialog #rgAccountSubmit,.index-page:not(.light) .rg-account-dialog #rgProfileDeals{background:var(--rg-accent,#73e795);color:var(--rg-accent-ink,#04140b)}@media(max-width:600px){.rg-account-trigger{max-width:86px;padding:8px!important;font-size:12px!important}.rg-account-trigger svg{width:16px}.rg-account-dialog{padding:22px}.rg-account-dialog h2{font-size:24px}}
+/* Shared sign-in, registration and email verification. */
+.rg-account-trigger { display:inline-flex; align-items:center; gap:7px; white-space:nowrap; max-width:150px; }
+.rg-account-trigger svg { width:19px; height:19px; flex:none; }
+.rg-account-trigger span { overflow:hidden; text-overflow:ellipsis; }
+.rg-account-storage-note { color:var(--rg-accent); font-size:13px; margin:0 0 16px; }
 
-.rg-password-rules{padding:10px 12px;border:1px solid currentColor;border-radius:10px;margin:8px 0;font-size:12px;line-height:1.55}.rg-password-rules[hidden]{display:none!important}.rg-password-rules small{display:block;margin:4px 0!important}.rg-password-rules [data-ok=true],#passwordMatch[data-ok=true],#rgPwMatch[data-ok=true]{color:#168b63;font-weight:600}.rg-password-rules [data-ok=false]{opacity:.85}
+body:is(.rg-home,.studio-page) dialog.rg-access {
+  --inset: clamp(18px, 5vw, 30px);
+  width: min(482px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 28px);
+  padding: 0 var(--inset) 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: var(--rg-radius-md);
+  color: var(--rg-ink);
+  background: var(--rg-surface);
+  box-shadow: var(--rg-dialog-shadow);
+  font: 400 15px/1.42 var(--rg-font);
+}
+.rg-access .rg-access-head {
+  position: relative;
+  isolation: isolate;
+  margin: 0 calc(-1 * var(--inset)) 20px;
+  padding: 28px 166px 26px var(--inset);
+  background: var(--rg-hero);
+  overflow: hidden;
+}
+.rg-access-head::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 116px;
+  height: 106px;
+  right: 48px;
+  bottom: 6px;
+  background: url('/contract-sculpture.webp') center/contain no-repeat;
+}
+.rg-access:is([data-mode=login],[data-mode=register]) .rg-access-head {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 40px;
+  align-items: center;
+  column-gap: 12px;
+  padding-right: calc(var(--inset) - 6px);
+}
+.rg-access:is([data-mode=login],[data-mode=register]) .rg-access-head .rg-close {
+  position: static;
+  grid-area: 1 / 2;
+  margin-block: -6px;
+}
+.rg-access:is([data-mode=login],[data-mode=register]) .rg-access-head p {
+  grid-column: 1 / -1;
+  padding-right: 6px;
+}
+.rg-access:is([data-mode=login],[data-mode=register]) .rg-access-head::after { content: none; }
+.rg-access .rg-access-head h2 {
+  font: 600 clamp(22px,5vw,27px)/1.14 var(--rg-font);
+  color: var(--rg-ink);
+  margin: 0;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+.rg-access .rg-access-head p {
+  font-size: 14px;
+  color: var(--rg-ink);
+  margin: 8px 0 0;
+  text-wrap: pretty;
+}
+.rg-access .rg-access-head button { position: absolute; right: 10px; top: 10px; }
+.rg-access :is(#auth,#rgAccountForm) { display: block; margin: 0; }
+.rg-access :is(#auth,#rgAccountForm) label:not(.rg-checkbox-label) {
+  display: block;
+  margin: 12px 0 0;
+  font: 500 14px/1.4 var(--rg-font);
+  color: var(--rg-ink);
+}
+.rg-access :is(#auth,#rgAccountForm) input:not([type=checkbox]) {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  margin: 5px 0 0;
+  padding: 10px 13px;
+  border: 1px solid var(--rg-border-strong);
+  border-radius: 12px;
+  background: var(--rg-surface);
+  font: 400 16px/1.4 var(--rg-font);
+  color: var(--rg-ink);
+}
+.rg-access :is(#auth,#rgAccountForm) small {
+  display: block;
+  margin: 5px 0 0;
+  font: 400 12px/1.4 var(--rg-font);
+  color: var(--rg-ink-muted);
+}
+.rg-access :is(#auth,#rgAccountForm) small:empty { display: none; }
+.rg-access :is(#auth,#rgAccountForm) .rg-password-rules {
+  margin: 8px 0 0;
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 6px 10px;
+  padding: 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--rg-soft);
+}
+.rg-access .rg-password-rules strong { grid-column: 1/-1; font-size: 12px; }
+.rg-access :is(#auth,#rgAccountForm) .rg-password-rules small {
+  display: grid;
+  grid-template-columns: 14px minmax(0,1fr);
+  gap: 6px;
+  margin: 0;
+  font-weight: 400;
+  opacity: 1;
+}
+.rg-password-rules small::before {
+  content: "";
+  justify-self: center;
+  width: 9px;
+  height: 9px;
+  margin-top: 4px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+.rg-password-rules small[data-ok=true]::before {
+  width: 6px;
+  height: 10px;
+  margin-top: 2px;
+  border-width: 0 2px 2px 0;
+  border-radius: 0;
+  transform: rotate(45deg);
+}
+.rg-access :is(#auth,#rgAccountForm) small[data-ok="true"] { color: var(--rg-ok-ink); font-weight: 500; }
+.rg-access :is(#auth,#rgAccountForm) small:is(#rgPwMatch,#passwordMatch)[data-ok=false] { color: var(--rg-danger-ink); }
+.rg-access :is(#auth,#rgAccountForm) .rg-checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  cursor: pointer;
+  margin: 4px 0;
+  color: var(--rg-ink);
+  font: 400 14px var(--rg-font);
+}
+.rg-access .rg-checkbox-label input { width: 18px; height: 18px; margin: 0; padding: 0; cursor: pointer; }
+@media (forced-colors: none) {
+  body:is(.rg-home,.studio-page) :is(.rg-checkbox-label,dialog,.rg-chat-footer) input[type=checkbox] {
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    min-height: 18px;
+    padding: 0;
+    cursor: pointer;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    border-radius: 5px;
+    background: var(--rg-surface);
+    border: 1px solid var(--rg-ink-muted);
+    color: var(--rg-accent-ink);
+  }
+  body:is(.rg-home,.studio-page) :is(.rg-checkbox-label,dialog,.rg-chat-footer) input[type=checkbox]:checked {
+    background: var(--rg-accent);
+    border-color: var(--rg-accent);
+  }
+  body:is(.rg-home,.studio-page) :is(.rg-checkbox-label,dialog,.rg-chat-footer) input[type=checkbox]:checked::before {
+    content: "";
+    width: 6px;
+    height: 10px;
+    margin-top: -2px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+}
+.rg-access .rg-safety-note {
+  margin: 0 0 16px;
+  padding: 0;
+  color: var(--rg-ink-muted);
+  font: 400 12px/1.45 var(--rg-font);
+}
+.rg-access[data-mode=code] .rg-safety-note { margin-top: 12px; }
+.rg-access :is(#authError,#rgAccountError):empty { display: none; }
+.rg-access :is(#authError,#rgAccountError) {
+  color: var(--rg-danger-ink);
+  font-size: 14px;
+  margin: 8px 0 12px;
+  overflow-wrap: anywhere;
+}
+.rg-access :is(#authSubmit,#rgAccountSubmit,#rgProfileDeals,#rgLogout,#authSwitch,#rgRegisterTab,#rgLoginTab) {
+  display: flex;
+  width: 100%;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 12px;
+  margin: 4px 0 0;
+  border: none;
+  border-radius: var(--rg-radius-sm);
+  background: var(--rg-accent);
+  color: var(--rg-accent-ink);
+  font: 600 15px/1.35 var(--rg-font);
+  text-align: center;
+  box-shadow: none;
+}
+.rg-access :is(#authSubmit,#rgAccountSubmit,#rgProfileDeals):hover { background: var(--rg-accent-hover); }
+.rg-access :is(#authSwitch,#rgRegisterTab,#rgLoginTab,#rgLogout) {
+  font-weight: 500;
+  color: var(--rg-accent);
+  background: transparent;
+}
+.rg-access :is(#authSwitch,#rgRegisterTab,#rgLoginTab,#rgLogout):hover { background: var(--rg-accent-soft); }
+.rg-access :is(#rgLoginTab,#rgRegisterTab)[aria-pressed=true] { display: none; }
+.rg-access #rgAccountProfile dl { display:grid; grid-template-columns:auto 1fr; gap:14px; }
+.rg-access #rgAccountProfile dt { color:var(--rg-ink-muted); }
+.rg-access #rgAccountProfile dd { margin:0; overflow-wrap:anywhere; }
+
+@media (max-width: 460px) {
+  .rg-access .rg-access-head { padding: 22px 122px 22px var(--inset); margin-bottom: 16px; }
+  .rg-access .rg-access-head::after { width: 88px; height: 76px; bottom: 10px; right: 32px; }
+  .rg-access :is(#auth,#rgAccountForm) .rg-password-rules { grid-template-columns: 1fr; }
+}
+@media (max-width: 360px) {
+  .rg-access .rg-access-head { padding-right: 58px; }
+  .rg-access .rg-access-head::after { display: none; }
+}
+
+/* Compact layouts keep the actions within reach on shorter screens. */
+@media (max-height: 840px) {
+  .rg-access .rg-access-head { padding-block: 18px; margin-bottom: 12px; }
+  .rg-access .rg-access-head::after { height: 78px; bottom: 4px; }
+  .rg-access :is(#auth,#rgAccountForm) label:not(.rg-checkbox-label) { margin-top: 8px; }
+  .rg-access :is(#auth,#rgAccountForm) input:not([type=checkbox]) { min-height: 44px; padding-block: 8px; margin-top: 3px; }
+  .rg-access :is(#auth,#rgAccountForm) .rg-password-rules { padding: 9px 12px; row-gap: 4px; }
+  @media (forced-colors: none) {
+  body:is(.rg-home,.studio-page) :is(.rg-checkbox-label,dialog,.rg-chat-footer) input[type=checkbox] {
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    min-height: 18px;
+    padding: 0;
+    cursor: pointer;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    border-radius: 5px;
+    background: var(--rg-surface);
+    border: 1px solid var(--rg-ink-muted);
+    color: var(--rg-accent-ink);
+  }
+  body:is(.rg-home,.studio-page) :is(.rg-checkbox-label,dialog,.rg-chat-footer) input[type=checkbox]:checked {
+    background: var(--rg-accent);
+    border-color: var(--rg-accent);
+  }
+  body:is(.rg-home,.studio-page) :is(.rg-checkbox-label,dialog,.rg-chat-footer) input[type=checkbox]:checked::before {
+    content: "";
+    width: 6px;
+    height: 10px;
+    margin-top: -2px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+}
+.rg-access .rg-safety-note { margin-bottom: 10px; }
+}
+
+/* Common dialog controls, loaded after both page themes. */
+body:is(.rg-home,.studio-page) :is(dialog,.rg-chat-panel) button.rg-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  flex: 0 0 40px;
+  padding: 0;
+  margin: 0;
+  border-radius: 50%;
+  border: 0;
+  box-shadow: none;
+  background: var(--rg-surface-subtle);
+  color: var(--rg-ink);
+  line-height: 1;
+}
+body:is(.rg-home,.studio-page) :is(dialog,.rg-chat-panel) button.rg-close:hover:not(:disabled) {
+  color: var(--rg-accent);
+  background: var(--rg-line);
+}
+button.rg-close::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 4l12 12M4 16L16 4' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+@media (forced-colors: active) {
+  button.rg-close::before { forced-color-adjust: none; background: ButtonText; }
+}
+body.studio-page .lab17 button.rg-close:disabled { opacity: .45; cursor: not-allowed; }
+body:is(.rg-home,.studio-page) dialog :is(input:not([type=checkbox],[type=radio]),select,textarea):focus {
+  outline: 2px solid var(--rg-accent);
+  outline-offset: 1px;
+  box-shadow: none;
+}
+body.studio-page .rg-settings-dialog .rg-setting-preview { background: var(--rg-hero); color: var(--rg-ink); }
+body.studio-page .rg-autonomous .au-header {
+  gap: 14px;
+  background: var(--rg-hero);
+  padding: 18px;
+  color: var(--rg-ink);
+  border-radius: 18px;
+}
+body.studio-page .rg-autonomous .au-header :is(p,h2) { color: inherit; }
+body.studio-page .rg-autonomous .au-header p { margin-bottom: 0; }
+body.studio-page :is(.lab-search-heading,.rg-setting-head,.au-header) h2 {
+  font: 600 clamp(22px,3vw,28px)/1.2 var(--rg-font);
+  letter-spacing: -.035em;
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body:is(.rg-home,.studio-page) :is(button,.cta,.cta-inline,.rg-menu-grid a,aside.nav a):not(.case) {
+    transition: background-color var(--rg-dur-fast), color var(--rg-dur-fast),
+                border-color var(--rg-dur-fast), box-shadow var(--rg-dur-fast),
+                transform var(--rg-dur-fast) var(--rg-ease-snap);
+  }
+  body.studio-page button:active:not(:disabled) { transform: scale(.985); }
+}
+
+body:is(.rg-home,.studio-page) dialog.rg-prompt {
+  gap: 12px;
+  padding: clamp(18px,5vw,26px);
+}
+body dialog.rg-prompt h2 { margin: 0; font-size: 21px; letter-spacing: -.025em; }
+body dialog.rg-prompt p {
+  width: 100%;
+  margin: -4px 0 4px;
+  color: var(--rg-ink-muted);
+  font: 400 15px/1.45 var(--rg-font);
+  overflow-wrap: anywhere;
+}
+body dialog.rg-prompt button { margin: 4px 0 0; min-height: 46px; }
+body.studio-page .rg-setting-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%,196px),1fr));
+  margin-block: 18px;
+  gap: 14px;
+}
+body.studio-page .rg-setting-grid label { margin: 0; }
+body.studio-page .rg-setting-grid select { margin: 0; min-height: 44px; }
+body.studio-page .rg-setting-footer { flex-wrap: wrap; }
+body.studio-page .rg-setting-footer button { margin: 0; }
+@media (max-width: 520px) {
+  body.studio-page .rg-settings-dialog { padding: 18px; max-height: calc(100dvh - 28px); }
+  body.studio-page .rg-setting-footer button { flex: 1 1 auto; }
+  body.studio-page .rg-setting-preview { padding: 14px; margin-bottom: 16px; }
+}
+body.studio-page .rg-chat-panel:not([hidden]) { animation: none; }
+@media (min-width: 1450px) {
+  /* Keep the docked assistant in the same position for its exit. */
+  body.studio-page .rg-chat-panel[hidden] {
+    width: 320px;
+    inset: 12px 12px 12px auto;
+    max-height: none;
+    box-shadow: none;
+  }
+}
+
+.rg-access .rg-guest-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--rg-line);
+}
+.rg-access .rg-guest-actions :is(#rgLogout,#rgProfileDeals) {
+  flex: 1 1 auto;
+  width: auto;
+  background: none;
+  color: var(--rg-ink-muted);
+  font-size: 14px;
+  padding-inline: 6px;
+  margin: 0;
+}
+.rg-access .rg-guest-actions :is(#rgLogout,#rgProfileDeals):hover {
+  color: var(--rg-ink);
+  background: var(--rg-soft);
+}
+
+.rg-access :is(#emailCode,#rgCode) {
+  letter-spacing: 0.25em;
+  font-variant-numeric: tabular-nums;
+}

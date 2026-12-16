@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
   <title>RubleGuard — проверка сделок до оплаты</title>
-  <link rel="stylesheet" href="/tokens.css?v=85">
-  <link rel="stylesheet" href="/site.css?v=85">
+  <link rel="stylesheet" href="/tokens.css?v=89">
+  <link rel="stylesheet" href="/site.css?v=92">
+  <link rel="stylesheet" href="/account.css?v=92">
 </head>
 <body id="top" class="rg-home">
-  <script src="/theme.js?v=1"></script>
+  <script src="/theme.js?v=92"></script>
   <a class="skip-link" href="#agent">Перейти к&nbsp;содержимому</a>
 
 <svg aria-hidden="true" style="position:absolute;width:0;height:0">
@@ -54,7 +55,7 @@
     <form id="guestQuickForm" novalidate>
       <div class="composer">
         <label class="sr-only" for="guestQuickInput">Описание сделки</label>
-        <textarea id="guestQuickInput" rows="3" maxlength="2000" aria-describedby="guestQuickHint guestQuickError" placeholder="Ноутбук за 45 000 ₽. Оплата после получения, возврат через 7 дней."></textarea>
+        <textarea id="guestQuickInput" rows="3" maxlength="2000" aria-describedby="guestQuickHint guestQuickError" placeholder="Ноутбук за 45 000 ₽. Оплата после получения, возврат через 7 дней."></textarea>
         <div class="composer-actions">
           <button type="button" class="link" id="sample" aria-expanded="false" aria-controls="guestSamples"><svg><use href="#sheet"/></svg>Примеры</button>
           <div class="composer-tools">
@@ -90,8 +91,10 @@
 
     <section id="agreementPage" class="section rg-agreement-page" aria-labelledby="agreementTitle" hidden>
       <div class="rg-agent-shell">
-        <h1 id="agreementTitle" tabindex="-1">Согласие продавца</h1>
-        <p class="muted">Виртуальная сделка RubleGuard</p>
+        <div class="rg-agent-top">
+          <h1 id="agreementTitle" tabindex="-1">Согласие продавца</h1>
+          <p>Виртуальная сделка RubleGuard</p>
+        </div>
         <div id="agreementContent"></div>
         <p id="agreementStatus" role="status"></p>
         <div id="agreementActions" class="actions"></div>
@@ -132,7 +135,7 @@
                 </details>
 
                 <button id="workUndoPreset" class="quiet" type="button" hidden>Отменить замену</button>
-                <textarea id="quickIntent" maxlength="2000" aria-describedby="workSafetyNote" placeholder="Ноутбук за 45 000 ₽. Оплата после получения, возврат через 7 дней."></textarea>
+                <textarea id="quickIntent" maxlength="2000" aria-describedby="workSafetyNote" placeholder="Ноутбук за 45 000 ₽. Оплата после получения, возврат через 7 дней."></textarea>
                 <p id="workSafetyNote" class="rg-safety-note">Учебный прототип · расчёты виртуальные, без связи с&nbsp;Банком России. Не вводите номера карт и&nbsp;паспортные данные.</p>
 
                 <div class="rg-input-tools" aria-label="Голосовой ввод и загрузка договора">
@@ -334,26 +337,27 @@
   </footer>
 
   <dialog id="feature" aria-labelledby="featureTitle">
-    <div class="row"><h2 id="featureTitle"></h2><button class="quiet" type="button" id="featureClose" aria-label="Закрыть">×</button></div>
+    <div class="row rg-feature-head"><h2 id="featureTitle"></h2><button class="rg-close quiet" type="button" id="featureClose" aria-label="Закрыть"></button></div>
     <p id="featureBody"></p>
     <button class="primary" type="button" id="featureAction"></button>
   </dialog>
 
-  <dialog id="loginDialog" aria-labelledby="authTitle">
+  <dialog class="rg-access" id="loginDialog" aria-labelledby="authTitle">
     <form id="auth">
-      <div class="row">
-        <h2 id="authTitle">Вход</h2>
-        <button class="quiet" type="button" id="closeAuth" aria-label="Закрыть">×</button>
+      <div class="rg-access-head">
+        <button type="button" id="closeAuth" class="rg-close quiet" aria-label="Закрыть"></button>
+        <h2 id="authTitle">Вход в RubleGuard</h2>
+        <p id="authIntro">Сохраняйте сделки и возвращайтесь к проверкам.</p>
       </div>
-      <p id="authIntro" class="muted">Войдите, чтобы сохранять историю проверенных сделок.</p>
       <p id="authDraftNotice" class="rg-draft-notice" hidden></p>
+      <div class="rg-credentials">
       <div id="regName" hidden>
         <label for="displayName">Имя (необязательно)</label>
         <input id="displayName" maxlength="80" autocomplete="name" placeholder="Как к вам обращаться">
       </div>
       <label for="login">Логин</label>
-      <input id="login" required autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="40" placeholder="Например, alex2026" aria-describedby="loginHint">
-      <small id="loginHint">3–40 символов: латинские буквы, цифры, точка, дефис или _.</small>
+      <input id="login" autofocus required autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="40" placeholder="Например, alex2026" aria-describedby="loginHint">
+      <small id="loginHint">3–40 знаков. Латинские буквы, цифры, точка, дефис или _.</small>
       <div id="regEmail" hidden>
         <label for="emailAddress">Электронная почта</label>
         <input id="emailAddress" type="email" autocomplete="email" maxlength="254" placeholder="name@example.com">
@@ -363,27 +367,28 @@
       <input id="password" required type="password" minlength="10" maxlength="128" autocomplete="current-password" aria-describedby="passwordHint passwordRules" placeholder="Введите пароль">
       <small id="passwordHint">Используйте ваш существующий пароль.</small>
       <div id="passwordRules" class="rg-password-rules" hidden>
-        <strong>Требования к новому паролю</strong>
+        <strong>Требования к паролю</strong>
         <small id="pwLength" data-ok="false">○ От 12 до 128 символов (0 из 12)</small>
         <small id="pwVariety" data-ok="false">○ Не менее 4 разных символов</small>
         <small id="pwLogin" data-ok="false">○ Не совпадает с логином</small>
         <small id="pwCommon" data-ok="false">○ Не входит в список слабых паролей</small>
       </div>
-      <label class="rg-checkbox-label muted"><input id="showPassword" type="checkbox"> <span>Показать пароль</span></label>
       <div id="regConfirm" hidden>
         <label for="passwordConfirm">Повторите пароль</label>
         <input id="passwordConfirm" type="password" maxlength="128" autocomplete="new-password" placeholder="Введите тот же пароль" aria-describedby="passwordMatch">
         <small id="passwordMatch" role="status">Введите пароль повторно.</small>
+      </div>
+      <label class="rg-checkbox-label"><input id="showPassword" type="checkbox"> <span>Показать пароль</span></label>
       </div>
       <div id="regCode" hidden>
         <label for="emailCode">Код из письма</label>
         <input id="emailCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
         <small>Код действует 10 минут.</small>
       </div>
-      <p class="rg-safety-note">Учебный прототип: не используйте пароль от&nbsp;банка и&nbsp;не&nbsp;вводите реальные реквизиты.</p>
+      <p class="rg-safety-note">Учебный прототип. Не используйте пароль от банка и не вводите реальные реквизиты.</p>
+      <p id="authError" role="alert"></p>
       <button class="primary full" type="submit" id="authSubmit">Войти</button>
       <button class="quiet full" type="button" id="authSwitch">Создать аккаунт</button>
-      <p id="authError" role="alert"></p>
     </form>
   </dialog>
 
@@ -397,7 +402,7 @@
   <dialog id="catalog" class="rg-menu" aria-labelledby="catalogTitle">
     <div class="rg-menu-head">
       <h2 id="catalogTitle">Навигация</h2>
-      <button id="catalogClose" class="quiet" type="button" aria-label="Закрыть меню">×</button>
+      <button id="catalogClose" class="rg-close quiet" type="button" aria-label="Закрыть меню"></button>
     </div>
     <label for="catalogSearch">Поиск по&nbsp;разделам</label>
     <input id="catalogSearch" type="search" placeholder="Например, возврат или симулятор">
@@ -428,6 +433,6 @@
     </div>
   </dialog>
 
-  <script src="/site.js?v=85"></script>
+  <script src="/site.js?v=89"></script>
 </body>
 </html>

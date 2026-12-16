@@ -21,6 +21,20 @@ def has_visible_bg(locator):
     )
 
 
+def check_account_close(dialog):
+    """The close icon must occupy a single centered slot alongside the title."""
+    close=dialog.locator('.rg-access-head button.rg-close')
+    expect(close).to_have_accessible_name('Закрыть')
+    assert close.evaluate("""button => {
+        const rect=button.getBoundingClientRect();
+        const title=button.parentElement.querySelector('h2').getBoundingClientRect();
+        const icon=getComputedStyle(button,'::before');
+        return rect.width===rect.height && rect.width>=40 && title.right<rect.left &&
+            Math.abs(title.top+title.height/2-rect.top-rect.height/2)<1 &&
+            !button.textContent.trim() && icon.content!=='none' && icon.width===icon.height;
+    }""")
+
+
 def bridge_request(route, http, base):
     """Run the real HTTP handler over a socket pair when loopback bind is denied."""
     request = route.request
@@ -126,7 +140,7 @@ with tempfile.TemporaryDirectory() as td:
         with sync_playwright() as p, ExitStack() as stack:
             errors=[]
             # macOS also denies Chromium's interprocess Mach ports in restricted sessions.
-            single=bridge and sys.platform=='darwin'
+            single=sys.platform=='darwin' and (bridge or os.getenv('RG_CHROMIUM_SINGLE_PROCESS')=='1')
 
             def check_console(message):
                 if message.type=='error':
@@ -153,8 +167,44 @@ with tempfile.TemporaryDirectory() as td:
             assert home.status==200
             assert status.value.status==200 and status.value.json()['configured'] is False
             expect(page.locator('#account')).to_be_visible()
+            page.emulate_media(reduced_motion='reduce')
+            for width,height in ((320,568),(390,844),(628,874),(768,1024),(820,900)):
+                page.set_viewport_size({'width':width,'height':height})
+                page.evaluate('window.scrollTo(0,document.body.scrollHeight)')
+                page.locator('#mobileStickyCta a').click()
+                expect(page.locator('#guestQuickInput')).to_be_focused()
+                expect(page.locator('#mobileStickyCta')).to_be_hidden()
+                expect(page.locator('#guestQuickForm')).to_be_in_viewport(ratio=0.99)
+                # A fragment link must scroll the document, never the hero's decorative layers.
+                assert page.locator('#guest').evaluate('e => e.scrollTop === 0'),width
+                if height>=844:
+                    expect(page.locator('#hero-title')).to_be_in_viewport(ratio=0.99)
+            page.set_viewport_size({'width':1360,'height':920})
+            for motion in ('no-preference','reduce'):
+                page.emulate_media(reduced_motion=motion)
+                # Let Chromium dispatch the media-query change before the next interaction.
+                page.evaluate('() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))')
+                # Rapid changes must leave one exact balance.
+                page.evaluate("""() => {
+                    for(const event of ['paid','refund','dispute','release'])
+                        document.querySelector('[data-event='+event+']').click();
+                }""")
+                expect(page.locator('#flow')).to_have_attribute('data-side','2')
+                expect(page.locator('#flow .party.current strong')).to_have_text('45 000 ₽')
+                if motion=='reduce':
+                    assert page.locator('#flow').evaluate('e => !e.getAnimations({subtree:true}).length')
+                page.locator('#restart').evaluate('b => b.click()')
+                expect(page.locator('#flow')).to_have_attribute('data-side','1')
+            page.emulate_media(reduced_motion='no-preference')
             page.locator('#account').click()
             page.locator('#authSwitch').click()
+            expect(page.locator('#displayName')).to_be_focused()
+            for width in (320,390,768,1360):
+                page.set_viewport_size({'width':width,'height':800})
+                assert page.locator('#loginDialog').evaluate('d => d.scrollWidth <= d.clientWidth'),width
+                expect(page.locator('#authSubmit')).to_be_visible()
+                check_account_close(page.locator('#loginDialog'))
+            page.locator('#displayName').fill('Покупатель с длинным именем')
             page.locator('#login').fill('browser52')
             page.locator('#password').fill('test-password-123')
             page.locator('#passwordConfirm').fill('test-password-456')
@@ -163,27 +213,85 @@ with tempfile.TemporaryDirectory() as td:
             page.locator('#passwordConfirm').fill('test-password-123')
             page.locator('#authSubmit').click()
             expect(page.locator('#start')).to_be_visible()
+            for width in (320,375,390,768):
+                page.set_viewport_size({'width':width,'height':800})
+                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),width
+                expect(page.locator('#catalogOpen')).to_be_in_viewport(ratio=0.99)
+                if width <= 390:
+                    assert page.evaluate("""() => {
+                        const rect = id => document.getElementById(id).getBoundingClientRect();
+                        return rect('business').right < rect('userBadge').left &&
+                               rect('userBadge').right < rect('theme').left;
+                    }"""),width
+            page.set_viewport_size({'width':1360,'height':920})
             page.locator('#start').click()
             assert page.locator('#quickIntent').evaluate(
                 'el => { const s = getComputedStyle(el); '
                 'return s.borderTopStyle !== "none" && s.borderTopColor !== "rgba(0, 0, 0, 0)"; }'
             ), '#quickIntent border invisible on workspace'
             page.locator('#quickIntent').fill('Незавершённое описание')
-            page.once('dialog',lambda dialog:dialog.dismiss())
             page.locator('#start').click()
+            expect(page.locator('.rg-prompt[open] button.secondary')).to_be_focused()
+            page.keyboard.press('Escape')
+            expect(page.locator('.rg-prompt')).to_have_count(0)
             expect(page.locator('#quickIntent')).to_have_value('Незавершённое описание')
             page.locator('#account').click()
             expect(page.locator('#guestQuickInput')).to_be_visible()
             expect(page.locator('#account')).to_have_text('Войти')
             expect(page.locator('#quickIntent')).to_have_value('')
+            palette = """() => ['--rg-bg','--rg-ink','--rg-accent','--rg-hero'].map(
+                name => getComputedStyle(document.body).getPropertyValue(name).trim())"""
+            home_colors = page.evaluate(palette)
             workspace=page.goto(base+'/advanced#workspace')
             assert workspace.status==200
+            assert page.evaluate(palette)==home_colors
+            for width,height in ((320,568),(740,390)):
+                page.set_viewport_size({'width':width,'height':height})
+                page.locator('[data-rg-open]').first.click()
+                expect(page.locator('#rgChatInput')).to_be_focused()
+                expect(page.locator('#rgChatClose')).to_be_in_viewport(ratio=0.99)
+                page.locator('#rgQuickToggle').click()
+                expect(page.locator('#rgQuickActions')).to_be_visible()
+                expect(page.locator('#rgChatClose')).to_be_in_viewport(ratio=0.99)
+                page.locator('#rgChatClose').click()
+                expect(page.locator('#rgChatPanel')).to_be_hidden()
+            page.set_viewport_size({'width':320,'height':800})
+            for view in ('quality','auditpanel','sim','deals','workspace'):
+                page.evaluate('view => { location.hash=view; }',view)
+                tab=page.locator(f'aside.nav a[data-view="{view}"]')
+                expect(tab).to_have_attribute('aria-current','page')
+                expect(tab).to_be_in_viewport(ratio=0.99)
+                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),view
+                assert page.locator('.page-heading').evaluate('el => el.offsetHeight < 320'),view
+                if view=='auditpanel':
+                    assert page.locator('#graph > div').evaluate_all(
+                        'nodes => new Set(nodes.map(n => n.offsetTop)).size === 1'
+                    ),'Audit outcomes wrap onto different lines'
+            page.locator('aside.nav').get_by_text('Автономные задачи', exact=True).click()
+            expect(page.locator('.rg-account-dialog')).to_be_visible()
+            expect(page.locator('#rgLoginTab')).to_have_attribute('aria-pressed','true')
+            expect(page.locator('#rgLoginTab')).to_be_hidden()
+            page.locator('#rgRegisterTab').click()
+            expect(page.locator('#rgAccountName')).to_be_focused()
+            expect(page.locator('#rgRegisterTab')).to_be_hidden()
+            check_account_close(page.locator('.rg-account-dialog'))
+            assert page.locator('.rg-account-dialog').evaluate('d => d.scrollWidth <= d.clientWidth')
+            page.locator('#rgLoginTab').click()
+            expect(page.locator('#rgPasswordRules')).to_be_hidden()
+            page.keyboard.press('Escape')
+            page.set_viewport_size({'width':1360,'height':920})
             expect(page.locator('#compileVerify')).to_be_visible()
             page.locator('#compileVerify').click()
             expect(page.locator('#readStatus')).not_to_contain_text('Черновик')
             page.goto(base+'/advanced#workspace')
             page.locator('#compileVerify').click()
             expect(page.locator('#overviewCheck')).to_have_text('Допущен')
+            for width in (768,820,980,1360):
+                page.set_viewport_size({'width':width,'height':850})
+                assert page.locator('#overviewState').evaluate(
+                    'el => el.scrollWidth <= el.clientWidth'
+                ),f'Contract status overflows at {width}px'
+            page.set_viewport_size({'width':1360,'height':920})
             assert has_visible_bg(page.locator('#check')), '#check button background is transparent'
             page.locator('[data-view="sim"]').click()
             page.locator('#timeout').click()
@@ -246,6 +354,11 @@ with tempfile.TemporaryDirectory() as td:
                 guest_page.goto(base + '/advanced#workspace')
                 guest_page.locator('#rgAccountOpen').click()
                 expect(guest_page.locator('#rgRegisterTab')).to_have_attribute('aria-pressed', 'true')
+                expect(guest_page.locator('#rgAccountProfile dl')).to_be_hidden()
+                guest_page.locator('#rgLogout').click()
+                expect(guest_page.locator('.rg-prompt[open]')).to_be_visible()
+                guest_page.keyboard.press('Escape')
+                expect(guest_page.locator('#rgLogout')).to_be_focused()
                 guest_page.locator('#rgLoginTab').click()
                 expect(guest_page.locator('#rgLoginTab')).to_have_attribute('aria-pressed', 'true')
             finally:

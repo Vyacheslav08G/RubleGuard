@@ -210,7 +210,7 @@ const RG_DICTIONARY = {
  "Вопрос GigaChat": "Question for GigaChat",
  "Отправить вопрос": "Send question",
  "Дорожка работы с контрактом": "Contract workflow",
- "Например, поставка оборудования": "E.g. equipment delivery",
+ "Поставка оборудования": "Equipment delivery",
  "Опишите, кому, сколько и при каком условии нужно заплатить": "Describe who to pay, how much, and under what condition",
  "Вид контракта": "Contract view",
  "Обзор условий": "Terms overview",
@@ -274,6 +274,9 @@ const RG_DICTIONARY = {
  "Перейти к конструктору": "Go to builder",
  "Открыть": "Open",
  "Удалить": "Delete",
+ "Удалить переход": "Remove transition",
+ "Быстрые действия": "Quick actions",
+ "Удалить вариант": "Remove option",
  "Проверяем подключение…": "Checking connection…",
  "Локальный режим · ключ не задан": "Local mode · key not configured",
  "Сервер недоступен": "Server unavailable",
@@ -290,7 +293,7 @@ const RG_DICTIONARY = {
  "Отправить": "Send",
  "Ожидаем…": "Waiting…",
  "История в этой вкладке передаётся с запросом. Не вводите ключи и персональные данные.": "Chat history in this tab is sent with requests. Do not enter keys or personal data.",
- "Перенести последнее описание в конструктор ↗": "Send last description to builder ↗",
+ "Перенести последнее описание в конструктор": "Send last description to builder",
  "Продолжить последнее описание в Studio ↗": "Continue last description in Studio ↗",
  "Локальный режим": "Local mode",
  "Ошибка соединения": "Connection error",
@@ -331,7 +334,7 @@ const RG_DICTIONARY = {
  "Светлая": "Light",
  "Тёмная": "Dark",
  "Закрыть": "Close",
- "Настройки общие для сайта и Studio в этом браузере.": "Settings are shared by the website and Studio in this browser.",
+ "Настройки действуют на всём сайте в этом браузере.": "Settings apply across the website in this browser.",
  "Сбросить настройки": "Reset settings",
  "Сравнить сценарии": "Compare scenarios",
  "Сравнение сценариев": "Scenario comparison",
@@ -393,7 +396,9 @@ const RG_DICTIONARY = {
  "RubleGuard — для экспертов (Лаборатория)": "RubleGuard — Expert Lab",
  "Для экспертов": "For experts",
  "Для экспертов · Лаборатория": "For experts · Lab",
- "← Проверить сделку": "← Check a deal",
+ "Проверить сделку": "Check a deal",
+ "Инструменты": "Tools",
+ "Метрики": "Metrics",
  "Режим эксперта · Песочница": "Expert mode · Sandbox",
  "Ещё": "More",
  "Как пользоваться расширенным режимом": "How to use advanced mode",
@@ -456,7 +461,7 @@ function element(el){if(el.closest(exclude))return;let saved=attrs.get(el)||{};f
 function translate(root=document.body){if(root.nodeType===3){textNode(root);return}if(root.nodeType!==1)return;element(root);const walk=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);while(walk.nextNode()){const n=walk.currentNode;n.nodeType===3?textNode(n):element(n)}}
 const initialTitle=document.title;function sync(){document.title=tr(initialTitle);document.documentElement.lang=pref.lang;document.body.dataset.rgFont=pref.font;document.body.dataset.rgSize=pref.size;translate();window.dispatchEvent(new CustomEvent('rg:preferences',{detail:{...pref}}))}
 function save(){try{localStorage.setItem(key,JSON.stringify(pref))}catch{}sync()}
-const dialog=document.createElement('dialog');dialog.className='rg-settings-dialog';dialog.innerHTML=`<div class="rg-setting-head"><div><small>RubleGuard</small><h2>Настройки</h2></div><button type="button" class="secondary" data-settings-close aria-label="Закрыть">×</button></div><p>Настройки общие для сайта и Studio в этом браузере.</p><div class="rg-setting-grid"><label>Язык интерфейса<select id="rgLanguage"><option value="ru">Русский</option><option value="en">English</option></select></label><label>Шрифт<select id="rgFont"><option value="system">Системный</option><option value="serif">С засечками</option><option value="mono">Моноширинный</option></select></label><label>Размер текста<select id="rgSize"><option value="small">Компактный</option><option value="normal">Стандартный</option><option value="large">Крупный</option><option value="xlarge">Очень крупный</option></select></label><label>Тема оформления<select id="rgAppearance"><option value="light">Светлая</option><option value="dark">Тёмная</option></select></label></div><div class="rg-setting-preview"><strong>RubleGuard Studio</strong><p>Программируемые платежи</p><span>150 000 ₽</span></div><div class="rg-setting-footer"><button type="button" class="secondary" id="rgResetSettings">Сбросить настройки</button><button type="button" data-settings-close>Закрыть</button></div>`;document.body.append(dialog);
+const dialog=document.createElement('dialog');dialog.className='rg-settings-dialog';dialog.innerHTML=`<div class="rg-setting-head"><div><small>RubleGuard</small><h2>Настройки</h2></div><button type="button" class="rg-close secondary" data-settings-close aria-label="Закрыть"></button></div><p>Настройки действуют на всём сайте в этом браузере.</p><div class="rg-setting-grid"><label>Язык интерфейса<select id="rgLanguage"><option value="ru">Русский</option><option value="en">English</option></select></label><label>Шрифт<select id="rgFont"><option value="system">Системный</option><option value="serif">С засечками</option><option value="mono">Моноширинный</option></select></label><label>Размер текста<select id="rgSize"><option value="small">Компактный</option><option value="normal">Стандартный</option><option value="large">Крупный</option><option value="xlarge">Очень крупный</option></select></label><label>Тема оформления<select id="rgAppearance"><option value="light">Светлая</option><option value="dark">Тёмная</option></select></label></div><div class="rg-setting-preview"><strong>RubleGuard</strong><p>Программируемые платежи</p><span>150 000 ₽</span></div><div class="rg-setting-footer"><button type="button" class="secondary" id="rgResetSettings">Сбросить настройки</button><button type="button" data-settings-close>Закрыть</button></div>`;document.body.append(dialog);
 const el=id=>document.getElementById(id),theme=el('siteTheme')||el('theme');
 function fill(){el('rgLanguage').value=pref.lang;el('rgFont').value=pref.font;el('rgSize').value=pref.size;el('rgAppearance').value=document.body.classList.contains('light')?'light':'dark'}
 el('rgSettingsOpen').onclick=()=>{fill();dialog.showModal()};dialog.querySelectorAll('[data-settings-close]').forEach(b=>b.onclick=()=>dialog.close());dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}});
