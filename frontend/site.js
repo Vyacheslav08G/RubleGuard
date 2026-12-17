@@ -1372,6 +1372,37 @@ const sampleButtons=[...picker.querySelectorAll('[data-preset]')];
 const workExamples=[...document.querySelectorAll('[data-work-preset]')];
 const originalLead=$('lead').textContent,originalHint=draft.placeholder;
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
+// Keep details native when motion is reduced or the browser lacks Web Animations.
+for(const answer of $('faq').querySelectorAll('details > .faq-answer')){
+ if(!answer.animate)continue;
+ const details=answer.parentElement,summary=details.querySelector('summary');
+ let current;
+ summary.addEventListener('click',event=>{
+  if(motion.matches||event.defaultPrevented)return;
+  event.preventDefault();
+  const start=details.open?answer.getBoundingClientRect().height:0;
+  const opening=!details.open||details.dataset.faqMotion==='closing';
+  current?.cancel();
+  details.open=true;
+  const end=opening?answer.getBoundingClientRect().height:0;
+  details.dataset.faqMotion=opening?'opening':'closing';
+  if(!opening&&answer.contains(document.activeElement))summary.focus({preventScroll:true});
+  // Closing waits for the slide; changing direction uses the currently visible height.
+  const animation=current=answer.animate([{height:start+'px'},{height:end+'px'}],{
+   duration:Math.abs(start-end)<1?0:opening?260:180,
+   easing:'cubic-bezier(.16,1,.3,1)',
+   fill:'both'
+  });
+  animation.onfinish=()=>{
+   if(current!==animation)return;
+   details.open=opening;
+   delete details.dataset.faqMotion;
+   current=null;
+   animation.cancel();
+  };
+ });
+ answer.addEventListener('focusin',()=>current?.finish());
+}
 const playing=new WeakMap();
 function feedback(el,frames,duration=240,delay=0,easing='cubic-bezier(.2,.8,.2,1)'){
  playing.get(el)?.cancel();
@@ -1481,10 +1512,10 @@ function showStep(index){
  const {title,amount,days,description}=sampleDeal();
  const sum=sampleRub(amount),deadline=days+' '+ruPlural(days,'день','дня','дней');
  const scenes=[
-  ['sheet',title,'<p class="quote">'+description+'</p><p>Укажите сумму, условие оплаты и срок возврата.</p>','Проверить условия'],
-  ['info','Нет срока возврата','<p>Если товар не придёт, деньги могут остаться в резерве.</p><p><strong>Как исправить</strong> — вернуть '+sum+', если за '+deadline+' нет подтверждения.</p>','Добавить срок и продолжить'],
-  ['checkIcon','Условия сделки','<dl><div><dt>Сумма</dt><dd>'+sum+'</dd></div><div><dt>Выплата</dt><dd>После приёмки</dd></div><div><dt>Возврат</dt><dd>Через '+deadline+'</dd></div></dl><p>Обе стороны подтверждают эти условия.</p>','К резерву'],
-  ['lock','Деньги в резерве','<p>До подтверждения покупки '+sum+' остаются в виртуальном резерве.</p><p>Выберите исход и посмотрите, кто получит деньги.</p>','Перейти к симулятору']
+  ['sheet',title,'<p class="quote">'+description+'</p><p>Напишите, сколько платите, когда продавец получит оплату и в каком случае деньги вернутся.</p>','Проверить условия'],
+  ['info','Не указан срок возврата','<p>Если товар не придёт, непонятно, когда вернуть деньги покупателю.</p><p><strong>В нашем примере:</strong> вернуть '+sum+', если за '+deadline+' покупатель не подтвердил получение.</p>','Добавить срок возврата'],
+  ['checkIcon','Что согласуют стороны','<dl><div><dt>Сумма</dt><dd>'+sum+'</dd></div><div><dt>Оплата</dt><dd>После подтверждения получения</dd></div><div><dt>Возврат</dt><dd>Через '+deadline+' без подтверждения</dd></div></dl><p>Покупатель и продавец согласуют эти условия.</p>','Посмотреть, где деньги'],
+  ['lock','Деньги пока отложены','<p>До подтверждения получения '+sum+' остаются в резерве. В этом примере сумма виртуальная, настоящие деньги никто не переводит.</p><p>Посмотрите, что было бы при доставке, возврате или споре.</p>','Попробовать на примере']
  ];
  const [icon,heading,body,action]=scenes[index];
  const first=!$('scene').hasChildNodes();
@@ -1508,12 +1539,12 @@ function simulate(event){
  const {title,amount,days}=sampleDeal();
  const sum=sampleRub(amount),deadline=days+' '+ruPlural(days,'день','дня','дней');
  const states={
-  locked:[1,'Деньги в резерве','Выберите событие, чтобы узнать, кому достанутся деньги.'],
-  paid:[2,'Продавец получил '+sum,'Покупатель подтвердил получение товара. Виртуальный резерв перечислен продавцу.'],
-  refund:[0,'Покупателю вернулись '+sum,'За '+deadline+' подтверждение не поступило. Сработал автоматический возврат.'],
-  dispute:[1,'Выплата приостановлена','Деньги останутся в резерве. Выберите, чем закончился спор.'],
-  release:[2,'Выплата по решению арбитра','Арбитр подтвердил исполнение сделки. Продавцу перечислены '+sum+'.'],
-  return:[0,'Возврат по решению арбитра','Арбитр решил спор в пользу покупателя. Покупателю вернулись '+sum+'.'],
+  locked:[1,'Деньги временно отложены','Это резерв: продавец ещё ничего не получил. Выберите событие, чтобы посмотреть, куда уйдёт виртуальная сумма.'],
+  paid:[2,'Продавец получил '+sum,'Покупатель подтвердил получение товара. Сумма перешла из резерва продавцу.'],
+  refund:[0,'Покупателю вернулись '+sum,'За '+deadline+' покупатель не подтвердил получение. По условиям примера деньги вернулись автоматически.'],
+  dispute:[1,'Деньги пока не переводятся','При споре сумма остаётся в резерве. В примере арбитр решает, кому её перечислить. Выберите, чем закончился спор.'],
+  release:[2,'Продавцу перечислены '+sum,'Арбитр решил, что продавец выполнил условия сделки.'],
+  return:[0,'Покупателю вернулись '+sum,'Арбитр решил спор в пользу покупателя.'],
   expiry:[0,'Срок рассмотрения истёк','Арбитр не принял решение вовремя. По условиям примера '+sum+' вернулись покупателю.']
  };
  const [side,heading,why]=states[event];

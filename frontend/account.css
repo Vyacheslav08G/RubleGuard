@@ -6,6 +6,8 @@
 
 body:is(.rg-home,.studio-page) dialog.rg-access {
   --inset: clamp(18px, 5vw, 30px);
+  /* Fade in place so the form and close target do not move on entry. */
+  translate: none;
   width: min(482px, calc(100vw - 24px));
   max-width: none;
   max-height: calc(100dvh - 28px);

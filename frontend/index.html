@@ -51,11 +51,11 @@
   <section id="guest" class="hero mint" aria-labelledby="hero-title">
     <h1 id="hero-title">Проверьте сделку<br>до оплаты</h1>
     <div class="art" aria-hidden="true"></div>
-    <p class="lead" id="lead">Узнайте, когда продавец получит деньги и&nbsp;как их вернуть, если товар не&nbsp;придёт.</p>
+    <p class="lead" id="lead">Посмотрите, когда продавец получит оплату и&nbsp;в&nbsp;каком случае покупателю вернут деньги.</p>
     <form id="guestQuickForm" novalidate>
       <div class="composer">
         <label class="sr-only" for="guestQuickInput">Описание сделки</label>
-        <textarea id="guestQuickInput" rows="3" maxlength="2000" aria-describedby="guestQuickHint guestQuickError" placeholder="Ноутбук за 45 000 ₽. Оплата после получения, возврат через 7 дней."></textarea>
+        <textarea id="guestQuickInput" rows="3" maxlength="2000" aria-describedby="guestQuickHint guestQuickError" placeholder="Ноутбук за 45 000 ₽. Оплата после получения. Если не доставят за 7 дней, вернуть деньги."></textarea>
         <div class="composer-actions">
           <button type="button" class="link" id="sample" aria-expanded="false" aria-controls="guestSamples"><svg><use href="#sheet"/></svg>Примеры</button>
           <div class="composer-tools">
@@ -79,11 +79,11 @@
         <p id="guestQuickError" class="rg-field-error" role="alert" hidden></p>
       </div>
     </form>
-    <p class="note" id="guestQuickHint"><svg><use href="#lock"/></svg>Учебный прототип · виртуальные расчёты без связи с&nbsp;Банком России. Не вводите личные данные.</p>
+    <p class="note" id="guestQuickHint"><svg><use href="#lock"/></svg>Учебный симулятор. Не переводит настоящие деньги и&nbsp;не связан с&nbsp;Банком России. Не вводите личные данные.</p>
   </section>
 
   <main id="main" tabindex="-1">
-    <p id="demoNotice" class="message" hidden>Локальный демо-режим: данные хранятся до&nbsp;перезапуска.</p>
+    <p id="demoNotice" class="message" hidden>Это пробный запуск. При перезапуске история может сброситься.</p>
     <div class="rg-status-bar">
       <p id="status" role="status" aria-live="polite" class="message"></p>
       <button id="statusRetry" class="quiet" type="button" hidden>Повторить</button>
@@ -223,9 +223,9 @@
  <section class="mint section" id="benefits">
   <h2>Чем поможет RubleGuard</h2>
   <div class="examples">
-   <button class="case" aria-haspopup="dialog" aria-controls="feature"><strong>Риски сделки</strong><small>Выясните, чего не хватает для возврата денег.</small><span><svg><use href="#arrow"/></svg></span><i class="case-art" aria-hidden="true"></i></button>
-   <button class="case" aria-haspopup="dialog" aria-controls="feature"><strong>Без сложных форм</strong><small>Опишите покупку своими словами. Уточним детали.</small><span><svg><use href="#arrow"/></svg></span><i class="case-art" aria-hidden="true"></i></button>
-   <button class="case" aria-haspopup="dialog" aria-controls="feature"><strong>Кто получит деньги</strong><small>Сравните выплату, возврат и спор на примере.</small><span><svg><use href="#arrow"/></svg></span><i class="case-art" aria-hidden="true"></i></button>
+   <button class="case" aria-haspopup="dialog" aria-controls="feature"><strong>Риски сделки</strong><small>Узнайте, что может помешать возврату денег.</small><span><svg><use href="#arrow"/></svg></span><i class="case-art" aria-hidden="true"></i></button>
+   <button class="case" aria-haspopup="dialog" aria-controls="feature"><strong>Своими словами</strong><small>Опишите, что покупаете или за какую работу платите.</small><span><svg><use href="#arrow"/></svg></span><i class="case-art" aria-hidden="true"></i></button>
+   <button class="case" aria-haspopup="dialog" aria-controls="feature"><strong>Кто получит деньги</strong><small>Сравните, что будет, если товар пришёл, не пришёл или возник спор.</small><span><svg><use href="#arrow"/></svg></span><i class="case-art" aria-hidden="true"></i></button>
   </div>
  </section>
  <section class="mint section guide" id="how" aria-labelledby="howTitle">
@@ -235,7 +235,7 @@
     <button aria-pressed="true" aria-controls="scene"><b>1</b><span>Опишите сделку</span><small>Сделка</small></button>
     <button aria-pressed="false" aria-controls="scene"><b>2</b><span>Проверьте риски</span><small>Риски</small></button>
     <button aria-pressed="false" aria-controls="scene"><b>3</b><span>Согласуйте условия</span><small>Условия</small></button>
-    <button aria-pressed="false" aria-controls="scene"><b>4</b><span>Сравните исходы</span><small>Итог</small></button>
+    <button aria-pressed="false" aria-controls="scene"><b>4</b><span>Сравните варианты</span><small>Итог</small></button>
    </div>
    <div class="stage">
     <div id="scene" aria-live="polite" aria-atomic="true"></div>
@@ -278,13 +278,38 @@
    </div>
   </div>
  </section>
- <section class="mint section questions" id="faq">
-  <h2>Частые вопросы</h2>
-  <div>
-   <details><summary>Что проверяет RubleGuard?</summary><p>Сервис проверяет условия выплаты и возврата и показывает возможные исходы. Личность продавца он не проверяет.</p></details>
-   <details><summary>Деньги действительно спишутся?</summary><p>Нет. Все суммы виртуальные. У сервиса нет доступа к вашим счетам, и он не запрашивает реквизиты.</p></details>
-   <details><summary>Что делать, если срок возврата не указан?</summary><p>Согласуйте срок со второй стороной и добавьте его в описание сделки. Затем повторите проверку.</p></details>
-   <details><summary>Где хранятся мои проверки?</summary><p><span id="guestHistoryHint">После первой проверки в шапке появится значок часов «Мои проверки».</span><span id="userHistoryHint" hidden><a id="faqHistoryLink" href="#historyDrawer">Открыть «Мои проверки»</a>.</span> <span id="guestHistoryNote">Чтобы сохранить гостевые проверки, создайте аккаунт.</span> В локальном деморежиме данные доступны до перезапуска сервера.</p></details>
+ <section class="mint section questions" id="faq" aria-labelledby="faqTitle">
+  <h2 id="faqTitle">Частые вопросы</h2>
+  <div class="faq-grid">
+   <details>
+    <summary>Что проверяет RubleGuard?</summary>
+    <div class="faq-answer">
+     <p>RubleGuard проверяет, понятно ли из условий, когда продавец получит оплату и когда покупателю вернут деньги. Личность продавца сервис не проверяет.</p>
+     <p>Например, для ноутбука за 45&nbsp;000&nbsp;₽ можно проверить условие «оплата после подтверждения получения покупателем» и посмотреть, что будет, если ноутбук не доставят за 7 дней.</p>
+    </div>
+   </details>
+   <details>
+    <summary>Деньги действительно спишутся?</summary>
+    <div class="faq-answer">
+     <p>Нет. Все суммы виртуальные: сервис не списывает и не переводит настоящие деньги.</p>
+     <p>«В резерве» значит, что в примере сумма пока не выплачена продавцу и не возвращена покупателю. RubleGuard не имеет доступа к вашим счетам и не связан с Банком России.</p>
+     <p><a href="#simulator">Посмотреть выплату и возврат в симуляторе</a></p>
+    </div>
+   </details>
+   <details>
+    <summary>Что делать, если срок возврата не указан?</summary>
+    <div class="faq-answer">
+     <p>Договоритесь с продавцом, сколько ждать доставки или выполнения работ, и добавьте в описание, когда деньги должны вернуться.</p>
+     <p>Например: «Если покупатель не подтвердит получение в течение 7 дней, деньги возвращаются ему». Затем повторите проверку, чтобы увидеть, как сработает это условие.</p>
+    </div>
+   </details>
+   <details>
+    <summary>Где хранятся мои проверки?</summary>
+    <div class="faq-answer">
+     <p><span id="guestHistoryHint">После первой проверки вверху страницы появится значок часов «Мои проверки».</span><span id="userHistoryHint" hidden>Нажмите на значок часов вверху страницы или <a id="faqHistoryLink" href="#historyDrawer">откройте «Мои проверки» здесь</a>.</span></p>
+     <p id="guestHistoryNote">Без аккаунта проверки видны только в этом браузере. После сброса гостевого режима история станет недоступна. Чтобы сохранить историю, создайте аккаунт.</p>
+    </div>
+   </details>
   </div>
  </section>
 
@@ -334,7 +359,7 @@
       <div class="rg-footer-bottom">
         <div class="rg-footer-copy">
           <span class="rg-footer-brand">RubleGuard</span>
-          <span>Виртуальная песочница. Подключения к&nbsp;Банку России&nbsp;нет.</span>
+          <span>Все суммы виртуальные. Сервис не связан с&nbsp;Банком России.</span>
         </div>
       </div>
     </div>
