@@ -202,20 +202,31 @@ if($('arbiterRefund'))$('arbiterRefund').onclick=()=>step('arbiter_refund');
 $('reset').onclick=()=>{simEpoch++;reset();};
 
 $('bench').onclick=async()=>{
+ const button=$('bench'),results=$('benchmarkResults'),rows=$('rows');
+ if(button.disabled)return;
+ button.disabled=true;
+ results.hidden=true;
+ rows.replaceChildren();
+ $('score').className='notice';
+ $('score').textContent='Запускаем тестовый набор…';
+ window.dispatchEvent(new Event('rg:benchmark-start'));
  try{
-  const r=await api('benchmark');
-  message('score',`${r.correct} / ${r.total} верных вердиктов. Свойства: ${r.property_passed}/${r.property_checks}. Интервью: ${r.interviews_correct}/${r.total}.`,r.correct===r.total);
-  $('rows').replaceChildren();
+  const r=await api('benchmark'),table=document.createDocumentFragment();
   for(const x of r.rows){
    const tr=document.createElement('tr');
    for(const s of [x.kind,({circular:'Круговая блокировка',contradiction:'Противоречие',no_exit:'Без выхода'}[x.trap]||x.trap||'Норма'),x.correct?'✓ Верно':'Ошибка']){
     const td=document.createElement('td');td.textContent=s;tr.append(td);
    }
-   $('rows').append(tr);
+   table.append(tr);
   }
+  rows.append(table);
   window.__rgLastBenchmark=r;
   window.dispatchEvent(new CustomEvent('rg:benchmark',{detail:r}));
+  results.hidden=false;
+  message('score',`${r.correct} / ${r.total} верных вердиктов. Свойства: ${r.property_passed}/${r.property_checks}. Интервью: ${r.interviews_correct}/${r.total}.`,r.correct===r.total);
  }catch(e){
   message('score',e.message,false);
+ }finally{
+  button.disabled=false;
  }
 };

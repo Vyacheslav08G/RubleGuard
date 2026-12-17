@@ -1,10 +1,41 @@
 const views={workspace:['builder','editor'],sim:['sim'],auditpanel:['auditpanel'],quality:['quality'],deals:['deals']};
-function revealActiveTab() {
-  const tab = document.querySelector('aside.nav a.active');
-  if (tab && matchMedia('(max-width: 760px)').matches) {
-    tab.scrollIntoView({block:'nearest', inline:'nearest', behavior:'instant'});
-  }
+const labNav = $('labNav');
+const labNavMore = $('labNavMore');
+const compactLabNav = matchMedia('(max-width: 760px)');
+let labNavDirection = 1;
+
+function updateLabNavControl() {
+  if (!compactLabNav.matches) return;
+  const maxScroll = labNav.scrollWidth - labNav.clientWidth;
+  const hasPrevious = labNav.scrollLeft > 1;
+  const hasNext = labNav.scrollLeft < maxScroll - 1;
+  labNavMore.disabled = !hasPrevious && !hasNext;
+  labNav.toggleAttribute('data-scroll-start', hasPrevious);
+  labNav.toggleAttribute('data-scroll-end', hasNext);
+  if (!hasPrevious) labNavDirection = 1;
+  else if (!hasNext) labNavDirection = -1;
+  labNavMore.toggleAttribute('data-backward', labNavDirection < 0);
 }
+
+function revealActiveTab() {
+  const tab = labNav.querySelector('a.active');
+  if (!tab || !compactLabNav.matches) return;
+  const frame = labNav.getBoundingClientRect();
+  const link = tab.getBoundingClientRect();
+  const left = frame.left + 6, right = frame.right - 6;
+  if (link.left < left) labNav.scrollLeft += link.left - left;
+  else if (link.right > right) labNav.scrollLeft += link.right - right;
+  updateLabNavControl();
+}
+
+labNav.addEventListener('scroll', updateLabNavControl, {passive:true});
+labNavMore.addEventListener('click', () => {
+  labNav.scrollBy({
+    left: labNavDirection * Math.floor(labNav.clientWidth * .85),
+    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+  });
+});
+window.addEventListener('rg:preferences', revealActiveTab);
 
 function route() {
   const hash = location.hash.slice(1);
@@ -48,6 +79,30 @@ $('goSim').onclick=()=>{if(!contract){draftNotice('Сначала верифиц
 function updateHeader(){const key=location.hash.slice(1)||'workspace';$('headerView').textContent=({workspace:'Конструктор',sim:'Симулятор',auditpanel:'Безопасность',quality:'Метрики',deals:'Мои сделки'})[key]||'Конструктор'}window.addEventListener('hashchange',updateHeader);updateHeader();
 function polishView(){const isWorkspace=!location.hash||location.hash==='#workspace';document.querySelector('.viewtools').hidden=!isWorkspace;document.querySelector('.draft-status').hidden=!isWorkspace;document.querySelector('.overview').hidden=!isWorkspace;}
 window.addEventListener('hashchange',polishView);polishView();
+
+const viewtoolsMenu = document.querySelector('.viewtools-menu');
+const viewtoolsToggle = viewtoolsMenu.querySelector('summary');
+function closeViewtools(restoreFocus = false) {
+  if (!viewtoolsMenu.open) return;
+  viewtoolsMenu.open = false;
+  if (restoreFocus) viewtoolsToggle.focus();
+}
+viewtoolsMenu.addEventListener('click', event => {
+  if (event.target.closest('.viewtools-dropdown button')) closeViewtools(true);
+}, {capture:true});
+viewtoolsMenu.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !viewtoolsMenu.open) return;
+  event.preventDefault();
+  event.stopPropagation();
+  closeViewtools(true);
+});
+document.addEventListener('click', event => {
+  if (!viewtoolsMenu.contains(event.target)) closeViewtools();
+});
+document.addEventListener('focusin', event => {
+  if (!viewtoolsMenu.contains(event.target)) closeViewtools();
+});
+window.addEventListener('hashchange', () => closeViewtools());
 function updateAmount(){const n=Number($('amount').value);$('dealSummary').textContent=Number.isFinite(n)&&n>0?n.toLocaleString('ru-RU')+' ₽':'—';}
 const themeObserver=new MutationObserver(()=>{$('theme').textContent=document.body.classList.contains('light')?'Тёмная тема':'Светлая тема'});themeObserver.observe(document.body,{attributes:true,attributeFilter:['class']});$('theme').textContent=document.body.classList.contains('light')?'Тёмная тема':'Светлая тема';
 

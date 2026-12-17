@@ -10,3 +10,41 @@
 .ag-results .ag-step p{max-width:70ch}
 .ag-results .ag-summary strong{overflow-wrap:anywhere}
 @media (max-width:760px){.studio-page .nav{overflow-x:auto;overflow-y:hidden}.index-page .hero .actions{gap:8px}.index-page .hero .actions>*{max-width:100%}}
+
+/* A compact, persistent title bar keeps the exit reachable below a long report. */
+body dialog.rg-agent-dialog[open] {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: min(1000px, calc(100% - 24px));
+  max-width: none;
+  max-height: min(92vh, calc(100dvh - 24px));
+  overflow: hidden;
+  padding: 0;
+}
+body dialog.rg-agent-dialog[open] .ag-head {
+  position: static;
+  flex: none;
+  display: flex;
+  height: auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 12px clamp(12px, 2.4vw, 24px);
+  border: 0;
+  border-bottom: 1px solid var(--rg-border);
+  border-radius: 0;
+  background: var(--rg-surface);
+}
+body dialog.rg-agent-dialog[open] .ag-head h2 {
+  margin: 0;
+  color: var(--rg-ink);
+  font: 600 clamp(18px, 2vw, 24px)/1.2 var(--rg-font);
+  letter-spacing: -.025em;
+}
+body dialog.rg-agent-dialog #agClose { position: static; flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; }
+.ag-dialog-body { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 clamp(12px, 2.4vw, 24px) 20px; }
+.ag-intro { margin: 14px 0; color: var(--rg-ink-muted); line-height: 1.5; }
+.rg-agent-dialog .ag-warning { color: var(--rg-warn-ink) !important; }
+@media (max-width:540px) { body dialog.rg-agent-dialog[open] .ag-head { padding-block: 6px; } }

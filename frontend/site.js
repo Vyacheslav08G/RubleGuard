@@ -274,10 +274,11 @@ function updateStepper(t){
   li.setAttribute('aria-current',n===step?'step':'false');
  }
 }
-function clearWorkspace(keepInvite=false){stopVoice();refreshSeq++;tasks=[];selected=null;interviewInlineNotice=null;activeDeliveryCodes.clear();followupHistory.clear();if(!keepInvite){saveSharedInvite(null);clearRgSessionStorage()}else sharedInvite=null;newConversation=false;archiveOffset=0;renderedTaskId=null;renderedTaskSignature=null;renderedHistorySignature=null;summaryCache.clear();$('quickIntent').value=$('quickFile').value=$('watchDraft').value='';$('watchName').value='Контракт для аудита';$('watchEnabled').checked=false;$('watchBadge').textContent='Выключен';$('watchMode').value='offline';$('taskView').value='active';$('archiveNext').hidden=$('archivePrev').hidden=true;$('watchPanel').open=false;resetPresets();guestPrevDraft=workPrevDraft=null;$('guestUndoPreset').hidden=$('workUndoPreset').hidden=true;$('historySummary').textContent='Мои сделки (0)';updateFileStatus();$('tasks').replaceChildren();$('detail').replaceChildren();$('detail').hidden=true;$('empty').hidden=false;$('sourceToken').value='';if($('sourceDialog').open)$('sourceDialog').close();updateStepper(null)}
+function clearWorkspace(keepInvite=false){stopVoice();refreshSeq++;tasks=[];selected=null;interviewInlineNotice=null;activeDeliveryCodes.clear();followupHistory.clear();if(!keepInvite){saveSharedInvite(null);clearRgSessionStorage()}else sharedInvite=null;newConversation=false;archiveOffset=0;renderedTaskId=null;renderedTaskSignature=null;renderedHistorySignature=null;summaryCache.clear();$('quickIntent').value=$('quickFile').value=$('watchDraft').value='';$('watchName').value='Контракт для аудита';$('watchEnabled').checked=false;$('watchBadge').textContent='Выключен';$('watchMode').value='offline';$('taskView').value='active';$('archiveNext').hidden=$('archivePrev').hidden=true;$('watchPanel').open=false;resetPresets();guestPrevDraft=workPrevDraft=null;$('guestUndoPreset').hidden=$('workUndoPreset').hidden=true;$('historySummary').textContent='Мои проверки (0)';updateFileStatus();$('tasks').replaceChildren();$('detail').replaceChildren();$('detail').hidden=true;$('empty').hidden=false;$('sourceToken').value='';if($('sourceDialog').open)$('sourceDialog').close();updateStepper(null)}
 let syncSticky=()=>{};
 async function refreshUser(){const account=await api('/api/account/me');if(user?.id!==account.user?.id)clearWorkspace(!user&&!!account.user);user=account.user;emailRequired=!!account.email_required;document.body.classList.toggle('rg-signed-in',!!user);$('agent').hidden=!user;$('account').textContent=!user?'Войти':user.guest?'Сбросить':'Выйти';
  $('account').title=!user?'':user.guest?'Сбросить гостевую сессию':'Выйти из аккаунта '+user.login;
+ $('guestHistoryHint').hidden=!!user;$('userHistoryHint').hidden=!user;$('guestHistoryNote').hidden=!!user&&!user.guest;
  const badge=$('userBadge');badge.hidden=!user;if(user){badge.textContent=user.guest?'Гость':(user.name||user.login);badge.dataset.guest=String(!!user.guest);badge.title=user.guest?'Временная гостевая сессия':(user.login||'')}
  $('guest').hidden=!!user;$('work').hidden=!user;$('guestBanner').hidden=!user?.guest;const stickyLink=$('mobileStickyCta').querySelector('a');if(stickyLink)stickyLink.setAttribute('href',user?'#agent':'#guestQuickInput');syncSticky();if(user){await refresh(true);await refreshWatch(true)}else{clearWorkspace();$('watchHistory').replaceChildren();$('watchSummary').textContent='';$('sourceToken').value='';if($('sourceDialog').open)$('sourceDialog').close();$('tasks').replaceChildren();$('detail').replaceChildren();$('detail').hidden=true;$('empty').hidden=false}}
 const riskCopy={
@@ -378,16 +379,23 @@ function verdictCard(host,t){
  card.append(statusIcon(icon),body);
  host.append(card);
 }
-function showTerms(host,t,recipient='buyer'){
+function showTerms(host,t,recipient='buyer',demoSeconds=0){
  const box=E('section',undefined,'rg-result-section');
- box.append(E(recipient==='buyer'?'h4':'h2','Что произойдёт с деньгами'));
+ const buyer=recipient==='buyer',amount=rub(t.amount);
+ box.append(E(buyer?'h4':'h2','Что произойдёт с деньгами'));
  const meta=E('div',undefined,'rg-outcomes-meta');
- for(const item of [kinds[t.kind]||'Сделка',rub(t.amount),'Срок '+t.deadline+' дн.','Подтверждает: '+(roles[t.kind]||'Покупатель')])meta.append(E('span',item));
+ const deadline='Срок '+t.deadline+' дн.'+(demoSeconds?' · В демо '+demoSeconds+' сек.':'');
+ for(const item of [kinds[t.kind]||'Сделка',amount,deadline])meta.append(E('span',item));
+ if(buyer)meta.append(E('span','Подтверждает: '+(roles[t.kind]||'Покупатель')));
  const list=E('ol',undefined,'rg-timeline');
- const rows=[
-  ['1','Резерв '+rub(t.amount),'Средства удерживаются в песочнице до выполнения условия сделки.'],
-  ['✓','При подтверждении до срока → продавцу '+rub(t.amount),payoutConditions[t.kind]],
-  ['↺','Если срок истёк → возврат '+rub(t.amount)+(recipient==='buyer'?' вам':' покупателю'),'Возврат срабатывает автоматически, если подтверждение не поступило.']
+ const rows=buyer?[
+  ['1','Резерв '+amount,'Средства удерживаются в песочнице до выполнения условия сделки.'],
+  ['✓','При подтверждении до срока → продавцу '+amount,payoutConditions[t.kind]],
+  ['↺','Если срок истёк → возврат '+amount+' вам','Возврат срабатывает автоматически, если подтверждение не поступило.']
+ ]:[
+  ['1','Вся сумма поступит в резерв','В песочнице она удерживается до выполнения условия сделки.'],
+  ['✓','При подтверждении в срок — продавцу',payoutConditions[t.kind]],
+  ['↺','Без подтверждения в срок — покупателю','Средства вернутся автоматически.']
  ];
  for(const [dot,heading,desc] of rows){
   const li=E('li'),info=E('div');
@@ -428,20 +436,19 @@ function addSellerAuthButtons(actions,invite,allowGuest=true){
  actions.append(sellerAction('Войти в аккаунт продавца',()=>{registration=false;openAuth(false)}));
 }
 
+function showAgreementFingerprint(value=''){
+ const details=$('agreementFingerprint'),hash=$('agreementHash');
+ if(hash.textContent!==value)details.open=false;
+ hash.textContent=value;
+ details.hidden=!value;
+}
+
 function showSellerAgreement(invite,{contract,agreement,monitor,same_session,authenticated,is_bound_seller}){
  const content=$('agreementContent'),actions=$('agreementActions');
  content.replaceChildren();
  actions.replaceChildren();
- showTerms(content,contract,'seller');
- content.append(E('p','Срок по договору: '+contract.deadline+' дн.','muted'));
- if(agreement.agreed_seconds){
-  content.append(E('p','Учебный таймер песочницы: '+agreement.agreed_seconds+' сек. (ускорение вместо дней).','muted'));
- }
- if(agreement.sha256){
-  const details=disclosure('Отпечаток проверенных условий');
-  details.append(E('code',agreement.sha256));
-  content.append(details);
- }
+ showTerms(content,contract,'seller',agreement.agreed_seconds);
+ showAgreementFingerprint(agreement.sha256);
  let status;
  if(monitor?.state==='paid')status='Виртуальные средства выплачены продавцу.';
  else if(monitor?.state==='refunded')status='Виртуальные средства возвращены покупателю.';
@@ -458,7 +465,7 @@ function showSellerAgreement(invite,{contract,agreement,monitor,same_session,aut
   status='Для подтверждения условий войдите как продавец в 1 клик или под своим аккаунтом.';
   addSellerAuthButtons(actions,invite);
  }else if(agreement.status==='invited'){
-  status='Сверьте сумму, срок и правила выплаты. При споре арбитр может вернуть виртуальный резерв покупателю или выплатить продавцу.';
+  status='Сверьте условия. При споре арбитр решит: вернуть резерв покупателю или выплатить продавцу.';
   actions.append(
    sellerAction('Принять условия',()=>runInvitation(invite,'decision',{accept:true}),true),
    sellerAction('Отклонить',()=>runInvitation(invite,'decision',{accept:false}))
@@ -467,7 +474,7 @@ function showSellerAgreement(invite,{contract,agreement,monitor,same_session,aut
   status=agreement.shipped_at?shipmentLabel(contract.kind,true):'Обе стороны согласились. Покупатель может запустить резерв.';
   if(monitor?.state==='locked'&&!agreement.shipped_at){
    const leftSec=Math.max(0,Math.round(monitor.due-Date.now()/1000));
-   status='Виртуальные средства в резерве. Срок по договору: '+contract.deadline+' дн. · Учебный таймер: осталось '+leftSec+' сек. (до '+new Date(monitor.due*1000).toLocaleTimeString()+').';
+   status='Виртуальные средства в резерве. По учебному таймеру осталось '+leftSec+' сек. (до '+new Date(monitor.due*1000).toLocaleTimeString()+').';
    if(is_bound_seller){
     actions.append(sellerAction(shipmentLabel(contract.kind,false),()=>runInvitation(invite,'shipped'),true));
    }else{
@@ -484,7 +491,6 @@ function showArbitration(invite,{contract,state,due,shipped_at}){
  const content=$('agreementContent'),actions=$('agreementActions');
  content.replaceChildren();actions.replaceChildren();
  showTerms(content,contract,'arbiter');
- content.append(E('p','Срок по договору: '+contract.deadline+' дн.','muted'));
  if(shipped_at!==undefined){
   content.append(E('p',shipped_at?'Продавец отметил отправку/исполнение до спора.':'Продавец пока не отмечал отправку/исполнение.','muted'));
  }
@@ -557,6 +563,7 @@ function openInvitation(){
  invitationBusy=false;
  $('agreementContent').replaceChildren();
  $('agreementActions').replaceChildren();
+ showAgreementFingerprint();
  if(!show)return;
  $('agreementTitle').textContent=isArbitration?'Разбор спора':'Согласие продавца';
  $('agreementTitle').focus();
@@ -585,7 +592,7 @@ async function mayNavigate(){
 }
 function disclosure(title){const d=E('details');d.append(E('summary',title));return d}
 function jsonBox(host,title,value){let d=E('details');d.append(E('summary',title),E('pre',JSON.stringify(value,null,2)));host.append(d)}
-async function refresh(force=false){if(!user||voiceBusy())return;if(!force&&busy)return;let id=user.id,seq=++refreshSeq;let result;try{result=await api($('taskView').value==='archive'?'/api/account/agent-tasks/archive?offset='+archiveOffset:'/api/account/agent-tasks')}catch(e){if(e.status===401&&user&&user.id===id){stopVoice();user=null;tasks=[];renderedHistorySignature=null;summaryCache.clear();selected=null;await refreshUser();return}throw e}if(!user||user.id!==id||seq!==refreshSeq||voiceBusy()||(!force&&busy))return;tasks=result.tasks;$('historySummary').textContent='Мои сделки ('+tasks.length+')';$('archiveNext').hidden=$('taskView').value!=='archive'||tasks.length<100;$('archivePrev').hidden=$('taskView').value!=='archive'||archiveOffset===0;if(!newConversation&&!tasks.some(t=>t.id===selected))selected=tasks[0]?.id||null;let t=tasks.find(t=>t.id===selected);const historySignature=JSON.stringify([selected,tasks.map(a=>[a.id,a.status,a.terms?.kind,a.proposal?.kind,a.origin?.kind])]);if(historySignature!==renderedHistorySignature){renderedHistorySignature=historySignature;$('tasks').replaceChildren();for(const a of tasks){let b=E('button',kinds[a.terms?.kind||a.proposal?.kind]||'Новая сделка','task-item'+(a.id===selected?' active':''));b.append(E('small',(a.origin?.kind==='proactive'?'Автоаудит · ':'')+(states[a.status]||a.status)));b.onclick=async()=>{if(a.id===selected&&!newConversation){focusDeal();return}if(!await mayNavigate())return;stopVoice();$('quickIntent').value=$('quickFile').value='';resetPresets('[data-work-preset]');workPrevDraft=null;$('workUndoPreset').hidden=true;updateFileStatus();newConversation=false;selected=a.id;refresh(true).then(focusDeal).catch(e=>msg(e.message,true))};$('tasks').append(b)}}const signature=t?JSON.stringify(t):null;const editing=$('detail').contains(document.activeElement)&&document.activeElement?.matches('textarea:not([readonly]),input:not([readonly]),select')||Array.from($('detail').querySelectorAll('textarea')).some(el=>el.value.trim());if(!force&&editing&&renderedTaskId===t?.id)return;if(force||(t?(renderedTaskId!==t.id||renderedTaskSignature!==signature):$('empty').hidden))render(t)}
+async function refresh(force=false){if(!user||voiceBusy())return;if(!force&&busy)return;let id=user.id,seq=++refreshSeq;let result;try{result=await api($('taskView').value==='archive'?'/api/account/agent-tasks/archive?offset='+archiveOffset:'/api/account/agent-tasks')}catch(e){if(e.status===401&&user&&user.id===id){stopVoice();user=null;tasks=[];renderedHistorySignature=null;summaryCache.clear();selected=null;await refreshUser();return}throw e}if(!user||user.id!==id||seq!==refreshSeq||voiceBusy()||(!force&&busy))return;tasks=result.tasks;$('historySummary').textContent='Мои проверки ('+tasks.length+')';$('archiveNext').hidden=$('taskView').value!=='archive'||tasks.length<100;$('archivePrev').hidden=$('taskView').value!=='archive'||archiveOffset===0;if(!newConversation&&!tasks.some(t=>t.id===selected))selected=tasks[0]?.id||null;let t=tasks.find(t=>t.id===selected);const historySignature=JSON.stringify([selected,tasks.map(a=>[a.id,a.status,a.terms?.kind,a.proposal?.kind,a.origin?.kind])]);if(historySignature!==renderedHistorySignature){renderedHistorySignature=historySignature;$('tasks').replaceChildren();for(const a of tasks){let b=E('button',kinds[a.terms?.kind||a.proposal?.kind]||'Новая сделка','task-item'+(a.id===selected?' active':''));b.append(E('small',(a.origin?.kind==='proactive'?'Автоаудит · ':'')+(states[a.status]||a.status)));b.onclick=async()=>{if(a.id===selected&&!newConversation){focusDeal();return}if(!await mayNavigate())return;stopVoice();$('quickIntent').value=$('quickFile').value='';resetPresets('[data-work-preset]');workPrevDraft=null;$('workUndoPreset').hidden=true;updateFileStatus();newConversation=false;selected=a.id;refresh(true).then(focusDeal).catch(e=>msg(e.message,true))};$('tasks').append(b)}}const signature=t?JSON.stringify(t):null;const editing=$('detail').contains(document.activeElement)&&document.activeElement?.matches('textarea:not([readonly]),input:not([readonly]),select')||Array.from($('detail').querySelectorAll('textarea')).some(el=>el.value.trim());if(!force&&editing&&renderedTaskId===t?.id)return;if(force||(t?(renderedTaskId!==t.id||renderedTaskSignature!==signature):$('empty').hidden))render(t)}
 async function uploadDocument(file,message,mode){
  if(!file||file.size<1||file.size>512*1024)throw Error('Выберите файл до 512 КБ.');
  const bytes=new Uint8Array(await file.arrayBuffer());let binary='';
@@ -1333,7 +1340,7 @@ if('IntersectionObserver' in window){
  const heroEl=document.querySelector('.hero');
  const agentEl=$('agent');
  let heroVisible=true,agentVisible=false;
- const updateSticky=()=>{sticky.hidden=(user?true:heroVisible)||agentVisible||catalog.open||$('loginDialog').open};
+ const updateSticky=()=>{sticky.hidden=!!user||heroVisible||agentVisible};
  syncSticky=updateSticky;
  const stickyObs=new IntersectionObserver(entries=>{
   for(const entry of entries){
@@ -1405,6 +1412,7 @@ $('guestLogin').onclick=()=>{
  setTimeout(()=>target.classList.remove('rg-pulse-highlight'),1400);
  window.rgNotify?.('Показан список сделок ('+tasks.length+')');
 };
+$('faqHistoryLink').onclick=e=>{if(user){e.preventDefault();$('guestLogin').click()}};
 $('attach').onclick=()=>$('guestFile').click();
 function toggleExamples(show){
  picker.hidden=!show;

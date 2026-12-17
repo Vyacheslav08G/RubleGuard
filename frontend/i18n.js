@@ -397,6 +397,13 @@ const RG_DICTIONARY = {
  "Для экспертов": "For experts",
  "Для экспертов · Лаборатория": "For experts · Lab",
  "Проверить сделку": "Check a deal",
+ "Прокрутить разделы лаборатории": "Scroll through lab sections",
+ "На главную RubleGuard": "RubleGuard home",
+ "Таблица синтетических сценариев": "Synthetic scenarios table",
+ "Запустите тестовый набор, чтобы увидеть вердикты и графики.": "Run the benchmark to see verdicts and charts.",
+ "Запускаем тестовый набор…": "Running the benchmark…",
+ "Загружаем сделки…": "Loading deals…",
+ "Не удалось загрузить сделки. Обновите страницу.": "Could not load deals. Refresh the page to try again.",
  "Инструменты": "Tools",
  "Метрики": "Metrics",
  "Режим эксперта · Песочница": "Expert mode · Sandbox",
@@ -453,7 +460,7 @@ const key='rg-preferences-v13',defaults={lang:'ru',font:'system',size:'normal'};
 let pref={...defaults};try{pref={...defaults,...JSON.parse(localStorage.getItem(key)||'{}')}}catch{}
 if(!['ru','en'].includes(pref.lang))pref.lang='ru';
 const tr=s=>{const raw=String(s),t=raw.trim();if(pref.lang!=='en')return raw;let v=RG_DICTIONARY[t];if(!v){const patterns=[[/^Найдено: (\d+)$/,'Found: $1'],[/^Возврат через (\d+) дн\.$/,'Refund after $1 d.'],[/^Возврат через (\d+) дней$/,'Refund after $1 days'],[/^Срок в DSL: (\d+) дн\. Проверьте наличие правила возврата\.$/,'DSL deadline: $1 d. Ensure a refund rule exists.'],[/^Верных решений: (\d+) из (\d+)$/,'Correct decisions: $1 of $2'],[/^Допущено \/ отклонено · (\d+) синтетических сделок$/,'Approved / rejected · $1 synthetic deals'],[/^Ключ настроен · (.+)$/,'Key configured · $1'],[/^(\d+) \/ (\d+) верных вердиктов\. Свойства: (\d+)\/(\d+)\. Интервью: (\d+)\/(\d+)\.$/,'$1 / $2 correct verdicts. Properties: $3/$4. Interviews: $5/$6.'],[/^(\d+) \/ (\d+) верных вердиктов \((.+)\)$/,'$1 / $2 correct verdicts ($3)']];for(const [r,f] of patterns)if(r.test(t)){v=t.replace(r,f);break}}return v===undefined?raw:raw.replace(t,()=>v)};
-window.RG={t:tr,language:()=>pref.lang};
+window.RG={t:tr,language:()=>pref.lang,addStrings:entries=>Object.assign(RG_DICTIONARY,entries)};
 // Only UI chrome is translated. User-entered names, raw DSL, logs and AI answers stay untouched.
 const original=new WeakMap(),attrs=new WeakMap();const exclude='script,style,textarea,pre,code,#rgChatLog .rg-chat-msg,#dealRows .deal-label strong,[data-rg-user-content]';
 function textNode(n){if(!n.parentElement||n.parentElement.closest(exclude))return;const now=n.nodeValue,prev=original.get(n);const source=prev&&now===prev.last?prev.source:now;const next=tr(source);original.set(n,{source,last:next});if(now!==next)n.nodeValue=next}

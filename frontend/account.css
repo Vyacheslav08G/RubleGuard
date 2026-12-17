@@ -54,6 +54,12 @@ body:is(.rg-home,.studio-page) dialog.rg-access {
   padding-right: 6px;
 }
 .rg-access:is([data-mode=login],[data-mode=register]) .rg-access-head::after { content: none; }
+.rg-access[data-mode=register] { scroll-padding-block-start: 120px; }
+.rg-access[data-mode=register] .rg-access-head {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+}
 .rg-access .rg-access-head h2 {
   font: 600 clamp(22px,5vw,27px)/1.14 var(--rg-font);
   color: var(--rg-ink);

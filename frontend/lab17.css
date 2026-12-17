@@ -1,1 +1,95 @@
-.lab17{width:min(1050px,calc(100vw - 28px));max-height:90vh;border:1px solid var(--rg-line,#cde5d7);border-radius:24px;background:var(--rg-surface,#fff);color:var(--rg-text,#16271c);padding:24px;box-shadow:0 24px 90px #143e2833;overflow:auto}.lab17::backdrop{background:#0a241b66;backdrop-filter:blur(4px)}.lab17 .l17-head{position:static;margin:0;background:transparent;border:0;display:flex;height:auto;justify-content:space-between;padding:0;align-items:start;gap:14px}.l17-head small{color:var(--rg-accent,#08774b);letter-spacing:1px;font-weight:700}.l17-head h2{font-size:28px;margin:4px 0}.l17-head p,.l17-section p{color:var(--rg-muted,#526a5b);line-height:1.55}.l17-tabs{display:flex;gap:7px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--rg-line,#dce8e0);margin-bottom:20px}.lab17 button{cursor:pointer;border-radius:12px;padding:10px 14px;margin:0;font-weight:650;min-height:40px;background:var(--rg-accent,#08774b);color:var(--rg-accent-ink,#fff);border:1px solid transparent}.lab17 button.secondary,.lab17 .l17-tabs button{background:var(--rg-raised,#eaf3ee);color:var(--rg-text,#16271c)}.lab17 .l17-tabs button[aria-pressed=true]{background:var(--rg-deep,#d4efdf);color:var(--rg-accent,#08774b)}.lab17 button:disabled{opacity:.5;cursor:not-allowed}.lab17 label{display:block;margin:10px 0;font-weight:600;font-size:13px}.lab17 input,.lab17 select,.lab17 textarea{display:block;width:100%;padding:10px;border:1px solid var(--rg-line,#dce8e0);border-radius:10px;background:var(--rg-raised,#f2f7f4);color:inherit;margin-top:5px;font:inherit;min-width:0}.l17-fields{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px}.l17-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.l17-diagram{border-radius:16px;background:var(--rg-raised,#f2f7f4);padding:8px;margin:12px 0}.l17-diagram svg{width:100%;max-height:210px}.l17-scroll{overflow-x:auto}.lab17 table{border-collapse:collapse;width:100%;min-width:700px}.lab17 th,.lab17 td{font-size:12px;padding:5px;border-bottom:1px solid var(--rg-line,#dce8e0);text-align:left}.lab17 td select{min-width:85px}.l17-result{background:var(--rg-raised,#f2f7f4);border-radius:15px;padding:16px;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:12px;min-height:48px}.l17-result a{display:block;color:var(--rg-accent,#08774b);margin-top:12px;text-decoration:underline}.l17-good{color:var(--rg-accent,#08774b)}.l17-bad{color:var(--rg-danger-ink,#b24b44)}.l17-variant{display:grid;grid-template-columns:1fr 100px 1fr auto;gap:8px;align-items:end;margin:10px 0}.l17-check{display:flex!important;align-items:center;gap:8px}.l17-check input{width:auto;margin:0}.l17-bar-row{display:grid;grid-template-columns:120px 1fr 160px;gap:10px;align-items:center;margin:12px 0}.l17-bar{height:10px;border-radius:8px;background:var(--rg-line,#dce8e0);overflow:hidden}.l17-bar i{display:block;height:100%;background:#16875b;border-radius:8px;animation:l17grow .4s ease-out;transform-origin:left}.l17-mcp{font-size:12px;color:var(--rg-accent,#08774b)}.studio-page .nav .l17-trigger{margin:4px 0;white-space:normal;text-align:left}.lab17 [hidden]{display:none!important}@keyframes l17grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}@media(max-width:650px){.lab17{padding:15px}.l17-fields{grid-template-columns:1fr}.l17-variant{grid-template-columns:1fr 1fr}.l17-bar-row{grid-template-columns:1fr}.lab17 .l17-head h2{font-size:22px}}@media(prefers-reduced-motion:reduce){.l17-bar i{animation:none}}
+/* Only the workspace scrolls. Its title and close control stay within reach. */
+body dialog.lab17[open] {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(1050px, calc(100% - 24px));
+  max-width: none;
+  max-height: min(92vh, calc(100dvh - 24px));
+  padding: 0;
+  overflow: hidden;
+  color: var(--rg-ink);
+  background: var(--rg-surface);
+  border: 1px solid var(--rg-border);
+  border-radius: var(--rg-radius-md, 18px);
+  box-shadow: var(--rg-dialog-shadow);
+}
+.lab17::backdrop { background: rgb(10 36 27 / 42%); }
+body dialog.lab17[open] .l17-head {
+  position: static;
+  flex: none;
+  display: flex;
+  height: auto;
+  margin: 0;
+  padding: 12px clamp(12px, 2.4vw, 24px);
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--rg-surface);
+  border: 0;
+  border-bottom: 1px solid var(--rg-border);
+  border-radius: 0;
+}
+body dialog.lab17[open] .l17-head h2 {
+  margin: 0;
+  color: var(--rg-ink);
+  font: 600 clamp(18px, 2vw, 24px)/1.2 var(--rg-font);
+  letter-spacing: -.025em;
+}
+body dialog.lab17 #l17close { position: static; flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; }
+.l17-body { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 clamp(12px, 2.4vw, 24px) 20px; }
+.l17-section p { color: var(--rg-ink-muted); line-height: 1.55; }
+.l17-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; padding: 12px 0; }
+.lab17 button {
+  min-height: 42px; margin: 0; padding: 9px 13px;
+  color: var(--rg-accent-ink); background: var(--rg-accent); border: 1px solid transparent;
+  border-radius: var(--rg-radius-sm, 10px); cursor: pointer; font-weight: 600;
+}
+.lab17 button.secondary,.lab17 .l17-tabs button { background: var(--rg-raised); color: var(--rg-ink); }
+.lab17 .l17-tabs button[aria-pressed=true] { color: var(--rg-accent); background: var(--rg-accent-soft); }
+.lab17 button:disabled { opacity: .5; cursor: not-allowed; }
+.lab17 label { display: block; min-width: 0; margin: 8px 0; font-size: 13px; font-weight: 600; }
+.lab17 input,.lab17 select {
+  display: block; box-sizing: border-box; width: 100%; min-width: 0; min-height: 42px;
+  margin-top: 5px; padding: 8px 10px; border: 1px solid var(--rg-line);
+  border-radius: var(--rg-radius-sm, 10px); background-color: var(--rg-surface); color: var(--rg-ink); font: inherit;
+}
+.l17-fields,.l17-rule-fields { display: grid; gap: 8px 14px; grid-template-columns: repeat(3,minmax(0,1fr)); }
+.l17-rule-fields { grid-template-columns: repeat(auto-fit,minmax(min(100%,15.5rem),1fr)); }
+.l17-fields { grid-template-columns: minmax(0,2fr) repeat(2,minmax(0,1fr)); }
+.l17-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.l17-diagram { margin: 16px 0; padding: 6px; border-radius: var(--rg-radius-sm, 10px); background: var(--rg-raised); }
+.l17-diagram svg { display: block; width: 100%; height: auto; }
+.l17-node { fill: var(--rg-surface); stroke: var(--rg-accent); }
+.l17-arrow { fill: var(--rg-accent); }
+.l17-edge { fill: none; stroke: var(--rg-accent); stroke-width: 2; }
+.l17-node-label { fill: var(--rg-ink); font: 600 14px var(--rg-font); }
+.l17-rules,#l17variants { display: grid; gap: 12px; }
+.lab17 .l17-rule {
+  box-sizing: border-box; min-width: 0; margin: 0; padding: 12px;
+  border: 1px solid var(--rg-border); border-radius: var(--rg-radius-sm, 12px);
+}
+.l17-rule legend { padding: 0 5px; color: var(--rg-ink); font-size: 15px; font-weight: 650; }
+.lab17 .l17-rule label { margin: 0; }
+.l17-rule small { overflow-wrap: anywhere; color: var(--rg-ink-muted); }
+.lab17 .l17-remove { min-height: 40px; margin-top: 10px; }
+.l17-check { display: flex !important; align-items: center; gap: 8px; }
+.lab17 .l17-check input { flex: none; width: auto; min-height: 0; margin: 0; }
+.l17-result { margin: 12px 0; padding: 14px; border-radius: var(--rg-radius-sm, 12px); background: var(--rg-raised); white-space: pre-wrap; overflow-wrap: anywhere; }
+.l17-result pre { max-width: 100%; overflow: auto; }
+.l17-result a { display: block; color: var(--rg-accent); text-decoration: underline; }
+.l17-good { color: var(--rg-ok-ink,var(--rg-accent)); }
+.l17-bad { color: var(--rg-danger-ink); }
+.l17-bar-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,2fr) minmax(0,1fr); align-items: center; gap: 8px; margin: 12px 0; }
+.l17-bar { height: 8px; border-radius: 8px; background: var(--rg-line); overflow: hidden; }
+.l17-bar i { display: block; height: 100%; border-radius: inherit; background: var(--rg-accent); }
+.studio-page .nav .l17-trigger { margin: 4px 0; white-space: normal; text-align: left; }
+.lab17 [hidden] { display: none !important; }
+@media (max-width:760px) {
+  .l17-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .l17-fields > label:first-child { grid-column: 1 / -1; }
+  .l17-bar-row { grid-template-columns: 1fr; }
+}
+@media (max-width:540px) {
+  body dialog.lab17[open] .l17-head { padding-block: 6px; }
+}

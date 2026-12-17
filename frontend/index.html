@@ -98,6 +98,10 @@
         <div id="agreementContent"></div>
         <p id="agreementStatus" role="status"></p>
         <div id="agreementActions" class="actions"></div>
+        <details id="agreementFingerprint" class="rg-agreement-tech" hidden>
+          <summary>Отпечаток проверенных условий</summary>
+          <code id="agreementHash"></code>
+        </details>
       </div>
     </section>
 
@@ -166,7 +170,7 @@
 
           <aside class="task-list" aria-label="Список сделок">
             <details id="historyDrawer" class="rg-history-drawer">
-              <summary id="historySummary">Мои сделки (0)</summary>
+              <summary id="historySummary">Мои проверки (0)</summary>
               <label for="taskView">Показать</label>
               <select id="taskView">
                 <option value="active">Текущие</option>
@@ -277,10 +281,10 @@
  <section class="mint section questions" id="faq">
   <h2>Частые вопросы</h2>
   <div>
-   <details><summary>Что проверяет RubleGuard?<svg><use href="#plus"/></svg></summary><p>Сервис проверяет условия выплаты и возврата и показывает возможные исходы. Личность продавца он не проверяет.</p></details>
-   <details><summary>Деньги действительно спишутся?<svg><use href="#plus"/></svg></summary><p>Нет. Все суммы виртуальные. У сервиса нет доступа к вашим счетам, и он не запрашивает реквизиты.</p></details>
-   <details><summary>Что делать, если срок возврата не указан?<svg><use href="#plus"/></svg></summary><p>Согласуйте срок со второй стороной и добавьте его в описание сделки. Затем повторите проверку.</p></details>
-   <details><summary>Где хранятся мои проверки?<svg><use href="#plus"/></svg></summary><p>Откройте «Мои проверки», чтобы увидеть историю. Для сохранения гостевых проверок создайте аккаунт. В локальном деморежиме данные доступны до перезапуска сервера.</p></details>
+   <details><summary>Что проверяет RubleGuard?</summary><p>Сервис проверяет условия выплаты и возврата и показывает возможные исходы. Личность продавца он не проверяет.</p></details>
+   <details><summary>Деньги действительно спишутся?</summary><p>Нет. Все суммы виртуальные. У сервиса нет доступа к вашим счетам, и он не запрашивает реквизиты.</p></details>
+   <details><summary>Что делать, если срок возврата не указан?</summary><p>Согласуйте срок со второй стороной и добавьте его в описание сделки. Затем повторите проверку.</p></details>
+   <details><summary>Где хранятся мои проверки?</summary><p><span id="guestHistoryHint">После первой проверки в шапке появится значок часов «Мои проверки».</span><span id="userHistoryHint" hidden><a id="faqHistoryLink" href="#historyDrawer">Открыть «Мои проверки»</a>.</span> <span id="guestHistoryNote">Чтобы сохранить гостевые проверки, создайте аккаунт.</span> В локальном деморежиме данные доступны до перезапуска сервера.</p></details>
   </div>
  </section>
 
@@ -412,7 +416,7 @@
         <h3>Основное</h3>
         <a href="#benefits">Преимущества</a>
         <a href="#how">Как это работает</a>
-        <a href="#simulator" data-keywords="пример спор">Как движутся деньги</a>
+        <a href="#simulator" data-keywords="пример спор как движутся деньги">Симулятор на примере</a>
         <a href="#faq">Частые вопросы</a>
         <a href="#agent" data-keywords="помощник проверка сделка покупка услуга голос договор эскроу возврат">Проверить сделку</a>
         <a href="/advanced#quality" data-keywords="ловушка ловушки 50 проверок тесты бенчмарк верификатор критик риски">Ловушки и&nbsp;50&nbsp;проверок</a>
@@ -420,7 +424,7 @@
       <section>
         <h3>Для экспертов</h3>
         <a href="/advanced#workspace" data-keywords="конструктор правила договор dsl контракт json настройка">Конструктор</a>
-        <a href="/advanced#sim" data-keywords="симулятор платежи выплата возврат эскроу атака просрочка">Симулятор</a>
+        <a href="/advanced#sim" data-keywords="платежи выплата возврат эскроу атака просрочка">Симулятор лаборатории</a>
         <a href="/advanced#auditpanel" data-keywords="аудит граф состояний критик безопасность pdf отчёт сравнение">Аудит и&nbsp;граф</a>
       </section>
     </div>

@@ -54,6 +54,9 @@ body.studio-page {
 }
 
 /* Navigation */
+.studio-page .lab-nav-shell { display: contents; }
+.studio-page .lab-nav-shell > :is(.lab-nav-home,.lab-nav-more) { display: none; }
+
 .studio-page aside.nav {
   inset: var(--bar-height) auto 0 0;
   width: var(--nav-width);
@@ -217,6 +220,9 @@ body.studio-page {
   border-radius: var(--rg-radius-pill) !important;
 }
 .studio-page > header :is(#theme,#rgSettingsOpen):hover { background: var(--rg-soft) !important; }
+@media (min-width: 1081px) {
+  .studio-page > header #theme { min-inline-size: 10rem; justify-content: center; }
+}
 .studio-page > header .rg-studio-search kbd { color: var(--rg-ink-muted); background: var(--rg-soft); }
 .studio-page > header button#rgAccountOpen {
   color: var(--rg-accent);
@@ -249,6 +255,9 @@ body.studio-page {
   gap: 18px;
   flex-flow: row wrap;
 }
+/* The builder has no artwork to clip. Its More menu extends past the banner. */
+.studio-page #workspace[data-view="workspace"] .page-heading { overflow: visible; }
+.studio-page #workspace[data-view="workspace"] .page-heading:has(.viewtools-menu[open]) { z-index: 3; }
 .studio-page .page-title { flex: 1 1 340px; min-width: 0; }
 .studio-page.rg-chat-open .page-heading { flex-direction: row; }
 .studio-page .page-heading #viewTitle {
@@ -311,7 +320,7 @@ body.studio-page {
   right: 0;
   top: calc(100% + 6px);
   z-index: 20;
-  min-width: 196px;
+  inline-size: min(230px, calc(100vw - 56px));
   padding: 8px;
   border-radius: 14px;
   background: var(--rg-surface);
@@ -324,10 +333,12 @@ body.studio-page {
 .studio-page .viewtools-dropdown button {
   width: 100%;
   justify-content: flex-start;
+  text-align: start;
   background: var(--rg-surface-subtle) !important;
   color: var(--rg-ink) !important;
   box-shadow: none;
 }
+.studio-page .viewtools-dropdown button:hover { background: var(--rg-soft) !important; }
 
 .studio-page .library-group-title {
   margin: 14px 0 6px;
@@ -338,6 +349,7 @@ body.studio-page {
 .studio-page .viewtools #saveDraft {
   background: var(--rg-accent);
   color: var(--rg-accent-ink);
+  min-height: 44px;
   padding: 10px 16px;
   font-size: 14px;
   box-shadow: none;
@@ -351,7 +363,25 @@ body.studio-page {
   border: none;
   margin: 0 0 10px;
 }
-.studio-page .rg-lab-guide summary { min-height: 36px; line-height: 1.5; padding-block: 8px; }
+.studio-page :is(.rg-lab-guide,details.advanced) > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-block: 8px;
+  line-height: 1.5;
+  list-style: none;
+}
+.studio-page :is(.rg-lab-guide,details.advanced,.viewtools-menu) > summary::-webkit-details-marker { display: none; }
+.studio-page :is(.rg-lab-guide,details.advanced) > summary::before {
+  content: "";
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  background: var(--rg-accent);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' fill='none' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.studio-page :is(.rg-lab-guide,details.advanced)[open] > summary::before { transform: rotate(90deg); }
 .studio-page .rg-lab-guide p { max-width: 70ch; }
 @media (min-width: 1100px) {
   .studio-page #workspace[data-view="workspace"] .rg-lab-guide:not([open]) {
@@ -615,6 +645,14 @@ body.studio-page {
 .studio-page .editor-tools button:hover {
   background: var(--rg-border);
   filter: none;
+}
+
+/* Keep the result set together and give the data table its own scroll area. */
+.studio-page .benchmark-table { max-block-size: 270px; overflow: auto; }
+.studio-page .benchmark-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--rg-surface);
 }
 
 /* Segmented Pill Contract Tabs */
@@ -929,25 +967,68 @@ html:has(body.studio-page) {
 
 @media (max-width: 760px) {
   body.studio-page { overflow-x: clip; }
-  .studio-page aside.nav {
+  .studio-page .lab-nav-shell {
     position: sticky;
+    top: 0;
+    z-index: 8;
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    background: var(--rg-bg);
+    border-bottom: 1px solid var(--rg-line);
+  }
+  .studio-page .lab-nav-shell > :is(.lab-nav-home,.lab-nav-more) {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    color: var(--rg-ink-muted);
+    background: transparent;
+    border: 0;
+    border-radius: 12px;
+  }
+  .studio-page .lab-nav-shell > :is(.lab-nav-home,.lab-nav-more):hover {
+    color: var(--rg-accent);
+    background: var(--rg-soft);
+  }
+  .studio-page .lab-nav-shell > :is(.lab-nav-home,.lab-nav-more):focus-visible { outline-offset: -2px; }
+  .studio-page .lab-nav-shell > :is(.lab-nav-home,.lab-nav-more) svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .studio-page .lab-nav-more[data-backward] svg { transform: rotate(180deg); }
+  .studio-page aside.nav {
+    position: relative;
     inset: auto;
     top: 0;
     width: 100%;
+    min-width: 0;
     margin: 0;
     flex-flow: row nowrap;
     align-items: center;
     overflow-x: auto;
     overflow-y: hidden;
     -webkit-overflow-scrolling: touch;
-    scrollbar-width: thin;
-    padding: 6px 12px;
+    scrollbar-width: none;
+    padding: 6px;
     border: none;
-    border-bottom: 1px solid var(--rg-line);
+    border-inline: 1px solid var(--rg-line);
     border-radius: 0;
-    scroll-padding-inline: 8px;
+    scroll-padding-inline: 6px;
+    mask-image: linear-gradient(to right, transparent, #000 var(--lab-nav-start, 0px), #000 calc(100% - var(--lab-nav-end, 0px)), transparent);
   }
-  .studio-page aside.nav :is(.brand, .workspace-label, small) { display: none; }
+  .studio-page aside.nav::-webkit-scrollbar { display: none; }
+  .studio-page aside.nav[data-scroll-start] { --lab-nav-start: 10px; }
+  .studio-page aside.nav[data-scroll-end] { --lab-nav-end: 10px; }
+  .studio-page aside.nav :is(.brand, .workspace-label, small),
+  .studio-page aside.nav a.lab-return { display: none; }
   .studio-page aside.nav button:is(.secondary,.mint-side-ai),
   .studio-page aside.nav a:not(.brand) {
     width: auto;
@@ -1017,11 +1098,26 @@ html:has(body.studio-page) {
   .studio-page .page-heading .viewtools {
     display: grid;
     grid-template-columns: minmax(0,1fr) auto;
+    align-items: stretch;
     gap: 8px;
     width: 100%;
   }
-  .studio-page .viewtools-menu > summary { justify-content: center; }
-  .studio-page main .editor-tools button { flex: 1 1 120px; }
+  .studio-page .viewtools-menu > summary {
+    display: flex;
+    height: 100%;
+    justify-content: center;
+  }
+  .studio-page main .editor-tools {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    grid-auto-rows: 1fr;
+    align-items: stretch;
+  }
+  .studio-page main .editor-tools button {
+    justify-content: center;
+    min-width: 0;
+    padding-inline: 6px;
+  }
   .studio-page .steps { display: none; }
   .studio-page .contract-tabs { width: 100%; }
   .studio-page .contract-tabs button { flex: 1; min-width: 0; padding-inline: 6px; }
@@ -1056,6 +1152,8 @@ html:has(body.studio-page) {
 }
 @media (max-width: 380px) {
   .studio-page > header { padding-inline: 7px; }
+  .studio-page .viewtools #saveDraft { padding-inline: 10px; }
+  .studio-page main .editor-tools { grid-template-columns: minmax(0,1fr); }
   .studio-page aside.nav a:not(.brand) { padding-inline: 8px; }
   .studio-page aside.nav a[data-view] :is(.ui-icon,.nav-count) { display: none; }
 }

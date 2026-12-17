@@ -43,16 +43,36 @@
    actions.append(button('Открыть',()=>load(entry)),button('JSON',()=>download('rubleguard-deal.json',entry)));
    if(entry.fromAgent){const link=element('a','На главной →','secondary');link.href='/#agent';actions.append(link)}
    else{actions.append(button('Удалить',async()=>{if(pending||!await window.rgConfirm('Удалить сохранённую сделку?', 'Удалить'))return;pending=true;try{if(window.RGAccount.user())await window.RGAccount.remove(entry.id);else if(!persist(read().filter(x=>x.id!==entry.id)))return;if(activeId===entry.id)activeId=null;render()}catch(e){window.rgNotify(e.message)}finally{pending=false}}))}
-   row.append(label,element('strong',moneyKopecks(kopecksOf(entry))),status,actions);
+   row.append(label,element('strong',moneyKopecks(kopecksOf(entry)),'library-row-amount'),status,actions);
    return row;
   }
+  let accountSettled=false;
   function render(){
-   const all=read();el('savedCount').textContent=String(all.length);
+   const all=read(),hasDeals=all.length>0,host=el('dealRows');
+   el('savedCount').textContent=String(all.length);
+   for(const id of ['libraryStats','rgLibraryCharts','libraryToolbar','createFromLibrary','libraryNote'])el(id).hidden=!hasDeals;
+   host.dataset.empty=String(!hasDeals);
+   host.replaceChildren();
+   if(!window.RGAccount.ready()){
+    host.append(element('p',accountSettled?'Не удалось загрузить сделки. Обновите страницу.':'Загружаем сделки…','library-empty'));
+    return;
+   }
+   if(!hasDeals){
+    const d=element('div',undefined,'library-empty'),link=element('a','Перейти к конструктору','library-empty-cta');
+    link.href='#workspace';
+    d.append(element('b','Здесь будут ваши сделки'),element('p','Создайте контракт или сохраните текущий черновик.'),link);
+    host.append(d);
+    return;
+   }
    el('libraryStats').replaceChildren(stat('Сохранено сделок',String(all.length)),stat('Общая сумма в моделях',moneyKopecks(all.reduce((n,x)=>n+kopecksOf(x),0))),stat('Проверено успешно',String(all.filter(x=>['verified','paid','refunded'].includes(x.status)).length)));
    const q=el('dealSearch').value.toLocaleLowerCase('ru').trim(),f=el('dealFilter').value;
    const rows=all.filter(x=>(f==='all'||x.status===f)&&[x.name,titleFor(x.data.kind),String(kopecksOf(x)/100)].join(' ').toLocaleLowerCase('ru').includes(q)).sort((a,b)=>b.updated.localeCompare(a.updated));
-   const host=el('dealRows');host.replaceChildren();
-   if(!rows.length){const d=element('div',undefined,'library-empty');d.append(element('b',all.length?'Ничего не найдено':'Здесь будут ваши сделки'),element('p',all.length?'Измените поиск или статус.':'Создайте контракт или сохраните текущий черновик.'));if(!all.length)d.append(button('Перейти к конструктору',()=>location.hash='workspace'));host.append(d);return}
+   if(!rows.length){
+    const d=element('div',undefined,'library-empty');
+    d.append(element('b','Ничего не найдено'),element('p','Измените поиск или статус.'));
+    host.append(d);
+    return;
+   }
    const checked=rows.filter(x=>['verified','paid','refunded'].includes(x.status));
    const drafts=rows.filter(x=>!['verified','paid','refunded'].includes(x.status));
    if(f==='all'&&checked.length&&drafts.length){
@@ -85,5 +105,9 @@
   el('compile').onclick=()=>run([freshCompose]);el('check').onclick=()=>run([check]);el('compileVerify').onclick=()=>run([freshCompose,async()=>{if(el('dsl').value.trim()){await check();if(contract)message('message','Контракт создан и проверен. Можно перейти к симуляции.',true)}}]);
   el('importDsl').onclick=()=>el('dslFile').click();el('dslFile').onchange=async()=>{const file=el('dslFile').files[0];if(!file)return;try{if(file.size>100000)throw Error('Файл больше 100 КБ.');const c=JSON.parse(await file.text());if(!c||typeof c!=='object'||Array.isArray(c)||![1,2].includes(c.version)||!Object.hasOwn(readKinds,c.kind)||!Number.isSafeInteger(c.amount)||c.amount<=0||!Number.isInteger(c.deadline)||c.deadline<1||c.deadline>365||!Array.isArray(c.rules))throw Error('Ожидается JSON контракта DSL v1 или v2.');if(!await window.rgConfirm('Заменить текущий контракт импортированным JSON?', 'Заменить'))return;activeId=null;el('kind').value=v2BuilderMap[c.kind]||c.kind;el('amount').value=c.amount/100;el('deadline').value=c.deadline;el('trap').value='';el('dsl').value=JSON.stringify(c,null,2);invalidate();refreshReadable();updateAmount();draftNotice('JSON импортирован. Обязательно повторите проверку.');}catch(e){draftNotice('Импорт: '+e.message)}finally{el('dslFile').value=''}};
   for(const id of ['accept','openDispute','arbiterRelease','arbiterRefund','timeout','attack','reset']){if(!el(id))continue;const original=el(id).onclick;el(id).onclick=async()=>{if(pending)return;pending=true;const ids=['accept','openDispute','arbiterRelease','arbiterRefund','timeout','attack','reset','day'];ids.forEach(k=>{if(el(k))el(k).disabled=true});try{await original()}finally{pending=false;if(window.syncLabControls)window.syncLabControls();else ids.forEach(k=>{if(el(k))el(k).disabled=!contract})}}}
+  window.RGAccount.start.then(()=>{
+   accountSettled=true;
+   if(!window.RGAccount.ready())render();
+  });
   window.addEventListener('rg:account-ready',render);window.addEventListener('hashchange',()=>{render();requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'instant'}))});render();
 })();
